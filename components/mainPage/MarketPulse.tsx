@@ -227,6 +227,7 @@ export default function MarketPulse({ accent, noHeader }: { accent: Accent; noHe
   const timerRef = useRef<ReturnType<typeof setInterval>>();
 
   const load = async () => {
+    if (document.hidden) return;
     try {
       const r = await fetch("/api/market-pulse");
       const j = await r.json();
@@ -268,7 +269,12 @@ export default function MarketPulse({ accent, noHeader }: { accent: Accent; noHe
   useEffect(() => {
     load();
     timerRef.current = setInterval(load, 30_000);
-    return () => clearInterval(timerRef.current);
+    const onVisibility = () => { if (!document.hidden) void load(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(timerRef.current);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -179,10 +179,15 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
       glitchSpeed: Math.random() * 0.02 + 0.005,
     }));
 
-    let raf: number;
+    let raf = 0;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let active = !document.hidden && !motionQuery.matches;
+    let inViewport = true;
     let globalT = 0;
 
     const draw = () => {
+      raf = 0;
+      if (!active || !inViewport) return;
       raf = requestAnimationFrame(draw);
       globalT = Date.now() * 0.1;
       timer++;
@@ -265,12 +270,31 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
       }
     };
 
-    raf = requestAnimationFrame(draw);
+    const start = () => {
+      if (active && inViewport && !raf) raf = requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      active = !document.hidden && !motionQuery.matches;
+      if (active) start();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
+      if (inViewport) start();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }, { threshold: 0.01 });
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", onVisibility);
+    motionQuery.addEventListener("change", onVisibility);
+    start();
 
     const onResize = () => resize();
     window.addEventListener("resize", onResize);
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionQuery.removeEventListener("change", onVisibility);
       window.removeEventListener("resize", onResize);
     };
   // accent changes are handled via accentRef, no need to restart

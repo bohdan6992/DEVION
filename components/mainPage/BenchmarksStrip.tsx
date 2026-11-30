@@ -102,7 +102,7 @@ export default function BenchmarksStrip({
             title="Ticker Tape"
             src={iframeSrc}
             className="w-full h-full border-0 block"
-            loading="eager"
+            loading="lazy"
             scrolling="no"
           />
 

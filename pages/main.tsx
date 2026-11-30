@@ -19,6 +19,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { IconSonar, IconScanner, IconScope, IconSwagger, IconSpectr, IconSwift, IconCaesar } from "@/components/nav/AppIcons";
+import type { MarketQuote } from "@/components/mainPage/AssetCards";
 
 const QuarterCalendar = dynamic(() => import("@/components/mainPage/QuarterCalendar"), { ssr: false });
 const MarketPulse    = dynamic(() => import("@/components/mainPage/MarketPulse"),     { ssr: false });
@@ -76,12 +77,11 @@ function fmtP(n: number) {
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
 }
 
-type Quote = {
-  ticker: string; price: number; chgPct: number;
-  bid: number; ask: number; chg: number;
-};
+type Quote = MarketQuote;
 
-const HERO_TICKERS = ["SPY", "QQQ", "NVDA", "TSLA", "BTC-USD", "ETH-USD", "MSFT", "AMD"];
+// One snapshot feeds both the hero ticker strip and AssetCards. Keeping this list centralized
+// avoids two independent Yahoo pollers on the same page.
+const HERO_TICKERS = ["SPY", "QQQ", "AAPL", "NVDA", "TSLA", "MSFT", "AMD", "META", "BTC-USD", "ETH-USD"];
 
 /* ─────────────────────────────────────────────────────────
    CHART LINES FIELD — анімовані scrolling графіки на фоні
@@ -174,10 +174,15 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
       if (line.data.length > BUFFER) line.data.shift();
     };
 
-    let raf: number;
+    let raf = 0;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let active = !document.hidden && !motionQuery.matches;
+    let inViewport = true;
     let lastTs = 0;
 
     const draw = (ts: number) => {
+      raf = 0;
+      if (!active || !inViewport) return;
       raf = requestAnimationFrame(draw);
       const dt = Math.min((ts - lastTs) / 1000, 0.05); // cap at 50ms
       lastTs = ts;
@@ -259,10 +264,29 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
       }
     };
 
-    raf = requestAnimationFrame(draw);
+    const start = () => {
+      if (active && inViewport && !raf) raf = requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      active = !document.hidden && !motionQuery.matches;
+      if (active) start();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
+      if (inViewport) start();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }, { threshold: 0.01 });
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", onVisibility);
+    motionQuery.addEventListener("change", onVisibility);
+    start();
 
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionQuery.removeEventListener("change", onVisibility);
       window.removeEventListener("resize", resize);
       window.removeEventListener("resize", initLines);
     };
@@ -355,10 +379,15 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
     seed();
     window.addEventListener("resize", seed);
 
-    let raf: number;
+    let raf = 0;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let active = !document.hidden && !motionQuery.matches;
+    let inViewport = true;
     let t = 0;
 
     const draw = () => {
+      raf = 0;
+      if (!active || !inViewport) return;
       raf = requestAnimationFrame(draw);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       t += 0.012;
@@ -385,10 +414,29 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
         ctx.fillText(p.label, p.x, p.y);
       }
     };
-    raf = requestAnimationFrame(draw);
+    const start = () => {
+      if (active && inViewport && !raf) raf = requestAnimationFrame(draw);
+    };
+    const onVisibility = () => {
+      active = !document.hidden && !motionQuery.matches;
+      if (active) start();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
+      if (inViewport) start();
+      else if (raf) { cancelAnimationFrame(raf); raf = 0; }
+    }, { threshold: 0.01 });
+    observer.observe(canvas);
+    document.addEventListener("visibilitychange", onVisibility);
+    motionQuery.addEventListener("change", onVisibility);
+    start();
 
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
+      motionQuery.removeEventListener("change", onVisibility);
       window.removeEventListener("resize", resize);
       window.removeEventListener("resize", seed);
     };
@@ -1468,6 +1516,7 @@ export default function MainPage() {
 
   useEffect(() => {
     const load = async () => {
+      if (document.hidden) return;
       try {
         const r = await fetch(`/api/yahoo-quotes?tickers=${HERO_TICKERS.join(",")}`);
         const j = await r.json();
@@ -1476,7 +1525,12 @@ export default function MainPage() {
     };
     load();
     const id = setInterval(load, 20_000);
-    return () => clearInterval(id);
+    const onVisibility = () => { if (!document.hidden) void load(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
 
   useEffect(() => {
@@ -1664,7 +1718,7 @@ export default function MainPage() {
             Markets Overview
           </SectionLabel>
         </div>
-        <AssetCards />
+        <AssetCards quotes={quotes} />
       </motion.div>
 
       {/* ══════════════════════════════════════

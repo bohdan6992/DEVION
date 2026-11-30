@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+export type MarketQuote = {
+  ticker: string; price: number; bid: number; ask: number; chgPct: number; chg: number;
+};
 
 const ASSETS = [
   { ticker: "SPY",     tv: "AMEX:SPY",          name: "S&P 500 ETF"  },
@@ -14,8 +16,6 @@ const ASSETS = [
   { ticker: "BTC-USD", tv: "BINANCE:BTCUSDT",   name: "Bitcoin"      },
   { ticker: "ETH-USD", tv: "BINANCE:ETHUSDT",   name: "Ethereum"     },
 ];
-
-type Quote = { ticker: string; price: number; bid: number; ask: number; chgPct: number; chg: number };
 
 function fmtP(n: number) {
   if (!n) return "—";
@@ -55,22 +55,7 @@ function ChangeBar({ pct }: { pct: number }) {
   );
 }
 
-export default function AssetCards() {
-  const [quotes, setQuotes] = useState<Quote[]>([]);
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const r = await fetch(`/api/yahoo-quotes?tickers=${ASSETS.map(a => a.ticker).join(",")}`);
-        const j = await r.json();
-        if (j.data?.length) setQuotes(j.data);
-      } catch {}
-    };
-    load();
-    const id = setInterval(load, 20_000);
-    return () => clearInterval(id);
-  }, []);
-
+export default function AssetCards({ quotes }: { quotes: MarketQuote[] }) {
   const qmap = new Map(quotes.map(q => [q.ticker, q]));
 
   return (

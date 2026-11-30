@@ -25,8 +25,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-import { bridgeUrl, fetchWithTimeout } from "@/lib/bridgeBase";
-import { subscribeSharedPoll } from "@/lib/caesar/sharedPoll";
+import { subscribeCaesarEngine } from "@/lib/caesar/enginePoll";
 import CaesarPanel, { CAESAR_PILL, CAESAR_PILL_IDLE, CAESAR_PILL_ON } from "./CaesarPanel";
 
 export type CaesarTerminalProps = {
@@ -57,10 +56,6 @@ type IntentRecord = {
   repeatCount: number;
   lastAtUtc: string;
 };
-
-type EngineStatusResponse = { ok: boolean; engine: { recentIntents: IntentRecord[] } };
-
-const POLL_MS = 3_000;
 
 function timeStr(iso: string): string {
   const d = new Date(iso);
@@ -99,15 +94,11 @@ export default function CaesarTerminal({ segment }: CaesarTerminalProps) {
 
   useEffect(() => {
     let alive = true;
-    const fetchEngine = () =>
-      fetchWithTimeout(bridgeUrl("/api/stream/caesar/engine"), { cache: "no-store" })
-        .then((res) => res.json() as Promise<EngineStatusResponse>)
-        .then((body) => body.engine?.recentIntents ?? []);
-    const unsubscribe = subscribeSharedPoll("bridge-engine-status", fetchEngine, POLL_MS, (value, err) => {
+    const unsubscribe = subscribeCaesarEngine((value, err) => {
       if (!alive) return;
       if (err) { setError(err); return; }
       setError(null);
-      if (value) setIntents(value);
+      if (value) setIntents((value.engine?.recentIntents ?? []) as IntentRecord[]);
     });
     return () => { alive = false; unsubscribe(); };
   }, []);
