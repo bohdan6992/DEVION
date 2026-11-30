@@ -448,6 +448,40 @@ export async function getArbitrageList(
   });
 }
 
+// ARB•RIDE — same response shape as ARB•FADE's own getArbitrageSummary/getArbitrageList (reused
+// directly, no separate type), just pointed at the Ride controller's own route.
+export async function getArbitrageRideSummary(
+  q?: string
+): Promise<ArbitrageSummaryResponse> {
+  const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : "";
+  return fetchBridgeJson<ArbitrageSummaryResponse>(`/api/arbitrageride/summary${qs}`);
+}
+
+export async function getArbitrageRideList(
+  q?: string
+): Promise<Record<string, string>[]> {
+  const json = await getArbitrageRideSummary(q);
+  const items = Array.isArray(json?.items) ? json.items : [];
+
+  return items.map((r) => {
+    const flat = flattenWithExtras(r);
+    const out: Record<string, string> = {
+      ticker: flat.ticker || flat.Ticker || "",
+      bench: flat.bench || flat.Bench || "",
+      corr: flat.corr || flat.Corr || "",
+      beta: flat.beta || flat.Beta || "",
+      sig: flat.sig || flat.Sig || flat.sigma || "",
+    };
+
+    for (const [k, v] of Object.entries(flat)) {
+      if (k in out) continue;
+      out[k] = v ?? "";
+    }
+
+    return out;
+  });
+}
+
 export type ArbitrageTickerStats = Record<string, any>;
 
 export type ArbitrageTickerResponse = {

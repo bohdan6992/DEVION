@@ -22,7 +22,9 @@ import { CLO_HEDGE_KEY, ARBITRAGE_HEDGE_KEY } from "@/lib/caesar/hedge";
  * 15:58 send is armed early by CaesarPlanService.EarlyEnableFloorMinuteIdx, like CLO's own).
  */
 export const SEGMENT_STRATEGY_KEYS: Partial<Record<string, readonly string[]>> = {
-  pre: ["arbitrage", "morlaunch", "morlaunchbasket", "spreadometer", "reversal", "continuum", ARBITRAGE_HEDGE_KEY, CLO_HEDGE_KEY],
+  // arbitrageride (its own opposite-direction mirror of arbitrage, same day) sits beside it, same
+  // reasoning as stretchfade/stretchride below.
+  pre: ["arbitrage", "arbitrageride", "morlaunch", "morlaunchbasket", "spreadometer", "reversal", "continuum", ARBITRAGE_HEDGE_KEY, CLO_HEDGE_KEY],
   // stretchfade (renamed from opgstretch, 2026-11-16) and stretchride (its own opposite-direction
   // mirror, same day) sit in OPEN with the rest of their family even though their whole trade
   // (entry 09:15-09:21, exit 09:30) runs BEFORE OPEN's own 09:30 start: the exit IS the open

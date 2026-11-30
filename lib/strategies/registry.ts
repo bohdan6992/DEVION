@@ -179,6 +179,41 @@ export const LIVE_STRATEGIES: Readonly<Record<string, LiveStrategy>> = {
     },
   },
 
+  // ARB•RIDE — the opposite-direction mirror of Arbitrage (ARB•FADE): same tape signal, same
+  // classes/ratings shape (already published at signals/arbride/arbride_ratings.csv), but the
+  // trade taken is the opposite side (see TapeArbitrageRideEngine.cs's own header comment for
+  // exactly what is mirrored). Unlike Arbitrage's own scattered legacy routes, this is new, so it
+  // gets the clean dedicated-folder convention (matches stretchride/opgride below).
+  arbitrageride: {
+    key: "arbitrageride",
+    bridgeStrategyId: "stream.arbitrageride",
+    nav: {
+      stream: "/arbitrage-ride/stream",
+      scanner: "/arbitrage-ride/scanner",
+      sonar: "/arbitrage-ride/sonar",
+      scout: "/arbitrage-ride/scout",
+      spectr: "/arbitrage-ride/spectr",
+    },
+    tradingWindow: { fromMinuteIdx: -180, toMinuteIdx: 1200 },
+    // 99, one below Arbitrage's own 100: every priority in this registry must be distinct (the
+    // runtime check at the bottom of this file enforces it). The two never actually contest the
+    // same ticker+side (they trade opposite sides of the same event), so the exact ordering
+    // between them is arbitrary — this just has to be a number nothing else already uses.
+    priority: 99,
+    api: { paperBase: "/api/paper/arbitrageride", signalsBase: "/api/arbitrageride" },
+    streamEngine: "bridge",
+    storage: { scannerPrefix: "paper.arbride", sonarPrefix: "bridge.arbride", streamPrefix: "stream.arbitrageride" },
+    ratingClasses: {
+      dimension: "SESSION",
+      keys: ["pre_act", "pre_pas", "blue_act", "blue_pas", "ark_act", "ark_pas"],
+      labels: {
+        pre_act: "PRE ACTIVE", pre_pas: "PRE PASSIVE",
+        blue_act: "BLUE ACTIVE", blue_pas: "BLUE PASSIVE",
+        ark_act: "ARK ACTIVE", ark_pas: "ARK PASSIVE",
+      },
+    },
+  },
+
   opendoor: {
     key: "opendoor",
     bridgeStrategyId: "stream.opendoor",
