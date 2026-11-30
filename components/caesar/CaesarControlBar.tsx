@@ -187,7 +187,7 @@ export default function CaesarControlBar({
   const engineOn = engineEnabled === true;
 
   // The hedge key's own inline reveal — NOT a floating panel: clicking it grows the row itself to
-  // show the same pill group the old ArbitrageScanner.tsx toolbar used (segmented ON/OFF, RATIO/GAP
+  // show the same pill group the old ARBFadeScanner.tsx toolbar used (segmented ON/OFF, RATIO/GAP
   // boxes, S/L status), in place, same h-7 row (the operator's own explicit style reference,
   // 2026-11-05).
   const [hedgePanelOpen, setHedgePanelOpen] = useState(false);
@@ -378,13 +378,13 @@ export default function CaesarControlBar({
 
       {/*
         HEDGE. The whole-PRE-segment QQQ direction hedge (operator's own instruction, 2026-11-05) —
-        moved here from ArbitrageScanner.tsx's own BALANCE/HEDGED/RATIO/GAP toolbar, now judging the
+        moved here from ARBFadeScanner.tsx's own BALANCE/HEDGED/RATIO/GAP toolbar, now judging the
         combined book of every ACTIVE PRE strategy instead of just Arbitrage's own.
         PLACEMENT (operator's own instruction, 2026-11-05): the opposite side of the row's FULL
         screen width, not just after the other keys — `justify-between` on the outer row puts this
         group at the far right regardless of how wide the left cluster is.
         REVEAL STYLE (operator's own instruction, 2026-11-05): NOT a floating popover — clicking the
-        icon grows this group INLINE, in place, into the exact pill style ArbitrageScanner.tsx's old
+        icon grows this group INLINE, in place, into the exact pill style ARBFadeScanner.tsx's old
         toolbar used (DirectionBalanceControls, before it moved here): one segmented switch pill,
         then one RATIO/GAP/status pill, both h-7, `rounded-lg bg-black/20` — same shapes, just OFF/
         HEDGE instead of BALANCE/HEDGED now that classic (threshold-lowering) mode is gone.

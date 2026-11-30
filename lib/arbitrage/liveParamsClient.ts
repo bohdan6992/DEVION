@@ -1,7 +1,7 @@
 import { bridgeUrl } from "../bridgeBase";
 import type { ArbitrageFilterConfigV1 } from "../filters/arbitrageFilterConfigV1";
 import type { StreamAutomationConfig } from "../../components/stream/streamEngine";
-import type { SonarExactFilterSnapshot } from "../../components/sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot } from "../../components/sonar/ARBFadeSonar";
 
 /**
  * The Arbitrage toolbar, pushed to the bridge so the server engine trades what the page shows.
@@ -134,7 +134,7 @@ export type ArbitrageServerSonarFilters = {
    * 2.0 and has never been sent anywhere; only LIMITER's toolbar fills this in today.
    */
   zapMaxAbs: number | null;
-  /** LIMITER's OWN gate — see SonarExactFilterSnapshot's own doc comment (ArbitrageSonar.tsx) and
+  /** LIMITER's OWN gate — see SonarExactFilterSnapshot's own doc comment (ARBFadeSonar.tsx) and
    * SonarFilterConfig.LstPrcLstClsMode (SonarSignalFilter.cs) for why this is a separate field group
    * from zapMode/zapShowAbs above, not a reuse of it. */
   lstPrcLstClsMode: "Off" | "Pct" | "Sigma";

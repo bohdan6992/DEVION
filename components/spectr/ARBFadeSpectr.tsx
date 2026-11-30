@@ -10,7 +10,7 @@
  * (lib/scout/types.ts), decoded once by the same client Scout already uses. The whole page is a
  * client-side sort/filter/search over that one array.
  *
- * The toolbar below is a deliberate 1-to-1 visual copy of ArbitrageScanner's own filter row
+ * The toolbar below is a deliberate 1-to-1 visual copy of ARBFadeScanner's own filter row
  * (operator's own instruction) — same shared components (`FilterFlagsRow`, the Unit/ZAP and
  * Secondary Button standards from AGENTS.md), same labels, same colours. Most of those pills
  * (ITB/HARD/DIV/NEWS/PTP/SSR/CRAP/ANOM, REP/CORR, ASOF/EXPO/LIVE, ❄/CORE/NORM, ALL/TOP, the
@@ -54,20 +54,27 @@ import { getLiveStrategy } from "../../lib/strategies/registry";
 import type { TriMode } from "../../lib/scanner/types";
 import { ratePctFromFraction, ratePctToFraction } from "../../lib/scanner/format";
 import { loadScoutMeta } from "../../lib/scout/client";
-import type { ScoutClass, ScoutMeta, ScoutTicker } from "../../lib/scout/types";
+import type { ScoutClass, ScoutMeta, ScoutRating, ScoutTicker } from "../../lib/scout/types";
 
-const CLASSES: Array<{ key: ScoutClass; label: string }> = [
+const ARB_WINDOWS = [
   { key: "pre", label: "PRE" },
-  { key: "open", label: "OPEN" },
-  { key: "intra", label: "INTRA" },
-  { key: "post", label: "POST" },
-];
+  { key: "blue", label: "BLUE" },
+  { key: "ark", label: "ARK" },
+] as const;
+/** Every (window, model) pair - the table always shows all six; the pills pick the GATE's one. */
+const CLASSES: Array<{ key: ScoutClass; label: string }> =
+  ARB_WINDOWS.flatMap((w) => (["act", "pas"] as const).map((m) => ({
+    key: (w.key + "_" + m) as ScoutClass,
+    label: w.label + (m === "act" ? " ACT" : " PAS"),
+  })));
 
 type SortKey = "ticker" | "beta" | "corr" | "sigma" | "country" | "sector";
 type SortDir = "asc" | "desc";
 /** ANY = the published rule, (hard + soft) / total. HARD/SOFT isolate one half of it — both exist
  * on every `ScoutRating` already, so unlike most of the toolbar this one is real. */
 type OutcomeType = "any" | "hard" | "soft";
+/** ACTIVE = the deviation resolved while you held it. PASSIVE = the class’s own exit was in profit. */
+type RatingOutcome = "active" | "passive";
 
 const PAGE_ROWS = 200;
 
@@ -93,7 +100,9 @@ const svgProps = {
  * "off" answer it renders against. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
-type RatingValue = { rate: number; total: number; hard: number; soft: number };
+// The published cell itself, not a copy of its fields: a local duplicate silently stopped
+// carrying the PASSIVE pair the moment the bridge started publishing it.
+type RatingValue = ScoutRating;
 
 /**
  * ANY/HARD/SOFT changes which count is the TOTAL — all situations, or just the ones that hit the
@@ -103,19 +112,17 @@ type RatingValue = { rate: number; total: number; hard: number; soft: number };
  * define it (e.g. hard/soft are meaningless outside the Normalised outcome) falls back to the plain
  * total rather than reading as "no evidence".
  */
-function effectiveTotal(r: RatingValue, outcome: OutcomeType): number {
-  if (outcome === "hard") return r.hard > 0 ? r.hard : r.total;
-  if (outcome === "soft") return r.soft > 0 ? r.soft : r.total;
+/** What MINTOTAL compares against: the number of situations. The hard/soft narrowing is gone. */
+function effectiveTotal(r: RatingValue): number {
   return r.total;
 }
 
 /** rate/total pair for one class and side, rendered as a single compact cell. */
-function RatingCell({ rating, outcome }: { rating: RatingValue | null; outcome: OutcomeType }) {
+function RatingCell({ rating }: { rating: RatingValue | null }) {
   if (!rating || rating.total === 0) return <span className="text-zinc-600">—</span>;
-  const total = effectiveTotal(rating, outcome);
   return (
     <span className={ratingTone(rating.rate)}>
-      {pct0(rating.rate)} <span className="text-zinc-600">/{total}</span>
+      {pct0(rating.rate)} <span className="text-zinc-600">/{effectiveTotal(rating)}</span>
     </span>
   );
 }
@@ -132,7 +139,7 @@ function pickRatingTable(t: ScoutTicker, mode: "asof" | "asofew" | "live"): Scou
 // PRESET group is now shared/filters/SharedFilterPresetBar, the same cross-surface one Scout
 // and the Scanner use, so a preset saved on any of them applies on all of them.
 
-export default function ArbitrageSpectr() {
+export default function ARBFadeSpectr() {
   const { theme } = useUi();
   const isLightTheme = theme === "light";
   const nav = getLiveStrategy("arbitrage")!.nav;
@@ -165,12 +172,14 @@ export default function ArbitrageSpectr() {
   const [exchangeMode, setExchangeMode] = useState<TriMode>("off");
 
   // Rating/ρ/β/σ filter row — same fields, same Spinner Input Standard markup as
-  // ArbitrageScanner's own MINRATE/MINTOTAL/ρ/β/σ strip (AGENTS.md), reused 1-to-1. A row passes
+  // ARBFadeScanner's own MINRATE/MINTOTAL/ρ/β/σ strip (AGENTS.md), reused 1-to-1. A row passes
   // the rating gate if ANY of its 8 class×side published ratings clears both floors — Spectr shows
   // every class/side at once, unlike the Scanner which judges one replayed situation at a time, so
   // there is no single "the" rating to gate on here.
   const [minRate, setMinRate] = useState(0);
   const [minTotal, setMinTotal] = useState(0);
+  /** Floor on the cell's avg_pnl - the money question MINRATE/MINTOTAL do not ask. 0 = off. */
+  const [minAvgPnl, setMinAvgPnl] = useState(0);
   const [minCorr, setMinCorr] = useState("");
   const [maxCorr, setMaxCorr] = useState("");
   const [minBeta, setMinBeta] = useState("");
@@ -189,15 +198,16 @@ export default function ArbitrageSpectr() {
   const [coreOnly, setCoreOnly] = useState(false);
   const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
 
-  // PRE/OPEN/INTRA/POST — single-select, exactly like ArbitrageScanner's own `ruleBand`: exactly
-  // one class is always active, and the MINRATE/MINTOTAL gate checks ONLY that class (operator's
-  // own correction, 2026-11-13, checked against the real Scanner). All 4 classes' columns still
-  // always render — this picks the GATE's class, not which columns show.
-  const [ratingClass, setRatingClass] = useState<ScoutClass>("pre");
+  // The class pills — single-select, exactly like ARBFadeScanner's own `ruleBand`:
+  // exactly one class is always active, and the MINRATE/MINTOTAL gate checks ONLY that class
+  // (operator's own correction, 2026-11-13, checked against the real Scanner). Every class's
+  // columns still always render — this picks the GATE's class, not which columns show.
+  const [ratingClass, setRatingClass] = useState<ScoutClass>("pre_act");
   // ALL/TOP — Scanner-only episode ranking concept; inert.
   const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
   // ANY/HARD/SOFT — real, see `effectiveTotal`.
   const [outcomeType, setOutcomeType] = useState<OutcomeType>("any");
+  const [ratingOutcome, setRatingOutcome] = useState<RatingOutcome>("active");
 
   // The ITB/HARD/DIV/NEWS/PTP/SSR/CRAP/ANOM pills + REP/CORR — no matching field on `ScoutTicker`
   // (no borrow status, dividend flag, news count, PTP/SSR flag, today's-report marker). State-only
@@ -262,8 +272,11 @@ export default function ArbitrageSpectr() {
       rows = rows.filter((t) => (sectorMode === "include" ? t.sector != null && sectors.has(t.sector) : !(t.sector != null && sectors.has(t.sector))));
     }
     rows = rows.filter((t) => inSelectedRegions(t.country, includeUSA, includeChina));
-    if (!ratingsIgnored && (minRate > 0 || minTotal > 0)) {
-      const passSide = (r: RatingValue | null) => !!r && r.total > 0 && r.rate >= minRate && effectiveTotal(r, outcomeType) >= minTotal;
+    if (!ratingsIgnored && (minRate > 0 || minTotal > 0 || minAvgPnl !== 0)) {
+      const passSide = (r: RatingValue | null) =>
+        !!r && r.total > 0 && r.rate >= minRate && effectiveTotal(r) >= minTotal
+        // A cell with no published avg_pnl cannot clear a floor on it.
+        && (minAvgPnl === 0 || r.avgPnl >= minAvgPnl);
       rows = rows.filter((t) => {
         const cell = pickRatingTable(t, tableMode)[ratingClass];
         return passSide(cell.pos) || passSide(cell.neg);
@@ -283,7 +296,7 @@ export default function ArbitrageSpectr() {
     if (minSigmaN != null) rows = rows.filter((t) => isNum(t.sigma) && t.sigma >= minSigmaN);
     if (maxSigmaN != null) rows = rows.filter((t) => isNum(t.sigma) && t.sigma <= maxSigmaN);
     return rows;
-  }, [meta, search, excludeEtf, countryMode, countries, sectorMode, sectors, includeUSA, includeChina, ratingsIgnored, tableMode, outcomeType, ratingClass, minRate, minTotal, minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma]);
+  }, [meta, search, excludeEtf, countryMode, countries, sectorMode, sectors, includeUSA, includeChina, ratingsIgnored, tableMode, outcomeType, ratingOutcome, ratingClass, minRate, minTotal, minAvgPnl, minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma]);
 
   const sorted = useMemo(() => {
     const rows = [...filtered];
@@ -303,7 +316,7 @@ export default function ArbitrageSpectr() {
     return rows;
   }, [filtered, sortKey, sortDir]);
 
-  useEffect(() => { setShown(PAGE_ROWS); }, [search, excludeEtf, countryMode, countries, sectorMode, sectors, sortKey, sortDir, includeUSA, includeChina, ratingsIgnored, tableMode, outcomeType, ratingClass, minRate, minTotal, minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma]);
+  useEffect(() => { setShown(PAGE_ROWS); }, [search, excludeEtf, countryMode, countries, sectorMode, sectors, sortKey, sortDir, includeUSA, includeChina, ratingsIgnored, tableMode, outcomeType, ratingOutcome, ratingClass, minRate, minTotal, minAvgPnl, minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma]);
 
   const onSort = (key: SortKey) => {
     setSortDir((prevDir) => (sortKey === key ? (prevDir === "asc" ? "desc" : "asc") : "asc"));
@@ -335,8 +348,8 @@ export default function ArbitrageSpectr() {
     </th>
   );
 
-  // All 4 classes' columns always render — PRE/OPEN/INTRA/POST narrows the rating GATE, not the
-  // table (operator's own correction, 2026-11-13).
+  // Every class's columns always render — the class pills narrow the rating GATE, not the table
+  // (operator's own correction, 2026-11-13).
   const totalColSpan = 12 + CLASSES.length * 2;
 
   return (
@@ -347,7 +360,7 @@ export default function ArbitrageSpectr() {
       <div className="relative z-10 max-w-[1920px] mx-auto space-y-4">
         {/* The header every surface shares - scanner/shell/panels/ScannerHeader. */}
         <ScannerHeader
-          scannerShellTitle="ARBITRAGE•SPECTR"
+          scannerShellTitle="ARB•FADE SPECTR"
           headerNavGroupClass={headerNavGroupClass}
           headerNavInactiveClass={headerNavInactiveClass}
           navStreamHref={nav.stream}
@@ -397,6 +410,8 @@ export default function ArbitrageSpectr() {
           setMinRate={setMinRate}
           minTotal={minTotal}
           setMinTotal={(v) => setMinTotal(Math.trunc(v))}
+          minAvgPnl={minAvgPnl}
+          setMinAvgPnl={setMinAvgPnl}
           switchesInert
           rangesSlot={<FilterRangeBoxes ranges={RATING_RANGE_FIELDS} />}
         />
@@ -405,14 +420,19 @@ export default function ArbitrageSpectr() {
             which is not a string, and handing it over bare drags the row's class type down to
             plain `string`. */}
         <SharedClassRow
-          classes={CLASSES.map((c) => ({ key: c.key, label: c.label, title: `Restrict the MINRATE/MINTOTAL gate to ${c.label} only` }))}
+          classes={ARB_WINDOWS.map((w) => ({
+            key: (w.key + (ratingClass.endsWith("_pas") ? "_pas" : "_act")) as ScoutClass,
+            label: w.label,
+            title: `Restrict the MINRATE/MINTOTAL gate to ${w.label} only`,
+          }))}
           cls={ratingClass}
           setCls={(k) => setRatingClass(k)}
           scopeMode={scopeMode}
           setScopeMode={setScopeMode}
           scopeInert
-          outcomeType={outcomeType}
-          setOutcomeType={setOutcomeType}
+          ratingOutcome={ratingClass.endsWith("_pas") ? "passive" : "active"}
+          setRatingOutcome={(ro) =>
+            setRatingClass((ratingClass.split("_")[0] + (ro === "passive" ? "_pas" : "_act")) as ScoutClass)}
           rightSlot={
             <SharedFilterPresetBar
               getConfigJson={() => JSON.stringify({
@@ -690,8 +710,8 @@ export default function ArbitrageSpectr() {
                         <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-500">{fx(t.alpha[1], 2)}</td>
                         {CLASSES.map((c) => (
                           <React.Fragment key={c.key}>
-                            <td className="whitespace-nowrap px-2.5 py-[5px] text-right"><RatingCell rating={pickRatingTable(t, tableMode)[c.key].pos} outcome={outcomeType} /></td>
-                            <td className="whitespace-nowrap px-2.5 py-[5px] text-right"><RatingCell rating={pickRatingTable(t, tableMode)[c.key].neg} outcome={outcomeType} /></td>
+                            <td className="whitespace-nowrap px-2.5 py-[5px] text-right"><RatingCell rating={pickRatingTable(t, tableMode)[c.key].pos} /></td>
+                            <td className="whitespace-nowrap px-2.5 py-[5px] text-right"><RatingCell rating={pickRatingTable(t, tableMode)[c.key].neg} /></td>
                           </React.Fragment>
                         ))}
                       </tr>

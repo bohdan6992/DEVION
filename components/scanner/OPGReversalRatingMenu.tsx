@@ -142,6 +142,7 @@ export function RatingModeMenu({
   setCore,
   narrow,
   setNarrow,
+  expoTitle,
 }: {
   mode: RatingMode;
   setMode: (m: RatingMode) => void;
@@ -153,6 +154,13 @@ export function RatingModeMenu({
    *  normalised). Omit both and the menu has no such entry. */
   narrow?: boolean;
   setNarrow?: (v: boolean) => void;
+  /**
+   * Replaces the EXPO entry's tooltip. The ten scanners that share this menu no longer share one
+   * EXPO: the five OPG strategies run AsOfEwCfg.OpgDefault (63-session window, fortnight
+   * half-life) since 2026-11-27, the other five still run AsOfEwCfg.Default (no window, half-life
+   * of four blocks). Omit it and the text describes the latter, which is what those five want.
+   */
+  expoTitle?: string;
 }) {
   const [open, setOpen] = React.useState(false);
   const [pos, setPos] = React.useState<{ left: number; top: number } | null>(null);
@@ -235,7 +243,7 @@ export function RatingModeMenu({
                     role="menuitemradio"
                     aria-checked={mode === m.key}
                     aria-label={m.key === "asofew" ? "EXPO" : m.key.toUpperCase()}
-                    title={m.title}
+                    title={m.key === "asofew" && expoTitle ? expoTitle : m.title}
                     onClick={() => setMode(m.key)}
                     className={clsx(
                       "inline-flex h-8 flex-1 items-center justify-center rounded-lg border transition-all",

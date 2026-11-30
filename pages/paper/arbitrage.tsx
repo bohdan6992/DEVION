@@ -1,10 +1,10 @@
 import dynamic from "next/dynamic";
 
-const ArbitrageScanner = dynamic(
-  () => import("@/components/scanner/ArbitrageScanner"),
+const ARBFadeScanner = dynamic(
+  () => import("@/components/scanner/ARBFadeScanner"),
   { ssr: false }
 );
 
 export default function Page() {
-  return <ArbitrageScanner initialPrimaryPanel="scanner" />;
+  return <ARBFadeScanner initialPrimaryPanel="scanner" />;
 }

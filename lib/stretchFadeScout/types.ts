@@ -298,7 +298,7 @@ export type StretchFadeTradeRow = {
   devGamma: number;
 };
 
-/** Ported from ArbitrageScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
+/** Ported from ARBFadeScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
 export type StretchFadeAnalyticsSummary = {
   situations: number;
   trades: number;

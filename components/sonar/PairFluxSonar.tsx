@@ -3365,7 +3365,7 @@ export default function PairFluxSonar() {
   }, [snapshot]);
 
   /**
-   * The bucket grid's toolbar, to the bridge — same push as ArbitrageSonar's, reused as-is since
+   * The bucket grid's toolbar, to the bridge — same push as ARBFadeSonar's, reused as-is since
    * the bucket grid here is the identical Arbitrage-shaped screen (corr/beta/sigma already blanked
    * in `snapshot` for this path, see its own comment above).
    */
@@ -3380,7 +3380,7 @@ export default function PairFluxSonar() {
     return () => window.clearTimeout(timer);
   }, [snapshot]);
 
-  /** Same window as ArbitrageSonar's — the bucket grid's own approved (ticker, side) set. */
+  /** Same window as ARBFadeSonar's — the bucket grid's own approved (ticker, side) set. */
   // Retry bumps this to re-subscribe the snapshot poll below.
   const [streamReconnectVersion, setStreamReconnectVersion] = useState(0);
   const [sonarApprovedKeys, setSonarApprovedKeys] = useState<Set<string> | null>(null);
@@ -3441,7 +3441,7 @@ export default function PairFluxSonar() {
   const [pairFluxSonarPairs, setPairFluxSonarPairs] = useState<LivePair[] | null>(null);
   const [pairFluxSonarCoverage, setPairFluxSonarCoverage] = useState<{ both: number; half: number; total: number } | null>(null);
   // Per-stage rejection counts from the leg filter — not yet surfaced in this panel's own UI
-  // (unlike ArbitrageSonar's), but captured so a future empty-state banner here has it for free.
+  // (unlike ARBFadeSonar's), but captured so a future empty-state banner here has it for free.
   const [pairFluxSonarFunnel, setPairFluxSonarFunnel] = useState<SonarFilterFunnel | null>(null);
   useEffect(() => {
     let alive = true;
@@ -4072,7 +4072,7 @@ export default function PairFluxSonar() {
               {/* ALL/TOP + σ/MKT/TIME, and SESSION/BIN/BINS, removed for this page (2026-10-05, the
                   operator's own instruction). ratingMode is fixed now, so nothing in the UI can
                   turn the TOP filter on. RATE/UNIVERSE takes their place, styled and named exactly like
-                  ArbitrageSonar's own button: drops the rating gate entirely when on. */}
+                  ARBFadeSonar's own button: drops the rating gate entirely when on. */}
               <button
                 type="button"
                 onClick={() => setIgnoreRatings((v) => !v)}
@@ -4991,7 +4991,7 @@ export default function PairFluxSonar() {
         {/* PairFlux replaces the Arbitrage bucket grid on this page. Same benchmark columns, same
             beta bands, same card markup — but each row is a PAIR: the leg that ran ahead on the left
             (sold at its bid), the one that lagged on the right (bought at its ask), and the shared
-            spread statistics between them. ArbitrageSonar still renders the original grid.
+            spread statistics between them. ARBFadeSonar still renders the original grid.
 
             Rendered OUTSIDE the hasAny gate on purpose: hasAny is computed from the ARBITRAGE
             bucketing, so gating on it would blank the pair panel whenever Arbitrage's own filters

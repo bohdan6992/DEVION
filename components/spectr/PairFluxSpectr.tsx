@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * PAIRFLUX SPECTR — the pair analogue of ArbitrageSpectr.tsx. A row is a PAIR (a, b, bench), not a
+ * PAIRFLUX SPECTR — the pair analogue of ARBFadeSpectr.tsx. A row is a PAIR (a, b, bench), not a
  * single ticker (see lib/pairfluxScout/types.ts's own header comment). The real structural
  * difference from Arbitrage/Reversal: PairFlux's sigma/gamma/alpha/corr/beta are published PER
  * CLASS (PRE/OPEN/INTRA), never split by sign — one row per pair per class, not one row per pair

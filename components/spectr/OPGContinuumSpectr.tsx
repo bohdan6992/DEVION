@@ -2,7 +2,7 @@
 
 /**
  * OPG-CONTINUUM SPECTR — the OPG-Continuum analogue of OPGReversalSpectr.tsx (itself the OPG
- * analogue of ReversalSpectr.tsx / ArbitrageSpectr.tsx). A flat reference table over every ticker
+ * analogue of ReversalSpectr.tsx / ARBFadeSpectr.tsx). A flat reference table over every ticker
  * in the published file, reading nothing but `/api/opg-continuum/scout/meta` (no trade-log
  * slices). Same "no bench/corr/beta" shape, 3 same-morning exit classes (EXIT0945/EXIT1000/
  * EXIT1030), WIN/LOSS ratings with their own GAMMA, and LAMBDA alongside sigma/alpha — see
@@ -51,7 +51,7 @@ type SortKey = "ticker" | "alphaPos" | "alphaNeg" | "sigma" | "country" | "secto
 type SortDir = "asc" | "desc";
 
 /** No episode replay here to seed a sector-correlation set from, so the CORR pill holds its
- * state and rejects nothing - the same shape ArbitrageSpectr uses. */
+ * state and rejects nothing - the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const PAGE_ROWS = 200;
@@ -139,6 +139,8 @@ export default function OPGContinuumSpectr() {
   const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
   const [minRate, setMinRate] = useState(0);
   const [minTotal, setMinTotal] = useState(0);
+  // The MEAN floor. Signed, so 0 is only the off switch - see the filter below.
+  const [minAvgPnl, setMinAvgPnl] = useState(0);
   const [ratingClass, setRatingClass] = useState<OPGContinuumClass>(CLASSES[0].key);
   const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
   const [outcomeType, setOutcomeType] = useState<"any" | "hard" | "soft">("any");
@@ -192,11 +194,15 @@ export default function OPGContinuumSpectr() {
     }
     // The header's MINRATE/MINTOTAL gate, scoped to the class the class row selects - the same
     // question Scout's own gate asks, so the two pages agree on which tickers are "rated enough".
-    // A ticker passes if EITHER side's cell clears both bars, which is how ArbitrageSpectr has
+    // A ticker passes if EITHER side's cell clears both bars, which is how ARBFadeSpectr has
     // always read this row.
-    if (!ratingsIgnored && (minRate > 0 || minTotal > 0)) {
-      const rated = (r: { total: number; winRate: number | null } | null | undefined) =>
-        !!r && r.total >= minTotal && (r.winRate ?? -1) + 1e-9 >= minRate;
+    if (!ratingsIgnored && (minRate > 0 || minTotal > 0 || minAvgPnl !== 0)) {
+      // minAvgPnl is tested with != 0: the mean floor is signed, so 0 is its off switch and a
+      // negative floor is a real instruction. A cell with no published mean fails it, the same
+      // house rule the range boxes below apply to a missing number.
+      const rated = (r: { total: number; winRate: number | null; avgPnl: number } | null | undefined) =>
+        !!r && r.total >= minTotal && (r.winRate ?? -1) + 1e-9 >= minRate
+        && (minAvgPnl === 0 || r.avgPnl >= minAvgPnl);
       rows = rows.filter((t) => {
         const cell = t.rating[ratingClass];
         return rated(cell?.pos) || rated(cell?.neg);
@@ -217,7 +223,7 @@ export default function OPGContinuumSpectr() {
     rows = rows.filter((t) => inRange(t.alphaPos, minAlpha, maxAlpha) || inRange(t.alphaNeg, minAlpha, maxAlpha));
     rows = rows.filter((t) => lists.allows(t.t));
     return rows;
-  }, [meta, search, excludeEtf, countryMode, countries, sectorMode, sectors, excludeItb, excludeHard, excludeNews, excludePtp, excludeSsr, excludeCrap, excludeReport, includeUsa, includeChina, exchangeMode, exchanges, lists, ratingsIgnored, minRate, minTotal, ratingClass, tableMode, outcomeType, minSigma, maxSigma, minAlpha, maxAlpha]);
+  }, [meta, search, excludeEtf, countryMode, countries, sectorMode, sectors, excludeItb, excludeHard, excludeNews, excludePtp, excludeSsr, excludeCrap, excludeReport, includeUsa, includeChina, exchangeMode, exchanges, lists, ratingsIgnored, minRate, minTotal, minAvgPnl, ratingClass, tableMode, outcomeType, minSigma, maxSigma, minAlpha, maxAlpha]);
 
   const sorted = useMemo(() => {
     const rows = [...filtered];
@@ -237,7 +243,7 @@ export default function OPGContinuumSpectr() {
     return rows;
   }, [filtered, sortKey, sortDir]);
 
-  useEffect(() => { setShown(PAGE_ROWS); }, [search, excludeEtf, countryMode, countries, sectorMode, sectors, sortKey, sortDir, ratingsIgnored, minRate, minTotal, ratingClass, tableMode, outcomeType, minSigma, maxSigma, minAlpha, maxAlpha]);
+  useEffect(() => { setShown(PAGE_ROWS); }, [search, excludeEtf, countryMode, countries, sectorMode, sectors, sortKey, sortDir, ratingsIgnored, minRate, minTotal, minAvgPnl, ratingClass, tableMode, outcomeType, minSigma, maxSigma, minAlpha, maxAlpha]);
 
   const onSort = (key: SortKey) => {
     setSortDir((prevDir) => (sortKey === key ? (prevDir === "asc" ? "desc" : "asc") : "asc"));
@@ -331,6 +337,8 @@ export default function OPGContinuumSpectr() {
           setMinRate={setMinRate}
           minTotal={minTotal}
           setMinTotal={(v) => setMinTotal(Math.trunc(v))}
+          minAvgPnl={minAvgPnl}
+          setMinAvgPnl={setMinAvgPnl}
           switchesInert
           modesInert
           rangesSlot={<FilterRangeBoxes ranges={RATING_RANGE_FIELDS} />}

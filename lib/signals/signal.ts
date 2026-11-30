@@ -2,7 +2,7 @@
  * The live signal: its shape, the field pickers that read a bridge payload, and the one function
  * that turns that payload into a signal.
  *
- * This code lived inside ArbitrageSonar.tsx, which made a 6k-line strategy COMPONENT the de-facto
+ * This code lived inside ARBFadeSonar.tsx, which made a 6k-line strategy COMPONENT the de-facto
  * signal library for the whole app: streamEngine, streamSseHub, streamSignalStore and the
  * Scanner's tapeMetaStore all imported it from there. OpenDoorSonar carried a byte-identical
  * second copy, so the OpenDoor Sonar normalised through its own and the OpenDoor Stream through

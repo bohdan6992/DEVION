@@ -579,7 +579,7 @@ export function sortPfRows(meta: PfScoutMeta, rows: PfScoutPairRow[], key: PfSco
 }
 
 // ---------------------------------------------------------------------------------------------
-// analytics summary card block (ported from ArbitrageScanner's own analyticsSummary — see
+// analytics summary card block (ported from ARBFadeScanner's own analyticsSummary — see
 // lib/scout/compute.ts's computeScoutAnalytics for the same formulas, single-ticker flavoured)
 // ---------------------------------------------------------------------------------------------
 

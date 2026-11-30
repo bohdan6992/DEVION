@@ -250,7 +250,7 @@ type OpenDoorStreamPageContainerProps = {
   ScannerComponent?: React.ComponentType<any>;
 };
 
-// Parallel counterpart to StreamPageContainer.tsx (which wraps ArbitrageScanner) — this wraps
+// Parallel counterpart to StreamPageContainer.tsx (which wraps ARBFadeScanner) — this wraps
 // OpenDoorScanner instead, so the OpenDoor stream tab gets its OWN UI (OpenDoorScanner's own
 // toolbar, e.g. the 10m/30m exit-class buttons) while reusing the SAME underlying dispatch/
 // execution logic (streamEngine.ts, imported identically here). Do not merge this back into

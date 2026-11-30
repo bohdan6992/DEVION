@@ -4,7 +4,7 @@
  * PairFlux pairs table — the first surface that actually shows PairFlux data.
  *
  * Scope, deliberately narrow: this reads /api/paper/pairflux/ratings, which is the only PairFlux
- * endpoint with data behind it. It is NOT the ported scanner. The forked ArbitrageScanner still
+ * endpoint with data behind it. It is NOT the ported scanner. The forked ARBFadeScanner still
  * calls /episodes/search, /active, /analytics, /optimizer/ranges and /scope/evaluate, none of which
  * exist for PairFlux because there is no tape engine for a pair spread yet — so that fork renders
  * a toolbar and then 404s on every data call. This component exists so the strategy is usable and

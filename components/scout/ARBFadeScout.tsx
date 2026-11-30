@@ -12,8 +12,9 @@
  * the bridge and the table follows every keystroke.
  *
  * P&L model, fixed by the notebook that wrote the file: SHORT on a + deviation, LONG on a −
- * deviation, entry at the Stack% the class fired on, exit at that class's window close (09:30 PRE,
- * 10:00 OPEN, 16:00 INTRA, 20:00 POST) whether or not it normalised first; sized at $1000 by default.
+ * deviation, entry at the Stack% the class fired on, exit at that class's window close (04:00 BLUE,
+ * 09:00 ARK, 09:30 PRE and both 930 variants) whether or not it normalised first; sized at $1000 by
+ * default.
  *
  * Look and toggles are the Arbitrage Scanner's — same header, control row, button families and
  * spinner (AGENTS.md), same accent classes and the shared EquityChart / GlassCard / metric cards.
@@ -79,12 +80,23 @@ import { boundText, findBestSettings, type OptConfig, type OptObjective, type Op
 import { scoutCurrentConfig, scoutOptTable } from "../../lib/scout/optimize";
 import { EMPTY_RANGE_TEXT, loadRangeText, parseRanges, type RangeText } from "../../lib/scout/ranges";
 
-const CLASSES: Array<{ key: ScoutClass; label: string; closes: string }> = [
+// The three windows and the two event models the published key joins. `closes` is where an ACTIVE
+// event gives up (it usually leaves earlier, on the resolution); a PASSIVE one always leaves at 09:30.
+const ARB_WINDOWS = [
   { key: "pre", label: "PRE", closes: "21:00 → 09:30" },
-  { key: "open", label: "OPEN", closes: "09:20 → 10:00" },
-  { key: "intra", label: "INTRA", closes: "09:45 → 16:00" },
-  { key: "post", label: "POST", closes: "16:00 → 20:00" },
-];
+  { key: "blue", label: "BLUE", closes: "21:00 → 04:00" },
+  { key: "ark", label: "ARK", closes: "04:00 → 09:00" },
+] as const;
+const ARB_MODELS = [
+  { key: "act", label: "ACTIVE" },
+  { key: "pas", label: "PASSIVE" },
+] as const;
+const CLASSES: Array<{ key: ScoutClass; label: string; closes: string }> =
+  ARB_WINDOWS.flatMap((w) => ARB_MODELS.map((m) => ({
+    key: (w.key + "_" + m.key) as ScoutClass,
+    label: w.label + " " + m.label,
+    closes: m.key === "pas" ? "→ 09:30" : w.closes,
+  })));
 const SIDES: Array<{ key: ScoutSide; label: string; hint: string }> = [
   { key: "short", label: "SHORT", hint: "+ deviation: the stack ran ahead of its bench → SHORT the stack" },
   { key: "long", label: "LONG", hint: "− deviation: the stack lagged its bench → LONG the stack" },
@@ -130,6 +142,7 @@ type UiState = {
   bounds: Bounds;
   minRate: number;
   minTotal: number;
+  minAvgPnl: number;
   ratingMode: "live" | "asof" | "asofew";
   outcomeType: "any" | "hard" | "soft";
   ratingsIgnored: boolean;
@@ -170,11 +183,11 @@ type UiState = {
 };
 
 /** This page has no episode replay to seed a sector-correlation set from, so the CORR pill
- * holds its state and rejects nothing - the same shape ArbitrageSpectr uses. */
+ * holds its state and rejects nothing - the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const DEFAULT_UI: UiState = {
-  cls: "open",
+  cls: "pre_act",
   side: "both",
   window: 20,
   regime: "all",
@@ -188,6 +201,7 @@ const DEFAULT_UI: UiState = {
   },
   minRate: 0,
   minTotal: 2,
+  minAvgPnl: 0,
   ratingMode: "asof",
   outcomeType: "any",
   ratingsIgnored: false,
@@ -247,6 +261,7 @@ function loadUi(): UiState {
       bounds,
       minRate: numOr(j.minRate, DEFAULT_UI.minRate),
       minTotal: numOr(j.minTotal, DEFAULT_UI.minTotal),
+      minAvgPnl: numOr(j.minAvgPnl, DEFAULT_UI.minAvgPnl),
       ratingMode: pick(j.ratingMode, ["live", "asof", "asofew"] as const, DEFAULT_UI.ratingMode),
       outcomeType: pick(j.outcomeType, ["any", "hard", "soft"] as const, DEFAULT_UI.outcomeType),
       ratingsIgnored: j.ratingsIgnored === true,
@@ -337,7 +352,7 @@ const svgProps = {
 // page
 // ---------------------------------------------------------------------------------------------
 
-export default function ArbitrageScout() {
+export default function ARBFadeScout() {
   const { theme } = useUi();
   const isLightTheme = theme === "light";
   const nav = getLiveStrategy("arbitrage")!.nav;
@@ -410,6 +425,7 @@ export default function ArbitrageScout() {
     to: ui.bounds[ui.mode].to,
     minRate: ui.minRate,
     minTotal: ui.minTotal,
+    minAvgPnl: ui.minAvgPnl,
     ratingMode: ui.ratingMode,
     outcomeType: ui.outcomeType,
     ratingsIgnored: ui.ratingsIgnored,
@@ -435,7 +451,7 @@ export default function ArbitrageScout() {
     countries: countriesSet,
     sectorMode: ui.sectorMode,
     sectors: sectorsSet,
-  }), [ui.window, ui.regime, ui.mode, ui.bounds, ui.minRate, ui.minTotal, ui.ratingMode, ui.outcomeType, ui.ratingsIgnored, ui.ranges, ui.model0402, ui.capPct, ui.sizeUsd, ui.excludeEtf, ui.excludeItb, ui.excludeHard, ui.excludePtp, ui.excludeSsr, ui.excludeCrap, ui.excludeNews, ui.excludeReport, ui.includeUsa, ui.includeChina, ui.excludeDividend, ui.excludeAnom, ui.exchangeMode, exchangesSet, ui.countryMode, countriesSet, ui.sectorMode, sectorsSet]);
+  }), [ui.window, ui.regime, ui.mode, ui.bounds, ui.minRate, ui.minTotal, ui.minAvgPnl, ui.ratingMode, ui.outcomeType, ui.ratingsIgnored, ui.ranges, ui.model0402, ui.capPct, ui.sizeUsd, ui.excludeEtf, ui.excludeItb, ui.excludeHard, ui.excludePtp, ui.excludeSsr, ui.excludeCrap, ui.excludeNews, ui.excludeReport, ui.includeUsa, ui.includeChina, ui.excludeDividend, ui.excludeAnom, ui.exchangeMode, exchangesSet, ui.countryMode, countriesSet, ui.sectorMode, sectorsSet]);
 
   // How many of the sessions the WINDOW admits carry each label. Without it, picking UP on a 5D
   // window just shows an empty table, which reads as a broken page rather than as "none of these
@@ -579,7 +595,10 @@ export default function ArbitrageScout() {
   const winTo = meta ? meta.recentDates[D - 1] : null;
   const busy = metaBusy || sliceLoading;
   const behind = meta ? daysBehind(meta.mostRecentSession) : null;
-  const model0402Ready = !!meta?.model0402 && ui.cls === "pre";
+  // The "FROM 04:02" track is gone (2026-11-26): ARK - births 04:00-09:00 - IS that model, and
+  // unlike the old track it is a rated class. The toggle stays visible and permanently off, so a
+  // saved state cannot re-enable a population the file no longer carries.
+  const model0402Ready = false;
   const selectedTicker = meta && selected !== null ? meta.tickers[selected].t : null;
 
 
@@ -616,7 +635,7 @@ export default function ArbitrageScout() {
             page kept a private copy longest, because it sits in components/scout/ rather than
             components/<x>Scout/ and so missed the pass that converted its seven siblings. */}
         <ScannerHeader
-          scannerShellTitle="ARBITRAGE•SCOUT"
+          scannerShellTitle="ARB•FADE SCOUT"
           headerNavGroupClass={headerNavGroupClass}
           headerNavInactiveClass={headerNavInactiveClass}
           navStreamHref={nav.stream}
@@ -667,6 +686,8 @@ export default function ArbitrageScout() {
           setMinRate={(v) => patch({ minRate: v })}
           minTotal={ui.minTotal}
           setMinTotal={(v) => patch({ minTotal: Math.trunc(v) })}
+          minAvgPnl={ui.minAvgPnl}
+          setMinAvgPnl={(v) => patch({ minAvgPnl: v })}
           switchesInert
           rangesSlot={
           <ScoutRangeBoxes
@@ -683,14 +704,21 @@ export default function ArbitrageScout() {
         />
 
                 <SharedClassRow
-          classes={CLASSES.map((c) => ({ key: c.key, label: c.label, title: `${c.label} ${c.closes} — P&L marked at its close` }))}
+          classes={ARB_WINDOWS.map((w) => ({
+            key: (w.key + (ui.cls.endsWith("_pas") ? "_pas" : "_act")) as ScoutClass,
+            label: w.label,
+            title: `${w.label}: births ${w.closes}`,
+          }))}
           cls={ui.cls}
           setCls={(k) => { patch({ cls: k }); setSelected(null); }}
           scopeMode={ui.scopeMode}
           setScopeMode={(m2) => patch({ scopeMode: m2 })}
           topN={ui.topN}
-          outcomeType={ui.outcomeType}
-          setOutcomeType={(rt) => patch({ outcomeType: rt })}
+          ratingOutcome={ui.cls.endsWith("_pas") ? "passive" : "active"}
+          setRatingOutcome={(ro) => {
+            patch({ cls: (ui.cls.split("_")[0] + (ro === "passive" ? "_pas" : "_act")) as ScoutClass });
+            setSelected(null);
+          }}
           rightSlot={
   <SharedFilterPresetBar
                   getConfigJson={() => JSON.stringify({
@@ -937,10 +965,8 @@ export default function ArbitrageScout() {
             className={btn(ui.model0402 && model0402Ready, !model0402Ready)}
             title={
               !meta?.model0402
-                ? "Not in the published file yet - re-run ArbitRage.ipynb (it now also writes the 04:02 track)."
-                : ui.cls !== "pre"
-                  ? "The 04:02 model only exists for PRE - switch the class to PRE."
-                  : "MODEL: trading only STARTS at 04:02. PRE then shows the second track from the notebook - every deviation already open at 04:02 is taken at its 04:02 price (not the overnight one), a name whose overnight deviation had normalised can start a new one later, all held to 09:30 - and every table, chart and total is recomputed on it. The MINRATE/MINTOTAL ratings stay the published ones, computed on the 21:00 model."
+                ? "Not in the published file yet - re-run ARB•FADE.ipynb (it now also writes the 04:02 track)."
+                : "Gone since 2026-11-26: ARK is this model - births 04:00-09:00, every deviation already open at 04:00 taken at its 04:00 price - and unlike the old side track it is a rated class. Pick ARK instead."
             }
           >
             FROM 04:02
@@ -978,7 +1004,7 @@ export default function ArbitrageScout() {
         {meta && behind !== null && behind >= 5 && (
           <GlassCard hoverable={false} className="border-amber-300/25 bg-amber-300/[0.04] px-4 py-3">
             <div className="font-mono text-[11px] text-amber-200/90">
-              The published file ends {meta.mostRecentSession} — {behind} days ago. Nothing after that date is in these numbers: re-run ArbitRage.ipynb and publish arbitrage/arbitrage_rolling_perf.json.gz again{meta.generatedAt ? ` (file generated ${meta.generatedAt.slice(0, 16).replace("T", " ")}Z)` : ""}.
+              The published file ends {meta.mostRecentSession} — {behind} days ago. Nothing after that date is in these numbers: re-run ARB•FADE.ipynb and publish arbitrage/arbitrage_rolling_perf.json.gz again{meta.generatedAt ? ` (file generated ${meta.generatedAt.slice(0, 16).replace("T", " ")}Z)` : ""}.
             </div>
           </GlassCard>
         )}
@@ -1016,7 +1042,7 @@ export default function ArbitrageScout() {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <SummaryMetricCard label="TICKERS" value={`${result.rows.length.toLocaleString("en-US")} / ${result.tickersInScope.toLocaleString("en-US")}`} valueClassName="text-zinc-200" />
               <SummaryMetricCard label="RATING" value={pct1(result.rating)} valueClassName={ratingTone(result.rating)} />
-              <SummaryMetricCard label="HARD / SOFT" value={isNum(result.rating) ? `${pct1(result.ratingHard)} / ${pct1(result.ratingSoft)}` : "—"} valueClassName="text-zinc-200" />
+              <SummaryMetricCard label="RESOLVED / AVG P&L" value={isNum(result.rating) ? `${result.ratingWins} / ${result.ratingAvgPnl.toFixed(2)}` : "—"} valueClassName="text-zinc-200" />
               <SummaryMetricCard label="MAX DRAWDOWN" value={isNum(dd) ? usd(-dd) : "—"} valueClassName={dd > 0 ? (isLightTheme ? "text-rose-700" : SOFT_LOSS_TEXT_CLASS) : "text-zinc-400"} />
             </div>
 
@@ -1176,8 +1202,8 @@ export default function ArbitrageScout() {
                           <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-300">{r.trades}</td>
                           <td className={clsx("whitespace-nowrap px-2.5 py-[5px] text-right font-bold", ratingTone(r.rating))}>{pct1(r.rating)}</td>
                           <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-500">{intn(r.ratingTotal)}</td>
-                          <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-400">{pct1(r.hardRate)}</td>
-                          <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-400">{pct1(r.softRate)}</td>
+                          <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-400">{r.ratingWins}</td>
+                          <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-400">{r.ratingAvgPnl.toFixed(1)}</td>
                           <td className="whitespace-nowrap px-2.5 py-[5px] text-right text-zinc-400">{pct1(r.win)}</td>
                           <td className={clsx("whitespace-nowrap px-2.5 py-[5px] text-right", signTone(r.avgPnlPct, isLightTheme))}>{fx(r.avgPnlPct, 3)}</td>
                           <td className={clsx("whitespace-nowrap px-2.5 py-[5px] text-right font-semibold", signTone(r.pnlUsd, isLightTheme))}>{usd(r.pnlUsd, 2)}</td>

@@ -82,7 +82,7 @@ export type CaesarBand = {
   color: string;
   /**
    * Name drawn inside the band. PRE splits into BLUE and ARK — both are real Arbitrage rating
-   * classes (see `ratingClasses.keys` in components/scanner/ArbitrageScanner.tsx), not decoration.
+   * classes (see `ratingClasses.keys` in components/scanner/ARBFadeScanner.tsx), not decoration.
    * A single-band segment repeats the segment label.
    */
   label: string;

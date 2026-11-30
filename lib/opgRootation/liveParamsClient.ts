@@ -37,6 +37,9 @@ export type OPGRootationStreamLiveParams = {
   minGammaTotal: number;
   minRate: number;
   minTotal: number;
+  /** Floor on the matched cell's own MEAN TRADE - per trade, anomalies dropped. SIGNED and
+   * 0 = off, unlike minRate/minTotal: see the bridge's own minAvgPnl. */
+  minAvgPnl: number;
   ignoreRatings: boolean;
   /** AMBER box's own meaning: the floor an already-fired, not-yet-filled ticker's |% move| from the
    * anchor must stay above. If it shrinks back under this before the position opens (fill can take
@@ -62,6 +65,9 @@ export function toOPGRootationStreamLiveParams(args: {
   minGammaTotal: number;
   minRate: number;
   minTotal: number;
+  /** Floor on the matched cell's own MEAN TRADE - per trade, anomalies dropped. SIGNED and
+   * 0 = off, unlike minRate/minTotal: see the bridge's own minAvgPnl. */
+  minAvgPnl: number;
   ignoreRatings: boolean;
   cancelBelowMovePct: number;
   thresholdUnit: OPGRootationThresholdUnit;
@@ -80,6 +86,7 @@ export function toOPGRootationStreamLiveParams(args: {
     minGammaTotal: args.minGammaTotal,
     minRate: args.minRate,
     minTotal: args.minTotal,
+    minAvgPnl: args.minAvgPnl,
     ignoreRatings: args.ignoreRatings,
     cancelBelowMovePct: args.cancelBelowMovePct,
     thresholdUnit: args.thresholdUnit,

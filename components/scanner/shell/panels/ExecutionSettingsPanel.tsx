@@ -431,7 +431,7 @@ function scheduledStartTitle(status: ScheduledStartStatus | null | undefined): s
 }
 
 /**
- * SAVE, in the Arbitrage header row (ArbitrageScanner). Every hour on the bridge: Ctrl+Q cancels any
+ * SAVE, in the Arbitrage header row (ARBFadeScanner). Every hour on the bridge: Ctrl+Q cancels any
  * limit still unfilled (real for PRINT mode's limit entries, a no-op the rest of the time — sent
  * anyway since the switch does not know which mode is live), then any position still awaiting its
  * fill is forgotten so the ordinary entry path re-sends it next tick if it is still signalling.

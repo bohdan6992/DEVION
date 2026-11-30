@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * REVERSAL SCOUT — copied from ArbitrageScout (components/scout/ArbitrageScout.tsx) 1-to-1 in look
+ * REVERSAL SCOUT — copied from ARBFadeScout (components/scout/ARBFadeScout.tsx) 1-to-1 in look
  * and control mechanism; the data underneath is Reversal's own. What is genuinely different, not a
  * styling choice — see lib/reversalScout/types.ts's own header comment for the full list:
  *
@@ -156,7 +156,7 @@ type UiState = {
 };
 
 /** This page has no episode replay to seed a sector-correlation set from, so the CORR pill
- * holds its state and rejects nothing - the same shape ArbitrageSpectr uses. */
+ * holds its state and rejects nothing - the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const DEFAULT_UI: UiState = {
@@ -269,7 +269,7 @@ function loadUi(): UiState {
 }
 
 // ---------------------------------------------------------------------------------------------
-// formatting (identical to ArbitrageScout's own)
+// formatting (identical to ARBFadeScout's own)
 // ---------------------------------------------------------------------------------------------
 
 const isNum = (v: number) => Number.isFinite(v);

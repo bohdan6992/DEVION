@@ -1,7 +1,7 @@
 import { bridgeUrl } from "../bridgeBase";
 
 /**
- * The whole-PRE-segment QQQ direction hedge — moved off ArbitrageScanner.tsx onto Caesar's own
+ * The whole-PRE-segment QQQ direction hedge — moved off ARBFadeScanner.tsx onto Caesar's own
  * control bar, 2026-11-05 (the operator's own instruction). The bridge sums long/short BP across
  * every ACTIVE PRE strategy's combined book (ARBITRAGE, MORLAUNCH, MORLAUNCHBASKET, SPREADOMETER,
  * REVERSAL, CONTINUUM — deduped by physical ticker, never by TrackedPosition) and, on a skew, sends

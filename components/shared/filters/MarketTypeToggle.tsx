@@ -19,6 +19,14 @@ import { MARKET_TYPES, type MarketTypeKey, type MarketTypeMeta } from "../../../
  * SELECTED type keeps its own hue (brighter, on a lifted fill) instead of the page's accent, because
  * with nine icons the colour is how you tell which ones are on.
  *
+ * THREE STATES per icon (the operator's own instruction, 2026-11-25), cycled by clicking: 1st click =
+ * APPLY (the type is added to the filter), 2nd click = REJECT (the type is excluded from the days shown),
+ * 3rd click = back to where it started (untouched). The bridge only ever receives ONE list - the effective
+ * set of types to keep - so the request, the variant keys and every scanner stay exactly as they were:
+ * (the applied types, or every type when none is applied) minus the rejected ones. Rejecting every
+ * remaining type would leave no day at all, which the list cannot express, so that click skips straight
+ * back to untouched.
+ *
  * Selecting every type is normalised back to FULL: it is the same set of days, and two spellings of
  * one answer is how a filter ends up looking active while rejecting nothing.
  *
@@ -129,13 +137,14 @@ const fmtPct = (v: number | null | undefined) => (v == null || !Number.isFinite(
 type Tip = { title: string; body: string; pct?: string; footer?: string; tone: string; glow: string; left: number; top: number };
 
 /** What one type's tooltip says: its name, what it means (the hint minus its own "NAME - " prefix), the count. */
-function tipFor(t: (typeof MARKET_TYPES)[number], n: number | undefined, total: number, stats?: MarketTypePctStats | null): Omit<Tip, "left" | "top"> {
+function tipFor(t: (typeof MARKET_TYPES)[number], n: number | undefined, total: number, stats?: MarketTypePctStats | null, state: 0 | 1 | 2 = 0): Omit<Tip, "left" | "top"> {
   const st = stats?.[t.key];
+  const stateLine = state === 1 ? "APPLIED - click to reject" : state === 2 ? "REJECTED - click to reset" : "click to apply";
   return {
     pct: st && st.days > 0 ? `avg of ${st.days} days · SPY ${fmtPct(st.spy)} · QQQ ${fmtPct(st.qqq)} · VXX ${fmtPct(st.vxx)}` : undefined,
     title: t.key.replace(/_/g, " "),
     body: t.hint.replace(/^[A-Z_]+ - /, ""),
-    footer: total > 0 ? `${n ?? 0} of ${total} days in this range` : undefined,
+    footer: `${stateLine}${total > 0 ? ` · ${n ?? 0} of ${total} days in this range` : ""}`,
     tone: t.toneOn,
     glow: t.glow,
   };
@@ -174,19 +183,41 @@ export function MarketTypeToggle({
   stats?: MarketTypePctStats | null;
   className?: string;
 }) {
-  const chosen = React.useMemo(() => new Set<string>(value), [value]);
-  const allActive = chosen.size === 0;
+  // inc = applied types, exc = rejected types (disjoint). `value` is the EFFECTIVE list the page keeps.
+  const [inc, setInc] = React.useState<Set<string>>(() => new Set(value));
+  const [exc, setExc] = React.useState<Set<string>>(() => new Set());
+
+  const effective = (a: Set<string>, e: Set<string>): MarketTypeKey[] => {
+    const base = MARKET_TYPES.filter((t) => (a.size > 0 ? a.has(t.key) : true) && !e.has(t.key)).map((t) => t.key);
+    return base.length >= MARKET_TYPES.length ? [] : base; // everything kept = FULL
+  };
+  const keyOf = (list: readonly string[]) => [...list].sort().join("|");
+
+  // The page changed the list from outside (a preset, a restore, FULL elsewhere): take it as the new truth.
+  React.useEffect(() => {
+    if (keyOf(value) !== keyOf(effective(inc, exc))) {
+      setInc(new Set(value));
+      setExc(new Set());
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  const stateOf = (key: string): 0 | 1 | 2 => (inc.has(key) ? 1 : exc.has(key) ? 2 : 0);
+  const allActive = inc.size === 0 && exc.size === 0;
 
   const toggle = (key: MarketTypeKey) => {
-    const next = new Set(chosen);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    // Every type chosen = no restriction at all.
-    if (next.size >= MARKET_TYPES.length) {
-      onChange([]);
-      return;
-    }
-    onChange(MARKET_TYPES.filter((t) => next.has(t.key)).map((t) => t.key));
+    const a = new Set(inc);
+    const e = new Set(exc);
+    const cur = stateOf(key);
+    if (cur === 0) a.add(key);
+    else if (cur === 1) { a.delete(key); e.add(key); }
+    else e.delete(key);
+    // Rejecting the last remaining type would keep no day at all: skip to untouched instead.
+    const kept = MARKET_TYPES.filter((m) => (a.size > 0 ? a.has(m.key) : true) && !e.has(m.key)).length;
+    if (kept === 0) e.delete(key);
+    setInc(a);
+    setExc(e);
+    onChange(effective(a, e));
   };
 
   const total = meta?.totalDays ?? 0;
@@ -217,7 +248,7 @@ export function MarketTypeToggle({
     >
       <button
         type="button"
-        onClick={() => onChange([])}
+        onClick={() => { setInc(new Set()); setExc(new Set()); onChange([]); }}
         aria-pressed={allActive}
         aria-label="FULL: every day, no market-type restriction"
         onMouseEnter={(e) => show(e.currentTarget, {
@@ -240,7 +271,9 @@ export function MarketTypeToggle({
         {FULL_ICON}
       </button>
       {MARKET_TYPES.map((t) => {
-        const on = chosen.has(t.key);
+        const st = stateOf(t.key);
+        const on = st === 1;
+        const rejected = st === 2;
         const n = meta?.counts?.[t.key];
         const empty = meta != null && total > 0 && n === 0;
         return (
@@ -249,20 +282,23 @@ export function MarketTypeToggle({
             type="button"
             onClick={() => toggle(t.key)}
             aria-pressed={on}
-            aria-label={t.key}
-            onMouseEnter={(e) => show(e.currentTarget, tipFor(t, n, total, stats))}
+            aria-label={`${t.key}${rejected ? " (rejected)" : on ? " (applied)" : ""}`}
+            onMouseEnter={(e) => show(e.currentTarget, tipFor(t, n, total, stats, st))}
             onMouseLeave={hide}
-            onFocus={(e) => show(e.currentTarget, tipFor(t, n, total, stats))}
+            onFocus={(e) => show(e.currentTarget, tipFor(t, n, total, stats, st))}
             onBlur={hide}
             className={clsx(
-              "inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg transition-all border",
+              "relative inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg transition-all border",
               on
                 ? clsx("border-white/20 bg-white/10", t.toneOn)
-                : clsx("border-transparent hover:bg-white/5", t.tone),
-              empty && !on && "opacity-40"
+                : rejected
+                  ? "border-rose-400/30 bg-rose-500/10 text-rose-300/80"
+                  : clsx("border-transparent hover:bg-white/5", t.tone),
+              empty && !on && !rejected && "opacity-40"
             )}
           >
             {ICONS[t.key]}
+            {rejected && <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[2px] w-[18px] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded bg-rose-300" />}
           </button>
         );
       })}

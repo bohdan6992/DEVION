@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
-import { Activity, BarChart2, Zap } from "lucide-react";
+import { Activity, Zap } from "lucide-react";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
   useSensor, useSensors, DragEndEvent, DragOverEvent,
@@ -348,10 +348,6 @@ function StrategyCard({ id, data, isFeatured }: { id: string, data: Tile, isFeat
         <Link href={`/signals/${data.key}`} className="flex-1 flex flex-col items-center justify-center border-b border-white/5 hover:bg-white/[0.08] transition-all group/btn rounded-tr-[1.75rem]">
           <Zap size={16} className="text-zinc-500 group-hover/btn:text-orange-400 transition-colors" />
           <span className="font-mono text-[7px] font-black text-zinc-700 group-hover/btn:text-white tracking-widest mt-1 uppercase">SGN</span>
-        </Link>
-        <Link href={`/stats/${data.key}`} className="flex-1 flex flex-col items-center justify-center border-b border-white/5 hover:bg-white/[0.08] transition-all group/btn">
-          <BarChart2 size={16} className="text-zinc-500 group-hover/btn:text-violet-400 transition-colors" />
-          <span className="font-mono text-[7px] font-black text-zinc-700 group-hover/btn:text-white tracking-widest mt-1 uppercase">STS</span>
         </Link>
         <Link href={`/perform/${data.key}`} className="flex-1 flex flex-col items-center justify-center hover:bg-white/[0.08] transition-all group/btn rounded-br-[1.75rem]">
           <Activity size={16} className="text-zinc-500 group-hover/btn:text-emerald-400 transition-colors" />

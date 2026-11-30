@@ -322,6 +322,7 @@ function isRelevant(p: BridgePosition): boolean {
  * unchanged (2026-10-21, the operator's own instruction to prefix the card titles).
  */
 const STRATEGY_DISPLAY_LABEL: Record<string, string> = {
+  arbitrage: "ARB•FADE",
   reversal: "CLO•REVERSAL",
   continuum: "CLO•CONTINUUM",
   opgreversal: "OPG•REVERSAL",
@@ -331,7 +332,7 @@ const STRATEGY_DISPLAY_LABEL: Record<string, string> = {
   stretchride: "STRETCH•RIDE",
   opgrootation: "OPG•ROOTATION",
   [CLO_HEDGE_KEY]: "HEDGE•CLO",
-  [ARBITRAGE_HEDGE_KEY]: "HEDGE•ARBITRAGE",
+  [ARBITRAGE_HEDGE_KEY]: "HEDGE•ARB•FADE",
   morlaunchbasket: "LAUNCH•MORNING",
   launcheveningbasket: "LAUNCH•EVENING",
   spreadometer: "SPREADOMETER",

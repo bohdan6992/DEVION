@@ -269,7 +269,10 @@ export type MainWindowDataSnapshot = {
   ocrText: string;
 };
 
-export type StreamRatingBand = "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "PRINT" | "POST" | "GLOBAL";
+// Same union as PaperArbRatingBand, same reason for the two appended members (ARB’s 09:30 variants).
+export type StreamRatingBand =
+  | "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "PRINT" | "POST" | "GLOBAL"
+  | "PRE_ACT" | "PRE_PAS" | "BLUE_ACT" | "BLUE_PAS" | "ARK_ACT" | "ARK_PAS";
 export type StreamRatingRule = {
   band: StreamRatingBand;
   minRate: number;
@@ -487,7 +490,7 @@ export function isPastSessionCutoff(
   return nowMinutes >= cutoffMinutes;
 }
 
-export function deriveStreamSignalClass(ruleBand: "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "PRINT" | "POST" | "GLOBAL"): string {
+export function deriveStreamSignalClass(ruleBand: StreamRatingBand): string {
   return ruleBand === "GLOBAL" ? "global" : ruleBand.toLowerCase();
 }
 

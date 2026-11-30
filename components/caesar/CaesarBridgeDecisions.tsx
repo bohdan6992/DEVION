@@ -256,7 +256,7 @@ function AgeBadge({ asOfUtc }: { asOfUtc: string | null }) {
   );
 }
 
-// Same visual language as the Stream tab's own ACTIVE/SIGNALS cards (ArbitrageStreamView.tsx's
+// Same visual language as the Stream tab's own ACTIVE/SIGNALS cards (ARBFadeStreamView.tsx's
 // StreamDecisionTable): a rounded card, a header bar with a mono uppercase title plus a count
 // badge, a sticky grid header row where every column carries its own accent color, and zebra-
 // striped body rows. Caesar's own columns differ (Pair/Latch/Reason instead of Stream's
@@ -268,7 +268,7 @@ const POSITIONS_GRID_COLS =
   "minmax(0,0.8fr) minmax(0,0.9fr) minmax(0,0.6fr) minmax(0,0.6fr) minmax(0,0.8fr) minmax(0,0.8fr) minmax(0,1.5fr)";
 
 // Same fixed height + internal scroll as the Stream tab's own ACTIVE/SIGNALS cards
-// (ArbitrageStreamView.tsx's STREAM_PANEL_HEIGHT) — the card itself never grows with row count,
+// (ARBFadeStreamView.tsx's STREAM_PANEL_HEIGHT) — the card itself never grows with row count,
 // the row list scrolls inside it instead.
 const PANEL_HEIGHT = "h-[320px]";
 

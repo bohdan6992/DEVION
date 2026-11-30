@@ -48,7 +48,7 @@ type StreamDecisionTableRow = {
   status: StreamDecisionRow["status"] | "PENDING_ENTRY" | "OPEN" | "EXIT_BLOCKED" | "CLOSED" | "PRINT_PENDING";
 };
 
-type ArbitrageStreamViewProps = {
+type ARBFadeStreamViewProps = {
   /** Which strategy's active-ticker slot this view reads. Day Two passes its own. */
   activeTickerStrategy?: string;
   tab: StreamTabKey;
@@ -1221,7 +1221,7 @@ export default function OpenDoorStreamView({
   automationLaunchEnabled = true,
   entryCutoffActive = true,
   hideAutomationButtons = false,
-}: ArbitrageStreamViewProps) {
+}: ARBFadeStreamViewProps) {
   const [manualTickers, setManualTickers] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
   const [automationStartLocked, setAutomationStartLocked] = useState(false);
@@ -1364,7 +1364,7 @@ export default function OpenDoorStreamView({
     openCapReached &&
     entryReadyCount > 0 &&
     queuedIntentsCount === 0;
-  // See ArbitrageStreamView's own copy of this block for why it exists: cutoff is the one
+  // See ARBFadeStreamView's own copy of this block for why it exists: cutoff is the one
   // dispatch-blocking reason this panel had no counter or banner for.
   const cutoffMinutesNow = parseTimeToMinutes(automationConfig.startCutoffTime, 9 * 60 + 20);
   const sessionStartMinutesNow = automationConfig.preStartTime

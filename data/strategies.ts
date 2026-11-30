@@ -73,7 +73,7 @@ export const STRATEGIES: StrategyInfo[] = [
   },
   {
     id: "arbitrage",
-    title: "ArbitRage",
+    title: "ARB•FADE",
     icon: "🧮",
     description: "Стак–бенч арбітраж через β, σ і dev-моделі.",
   },

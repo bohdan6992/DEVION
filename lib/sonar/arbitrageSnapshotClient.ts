@@ -1,6 +1,6 @@
 import { bridgeUrl, fetchWithTimeout } from "../bridgeBase";
 import { toArbitrageServerSonarFilters, type ArbitrageServerSonarFilters } from "../arbitrage/liveParamsClient";
-import type { SonarExactFilterSnapshot } from "../../components/sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot } from "../../components/sonar/ARBFadeSonar";
 
 /**
  * The Arbitrage Sonar panel, computed server-side — the panel's own toolbar, pushed to the bridge

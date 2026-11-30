@@ -267,7 +267,7 @@ export type ReversalTradeRow = {
   devGamma: number;
 };
 
-/** Ported from ArbitrageScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
+/** Ported from ARBFadeScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
 export type ReversalAnalyticsSummary = {
   situations: number;
   trades: number;

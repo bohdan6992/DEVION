@@ -9,7 +9,10 @@
 
 import type { TriMode } from "../scanner/types";
 
-export type ScoutClass = "pre" | "open" | "intra" | "post";
+// The classes ARB•FADE.ipynb / ARB•RIDE.ipynb publish since 2026-11-26: the overnight session
+// only, split into the Caesar bar’s own BLUE/ARK halves, each also held to 09:30.
+export type ScoutClass =
+  | "pre_act" | "pre_pas" | "blue_act" | "blue_pas" | "ark_act" | "ark_pas";
 export type ScoutSign = "pos" | "neg";
 
 /** Deviation direction the user is looking at. pos = stack ran ahead of its bench → SHORT trade. */
@@ -193,7 +196,22 @@ export type ScoutSlice = {
 };
 
 /** One published rating: rate = (hard+soft)/total over the ticker's whole history for a class and side. */
-export type ScoutRating = { rate: number; total: number; hard: number; soft: number };
+/**
+ * One published rating cell, carrying BOTH scorings of the same events:
+ *   ACTIVE   `rate` = (hard + soft) / total — the deviation resolved while you held it.
+ *   PASSIVE  `pRate` = `pWins` / `pN` — you did nothing and the class's own exit mark was in profit.
+ * PASSIVE is NaN/0 on a bridge built before 2026-11-26; the row then has nothing to toggle to.
+ */
+export type ScoutRating = {
+  /** wins / total - the share of situations that resolved. Binary; there is no hard/soft split. */
+  rate: number;
+  /** How many situations there were at all - what MINTOTAL compares against. */
+  total: number;
+  wins: number;
+  /** The AVERAGE real Stack% move a trade returned, with the anomalies dropped (see the
+   * notebook's compute_ratings): what one attempt is worth, not how many attempts there were. */
+  avgPnl: number;
+};
 
 export type ScoutTicker = {
   t: string;
@@ -274,7 +292,7 @@ export type ScoutParams = {
   minTotal: number;
   /**
    * Which published table the gate reads. ASOF/EXPO fall back to the plain `rating` when the
-   * bridge has not been rebuilt with them, exactly as ArbitrageSpectr does, so the two pages
+   * bridge has not been rebuilt with them, exactly as ARBFadeSpectr does, so the two pages
    * never disagree about the same ticker.
    */
   ratingMode: "live" | "asof" | "asofew";
@@ -282,7 +300,10 @@ export type ScoutParams = {
    * ANY/HARD/SOFT. Per ArbitrageAsOfRatings.TryGet on the bridge: the RATE is the same number
    * whatever the type, and only the TOTAL changes - so this moves MINTOTAL, never MINRATE.
    */
+  /** Kept on the params bag for the surfaces that still have the axis; ARB ignores it. */
   outcomeType: "any" | "hard" | "soft";
+  /** Floor on the matched cell's avg_pnl (percentage points of Stack% move). 0 = off. */
+  minAvgPnl: number;
   /** UNIVERSE: drop the MINRATE/MINTOTAL gate entirely. */
   ratingsIgnored: boolean;
   ranges: ScoutRanges;
@@ -334,8 +355,9 @@ export type ScoutTickerRow = {
   rating: number;
   /** published total behind `rating` */
   ratingTotal: number;
-  hardRate: number;
-  softRate: number;
+  /** How many of those situations resolved, and what they returned in total. */
+  ratingWins: number;
+  ratingAvgPnl: number;
   /** mean start value, in the CURRENT mode's unit */
   start: number;
   /** mean entry clock time, NY minute-of-day (PRE-wrapped); NaN if the file has no timing data */
@@ -399,7 +421,7 @@ export type ScoutTradeRow = {
  * The Scanner's "analytics summary" card block (TOTAL PNL / SITUATIONS / TRADES / MONEYFLOW /
  * WIN RATE / MAX WIN / AVG WIN / TOP2 WIN % / AVG TRADE / PROFIT FACTOR / LONGS / SHORTS /
  * MAX DRAWDOWN / EXPECTANCY / MAX LOSS / AVG LOSS / TOP2 LOSS % / MEDIAN TRADE / MEDIAN DAY),
- * ported to Scout's trade-row shape (components/scanner/ArbitrageScanner.tsx's own
+ * ported to Scout's trade-row shape (components/scanner/ARBFadeScanner.tsx's own
  * `analyticsSummary`). One real adaptation: Scanner's SITUATIONS/TRADES differ because one
  * episode can scale into several entries or carry a hedge leg; Scout's trade log has no such
  * concept (each row already IS one atomic entry), so SITUATIONS here is the distinct-ticker count
@@ -433,8 +455,9 @@ export type ScoutAnalyticsSummary = {
 export type ScoutResult = {
   /** published rating / hard / soft shares of the gated tickers, pooled by published total */
   rating: number;
-  ratingHard: number;
-  ratingSoft: number;
+  /** Across every ticker in scope: resolved situations, and the sum of what they returned. */
+  ratingWins: number;
+  ratingAvgPnl: number;
   rows: ScoutTickerRow[];
   /** trades of the tickers that passed the gate, in the shape the shared "by time" charts read */
   episodes: ScoutEpisode[];

@@ -38,7 +38,7 @@ import {
   type CaesarSegmentKey,
 } from "@/lib/caesar/schedule";
 
-const ArbitrageStream = dynamic(() => import("../stream/ArbitrageStream"), { ssr: false });
+const ARBFadeStream = dynamic(() => import("../stream/ARBFadeStream"), { ssr: false });
 const PairFluxStream = dynamic(() => import("../stream/PairFluxStream"), { ssr: false });
 // The live feed: counters and dispatches from both engines on one clock. See CaesarTerminal.
 const CaesarTerminal = dynamic(() => import("./CaesarTerminal"), { ssr: false });
@@ -63,7 +63,7 @@ const CaesarTerminal = dynamic(() => import("./CaesarTerminal"), { ssr: false })
  * missing here is reported below rather than silently skipped.
  */
 const STREAMS: Record<string, React.ComponentType<any>> = {
-  arbitrage: ArbitrageStream,
+  arbitrage: ARBFadeStream,
   pairflux: PairFluxStream,
 };
 

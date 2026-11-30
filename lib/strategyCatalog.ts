@@ -8,7 +8,7 @@ export type StrategyMeta = {
 };
 
 export const STRATEGY_CATALOG: StrategyMeta[] = [
-  { key: "arbitrage", name: "ArbitRage", icon: "🧮", description: "Арбітражні вікна та повернення до норми." },
+  { key: "arbitrage", name: "ARB•FADE", icon: "🧮", description: "Арбітражні вікна та повернення до норми." },
   { key: "pumpAndDump", name: "Pump & Dump", icon: "🚀", description: "Імпульсний зліт і різкий злив." },
   { key: "breakout", name: "Breakout", icon: "📈", description: "Пробій рівня та продовження руху." },
   // Display name only (2026-10-01, the operator's own instruction) — key/bridgeStrategyId/hotkeys/

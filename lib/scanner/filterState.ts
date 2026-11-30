@@ -18,8 +18,10 @@ export type ScannerFilterState = {
   addDelayMinutes: number;
   analytics: PaperArbAnalyticsResponse | null;
   analyticsSort: { key: EpisodeSortKey; dir: SortDir };
+  // alphaPos/alphaNeg are per-SIGN because alpha is published that way; getOptimizerFallbackValue
+  // picks one by the row's own deviation sign.
   arbitrageTickerMetaByTicker: 
-    Record<string, { corr?: number | null; beta?: number | null; sigma?: number | null; sectorL3?: string | null; benchTicker?: string | null }>
+    Record<string, { corr?: number | null; beta?: number | null; sigma?: number | null; alphaPos?: number | null; alphaNeg?: number | null; sectorL3?: string | null; benchTicker?: string | null }>
   ;
   arbitrageTickerMetaLoading: boolean;
   benchTickersText: string;
@@ -198,7 +200,8 @@ export type ScannerFilterState = {
   qSide: "" | "Long" | "Short";
   qTicker: string;
   rangePreset: "3d" | "5d" | "10d" | "15d" | "20d" | "30d" | "60d" | "90d";
-  ratingEnabledBands: Record<PaperArbRatingBand, boolean>;
+  /** Partial: a strategy lists only the bands it has. A missing key reads as false. */
+  ratingEnabledBands: Partial<Record<PaperArbRatingBand, boolean>>;
   ratingMode: PaperArbRatingMode;
   ratingRules: PaperArbRatingRule[];
   ratingType: PaperArbRatingType;
@@ -430,7 +433,7 @@ export type ScannerFilterSetters = {
   setQSide: React.Dispatch<React.SetStateAction<"" | "Long" | "Short">>;
   setQTicker: React.Dispatch<React.SetStateAction<string>>;
   setRangePreset: React.Dispatch<React.SetStateAction<"3d" | "5d" | "10d" | "15d" | "20d" | "30d" | "60d" | "90d">>;
-  setRatingEnabledBands: React.Dispatch<React.SetStateAction<Record<PaperArbRatingBand, boolean>>>;
+  setRatingEnabledBands: React.Dispatch<React.SetStateAction<Partial<Record<PaperArbRatingBand, boolean>>>>;
   setRatingMode: React.Dispatch<React.SetStateAction<PaperArbRatingMode>>;
   setRatingRules: React.Dispatch<React.SetStateAction<PaperArbRatingRule[]>>;
   setRatingType: React.Dispatch<React.SetStateAction<PaperArbRatingType>>;

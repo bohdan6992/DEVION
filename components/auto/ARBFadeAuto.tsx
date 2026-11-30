@@ -2,6 +2,6 @@
 
 import AutoPageContainer from "./AutoPageContainer";
 
-export default function ArbitrageAuto() {
+export default function ARBFadeAuto() {
   return <AutoPageContainer />;
 }

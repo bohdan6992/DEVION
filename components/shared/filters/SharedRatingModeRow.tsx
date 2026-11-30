@@ -6,7 +6,7 @@ import { ratePctFromFraction, ratePctToFraction } from "../../../lib/scanner/for
 
 /**
  * The Scanner's rating row, as ONE component: RATE/UNIVERSE, the ASOF/EXPO/LIVE radio, the
- * ❄/CORE/NORM switches beside it, and the MINRATE/MINTOTAL steppers.
+ * ❄/CORE/NORM switches beside it, and the RATE / TOTAL / MEAN steppers.
  *
  * It is the row that drifted worst. The Scanner had it inline, the Sonar had a second copy with
  * hand-rolled steppers, Scout had neither the mode radio nor the switches, Spectr had a third
@@ -18,7 +18,7 @@ import { ratePctFromFraction, ratePctToFraction } from "../../../lib/scanner/for
  * the radio's solid fill, so "LIVE + CORE + NRRW lit at once" reads as three answers to three
  * questions rather than a broken radio group.
  *
- * MINRATE is shown as a PERCENT and held as a FRACTION — the single conversion pair in
+ * The RATE floor is shown as a PERCENT and held as a FRACTION — the single conversion pair in
  * lib/scanner/format.ts, so no surface invents a second one.
  */
 
@@ -44,6 +44,15 @@ export type SharedRatingModeRowProps = {
   setMinRate: (next: number) => void;
   minTotal: number;
   setMinTotal: (next: number) => void;
+  /**
+   * Floor on the matched cell's AVERAGE P&L PER TRADE, anomalies already dropped, in percentage
+   * points of Stack% move. Omit the pair and the stepper does not render: a strategy whose file
+   * carries no `avg_pnl` has nothing for this to gate on, and a stepper that gates on nothing is
+   * worse than no stepper. ARB and the five OPG strategies publish it (2026-11-27, when the
+   * operator made rate / total / mean the standard for every rating); the others do not yet.
+   */
+  minAvgPnl?: number;
+  setMinAvgPnl?: (next: number) => void;
 
   /**
    * Set on a surface that has no per-day replay — a reference table over a published file. The
@@ -71,8 +80,11 @@ const PILL = "px-3 py-1.5 rounded-lg text-[10px] font-mono font-bold uppercase t
 const SPIN_WRAP =
   "absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity";
 const SPIN_BTN = "flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors";
+// No text colour here: each stepper passes its own, one per ROLE - mint for the rate, coral for
+// the count, lavender for the money (SCANNER_MINT_HEX / SCANNER_CORAL_HEX / IDENTITY_LAVENDER_HEX
+// in components/scanner/shared/styles.ts, spelled out because Tailwind only sees literal classes).
 const NUM =
-  "center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center text-zinc-200 placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]";
+  "center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]";
 
 const MODES = [
   { key: "asof", label: "ASOF", tone: "text-[#6ee7b7]/80 hover:text-[#6ee7b7]",
@@ -84,14 +96,18 @@ const MODES = [
 ] as const;
 
 function Stepper({
-  label, title, value, onChange, step, min, max, integer, dimmed,
+  label, title, value, onChange, step, min, max, integer, dimmed, tone,
 }: {
-  label: string; title: string; value: number; onChange: (n: number) => void;
-  step: number; min: number; max?: number; integer?: boolean; dimmed?: boolean;
+  label: string; title: string; value: number; onChange: (n: number) => void; tone: string;
+  // `min` is optional because not every stepper here bounds a count: a floor on a SUM OF P&L is
+  // signed, and clamping it at 0 would make "admit anything that did not lose more than 5 points"
+  // unexpressible.
+  step: number; min?: number; max?: number; integer?: boolean; dimmed?: boolean;
 }) {
+  const lo = min ?? Number.NEGATIVE_INFINITY;
   const bump = (d: number) => {
     const next = value + d;
-    onChange(integer ? Math.max(min, Math.trunc(next)) : Math.max(min, +next.toFixed(4)));
+    onChange(integer ? Math.max(lo, Math.trunc(next)) : Math.max(lo, +next.toFixed(4)));
   };
   return (
     <div className={clsx("flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity", dimmed && "opacity-40")} title={title}>
@@ -106,9 +122,9 @@ function Stepper({
           value={value}
           onChange={(e) => {
             const n = Number(e.target.value);
-            onChange(Number.isFinite(n) ? n : min);
+            onChange(Number.isFinite(n) ? n : (min ?? 0));
           }}
-          className={NUM}
+          className={clsx(NUM, tone)}
           aria-label={label.toLowerCase()}
         />
         <div className={SPIN_WRAP}>
@@ -124,7 +140,7 @@ export default function SharedRatingModeRow({
   ratingsIgnored, setRatingsIgnored,
   ratingMode, setRatingMode,
   frozen, setFrozen, coreOnly, setCoreOnly, outcomeRule, setOutcomeRule,
-  minRate, setMinRate, minTotal, setMinTotal,
+  minRate, setMinRate, minTotal, setMinTotal, minAvgPnl, setMinAvgPnl,
   switchesInert = false,
   modesInert = false,
   leftSlot, rangesSlot,
@@ -145,8 +161,8 @@ export default function SharedRatingModeRow({
           type="button"
           onClick={() => setRatingsIgnored(!ratingsIgnored)}
           title={ratingsIgnored
-            ? "UNIVERSE — ratings dropped: every ticker is eligible, ignoring MINRATE/MINTOTAL and the published rating gate entirely. Click to apply ratings again."
-            : "RATE — ratings applied: MINRATE/MINTOTAL and the published rating gate are enforced. Click to drop ratings (UNIVERSE)."}
+            ? "UNIVERSE — ratings dropped: every ticker is eligible, ignoring the RATE/TOTAL/MEAN floors and the published rating gate entirely. Click to apply ratings again."
+            : "RATE — ratings applied: the RATE/TOTAL/MEAN floors and the published rating gate are enforced. Click to drop ratings (UNIVERSE). Not the same control as the RATE floor beside it: this button decides WHETHER the gate runs, that one sets its bar."}
           className={clsx(
             "flex h-7 items-center justify-center rounded-lg px-3 text-[10px] font-mono font-bold uppercase tracking-wide leading-none transition-all",
             ratingsIgnored
@@ -210,7 +226,8 @@ export default function SharedRatingModeRow({
         </div>
 
         <Stepper
-          label="MINRATE"
+          label="RATE"
+          tone="text-[#63e6be]"
           title="Floor on the matched (class, sign) cell's own published win rate. 0 = off."
           value={ratePctFromFraction(minRate)}
           onChange={(v) => setMinRate(ratePctToFraction(String(v)))}
@@ -220,7 +237,8 @@ export default function SharedRatingModeRow({
           dimmed={ratingsIgnored}
         />
         <Stepper
-          label="MINTOTAL"
+          label="TOTAL"
+          tone="text-[#f3a6b2]"
           title="How many situations that rate has to rest on. 0 = off."
           value={minTotal}
           onChange={setMinTotal}
@@ -229,6 +247,20 @@ export default function SharedRatingModeRow({
           integer
           dimmed={ratingsIgnored}
         />
+        {minAvgPnl !== undefined && setMinAvgPnl && (
+          <Stepper
+            label="MEAN"
+            tone="text-[#a78bfa]"
+            title={"Floor on what an AVERAGE trade of that (class, sign) cell returned, in percentage points of Stack% "
+              + "(a short earns the fall, a long the rise), with the anomalies already thrown out. This is the money question "
+              + "the rate does not answer: a ticker can be right 80% of the time for crumbs. Signed - a negative floor admits "
+              + "losers down to that much. 0 = off."}
+            value={minAvgPnl}
+            onChange={setMinAvgPnl}
+            step={0.1}
+            dimmed={ratingsIgnored}
+          />
+        )}
 
         {rangesSlot}
       </div>

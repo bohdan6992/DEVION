@@ -3,10 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridgeUrl } from "../../lib/bridgeBase";
 import { deriveStreamExecutionDescriptor, type StreamAutomationConfig, type StreamExecutionDescriptor, type StreamRatingRule } from "../stream/streamEngine";
-import ArbitrageScanner from "../scanner/ArbitrageScanner";
+import ARBFadeScanner from "../scanner/ARBFadeScanner";
 
 type AutoTabKey = "active" | "episodes" | "analytics";
-type AutoRuleBand = "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "PRINT" | "POST" | "GLOBAL";
+// ARB’s own bands (2026-11-26): the overnight five. GLOBAL stays as the "no band chosen" value
+// this page falls back to.
+type AutoRuleBand =
+  | "PRE_ACT" | "PRE_PAS" | "BLUE_ACT" | "BLUE_PAS" | "ARK_ACT" | "ARK_PAS" | "GLOBAL";
 
 const AUTO_TAB_LS_KEY = "auto.arbitrage.tab";
 const AUTO_RULE_BAND_LS_KEY = "auto.arbitrage.rule-band";
@@ -51,11 +54,16 @@ function readInitialAutoTab(): AutoTabKey {
   return "active";
 }
 
+function isAutoRuleBand(raw: unknown): raw is AutoRuleBand {
+  return raw === "PRE_ACT" || raw === "PRE_PAS" || raw === "BLUE_ACT" || raw === "BLUE_PAS"
+    || raw === "ARK_ACT" || raw === "ARK_PAS" || raw === "GLOBAL";
+}
+
 function readInitialAutoRuleBand(): AutoRuleBand {
   if (typeof window === "undefined") return "GLOBAL";
   try {
     const raw = window.localStorage.getItem(AUTO_RULE_BAND_LS_KEY);
-    if (raw === "BLUE" || raw === "ARK" || raw === "PRE" || raw === "OPEN" || raw === "INTRA" || raw === "PRINT" || raw === "POST" || raw === "GLOBAL") {
+    if (isAutoRuleBand(raw)) {
       return raw;
     }
   } catch {
@@ -110,13 +118,12 @@ export default function AutoPageContainer() {
   const [streamAutoEnabled, setStreamAutoEnabled] = useState(false);
   const localChangeGuardRef = useRef(0);
   const [sharedRatingRules, setSharedRatingRules] = useState<StreamRatingRule[]>([
-    { band: "BLUE", minRate: 0, minTotal: 0 },
-    { band: "ARK", minRate: 0, minTotal: 0 },
-    { band: "PRE", minRate: 0, minTotal: 0 },
-    { band: "OPEN", minRate: 0, minTotal: 0 },
-    { band: "INTRA", minRate: 0, minTotal: 0 },
-    { band: "PRINT", minRate: 0, minTotal: 0 },
-    { band: "POST", minRate: 0, minTotal: 0 },
+    { band: "PRE_ACT", minRate: 0, minTotal: 0 },
+    { band: "PRE_PAS", minRate: 0, minTotal: 0 },
+    { band: "BLUE_ACT", minRate: 0, minTotal: 0 },
+    { band: "BLUE_PAS", minRate: 0, minTotal: 0 },
+    { band: "ARK_ACT", minRate: 0, minTotal: 0 },
+    { band: "ARK_PAS", minRate: 0, minTotal: 0 },
     { band: "GLOBAL", minRate: 0, minTotal: 0 },
   ]);
   const [shellStats, setShellStats] = useState({
@@ -217,13 +224,16 @@ export default function AutoPageContainer() {
   );
 
   return (
-    <ArbitrageScanner
+    <ARBFadeScanner
       initialPrimaryPanel="stream"
       shellMode="streamOnly"
       controlledTab={tab}
       onControlledTabChange={setTab}
       controlledRuleBand={ruleBand}
-      onControlledRuleBandChange={setRuleBand}
+      // The scanner speaks the full shared band union; this page only stores its own five (plus
+      // GLOBAL). Anything else - a dead day class from a stale saved blob - lands on GLOBAL rather
+      // than being written back as a band this page cannot render.
+      onControlledRuleBandChange={(band) => setRuleBand(isAutoRuleBand(band) ? band : "GLOBAL")}
       streamExecutionDescriptorOverride={streamExecutionDescriptor}
       streamAutomationConfigOverride={automationConfig}
       streamAutoEnabledOverride={streamAutoEnabled}
@@ -231,7 +241,7 @@ export default function AutoPageContainer() {
       streamViewModeOverride="auto"
       onStreamAutomationConfigChange={applyLocalAutomationConfigPatch}
       onStreamAutoEnabledChange={applyLocalAutoEnabled}
-      headerTitleOverride="ARBITRAGE AUTO"
+      headerTitleOverride="ARB•FADE AUTO"
       headerBadgeValuesOverride={headerBadgeValues}
       headerMetaLabelOverride={headerMetaLabel}
       activeTabLabelOverride="WINDOW"

@@ -114,10 +114,11 @@ type RowPair = { short?: ArbitrageSignal; long?: ArbitrageSignal };
 type BucketGroup = { id: string; benchmark: string; betaKey: BetaKey; rows: RowPair[] };
 type BenchBlock = { benchmark: string; buckets: BucketGroup[] };
 
-// v13 (2026-09-20): BLUE/ARK folded into PRE, PRINT into INTRA, GLOBAL retired as a gate — see
-// ArbitrageFilesService.NormalizeRatingClass on the bridge, which every one of these class names
-// now resolves through regardless of what a stale saved value here still says.
-type ArbClass = "pre" | "open" | "intra" | "post";
+// 2026-11-26: three overnight windows x two event models. ACT ends the event on the resolution and
+// re-arms (several a night); PAS takes one entry per session and leaves at 09:30. Every name here
+// resolves through ArbitrageFilesService.NormalizeRatingClass on the bridge, which answers a dead
+// class with nothing at all rather than folding it onto a surviving one.
+type ArbClass = "pre_act" | "pre_pas" | "blue_act" | "blue_pas" | "ark_act" | "ark_pas";
 type ArbType = "any" | "hard" | "soft";
 
 /* =========================
@@ -148,7 +149,8 @@ const BENCH_COLORS: Record<string, string> = {
   DEFAULT: "#94a3b8",
 };
 
-const clsOrder: ArbClass[] = ["pre", "open", "intra", "post"];
+const clsOrder: ArbClass[] =
+  ["pre_act", "pre_pas", "blue_act", "blue_pas", "ark_act", "ark_pas"];
 const betaOrder: BetaKey[] = ["lt1", "b1_1_5", "b1_5_2", "gt2", "unknown"];
 
 const BRIDGE_BASE = process.env.NEXT_PUBLIC_TRADING_BRIDGE_URL ?? "http://localhost:5197";
@@ -1311,6 +1313,12 @@ const WINDOW_RATING_LABELS: Record<string, string> = {
   intra: "INTRA",
   post: "POST",
   print: "PRINT",
+  pre_act: "PRE ACT",
+  pre_pas: "PRE PAS",
+  blue_act: "BLUE ACT",
+  blue_pas: "BLUE PAS",
+  ark_act: "ARK ACT",
+  ark_pas: "ARK PAS",
   ark: "ARK",
   pre: "PRE",
   blue: "BLUE",
@@ -1370,7 +1378,9 @@ const getWindowRatings = (d: any): WindowRatingRow[] => {
     rows.push({ windowKey, any: anyCell, hard: hardCell, soft: softCell });
   }
 
-  const order = ["glob", "global", "all", "5m", "10m", "15m", "20m", "30m", "45m", "60m", "90m", "120m", "open", "intra", "post", "print", "ark", "blue"];
+  const order = ["glob", "global", "all", "5m", "10m", "15m", "20m", "30m", "45m", "60m", "90m", "120m",
+                 "pre_act", "pre_pas", "blue_act", "blue_pas", "ark_act", "ark_pas",
+                 "pre", "blue", "ark", "open", "intra", "post", "print"];
   return rows.sort((a, b) => {
     const ia = order.indexOf(a.windowKey.toLowerCase());
     const ib = order.indexOf(b.windowKey.toLowerCase());
@@ -2026,7 +2036,7 @@ function HedgeHeaderMinimal({
 /* =========================
    COMPONENT
 ========================= */
-export default function ArbitrageSonar() {
+export default function ARBFadeSonar() {
   const { theme } = useUi();
   const isLightTheme = theme === "light";
   const isDark = true;
@@ -2061,7 +2071,7 @@ export default function ArbitrageSonar() {
     "inline-flex h-7 w-7 items-center justify-center rounded-lg border border-transparent text-zinc-400 transition-all hover:text-white hover:bg-white/5";
 
   /* ===== defaults requested: global / all / any ===== */
-  const [cls, setCls] = useState<ArbClass>("pre");
+  const [cls, setCls] = useState<ArbClass>("pre_act");
   const [type, setType] = useState<ArbType>("any");
   const [mode, setMode] = useState<Mode>("all");
   const [corrMin, setCorrMin] = useState("");
@@ -2179,7 +2189,7 @@ export default function ArbitrageSonar() {
   const [adv20NFMin, setAdv20NFMin] = useState("");
   const [adv20NFMax, setAdv20NFMax] = useState("");
 
-  const [bpCls, setBpCls] = useState<ArbClass>("pre");
+  const [bpCls, setBpCls] = useState<ArbClass>("pre_act");
 
   const [zapMode, setZapMode] = useState<"zap" | "sigma" | "delta" | "gamma" | "alpha" | "off">("zap");
 
@@ -2640,15 +2650,16 @@ export default function ArbitrageSonar() {
         const s = JSON.parse(raw);
 
         // core
-        // A stale blue/ark/print/global value has no button anymore; the "pre" default (above) takes
-        // over instead of restoring a class that would highlight nothing.
-        if (s?.cls === "pre" || s?.cls === "open" || s?.cls === "intra" || s?.cls === "post") setCls(s.cls);
+        // A stale open/intra/post/print/global value has no button anymore; the "pre" default
+        // (above) takes over instead of restoring a class that would highlight nothing. Checked
+        // against clsOrder so this cannot drift from the button row again.
+        if (clsOrder.includes(s?.cls)) setCls(s.cls);
         if (typeof s?.type === "string") setType(s.type);
         // mode restore removed (2026-09-27, the operator's own instruction): the ALL/TOP toggle is
         // gone, always "all" now, so a stale "top" from a session saved before this change must not
         // silently come back with no visible control left to see or undo it.
         if (typeof s?.listMode === "string") setListMode(s.listMode);
-        if (s?.bpCls === "pre" || s?.bpCls === "open" || s?.bpCls === "intra" || s?.bpCls === "post") setBpCls(s.bpCls);
+        if (clsOrder.includes(s?.bpCls)) setBpCls(s.bpCls);
 
         // zap/sort
         if (s?.zapMode === "zap" || s?.zapMode === "sigma" || s?.zapMode === "delta" || s?.zapMode === "gamma" || s?.zapMode === "alpha" || s?.zapMode === "off") setZapMode(s.zapMode);
@@ -4043,7 +4054,7 @@ export default function ArbitrageSonar() {
         {/* ========================= HEADER ========================= */}
         {/* Shared with both Scanners — see components/scanner/shell/panels/ScannerHeader. */}
         <ScannerHeader
-          scannerShellTitle="ARBITRAGE SONAR"
+          scannerShellTitle="ARB•FADE SONAR"
           headerNavGroupClass={secondaryGroupClass}
           headerNavInactiveClass={secondaryButtonInactiveClass}
           navStreamHref={SONAR_NAV.stream}
@@ -4154,7 +4165,7 @@ export default function ArbitrageSonar() {
         {/* ========================= CONTROLS ========================= */}
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.06] bg-[#0a0a0a]/50 p-3 shadow-xl backdrop-blur-md transition-all duration-300 hover:border-white/[0.12] hover:bg-[#0a0a0a]/70">
           <div className="flex h-7 items-center gap-2">
-            {(["pre", "open", "intra", "post"] as ArbClass[]).map((c) => (
+            {clsOrder.map((c) => (
               <FilterButton
                 key={c}
                 active={cls === c}

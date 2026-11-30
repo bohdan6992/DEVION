@@ -126,6 +126,7 @@ type UiState = {
   bounds: Bounds;
   minRate: number;
   minTotal: number;
+  minAvgPnl: number;
   ignoreRatings: boolean;
   ratingMode: "live" | "asof" | "asofew";
   ratingsFrozen: boolean;
@@ -161,7 +162,7 @@ type UiState = {
 };
 
 /** This page has no episode replay to seed a sector-correlation set from, so the CORR pill
- * holds its state and rejects nothing - the same shape ArbitrageSpectr uses. */
+ * holds its state and rejects nothing - the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const DEFAULT_UI: UiState = {
@@ -178,6 +179,7 @@ const DEFAULT_UI: UiState = {
   },
   minRate: 0,
   minTotal: 2,
+  minAvgPnl: 0,
   ignoreRatings: false,
   ratingMode: "asof",
   ratingsFrozen: false,
@@ -235,6 +237,7 @@ function loadUi(): UiState {
       bounds,
       minRate: numOr(j.minRate, DEFAULT_UI.minRate),
       minTotal: numOr(j.minTotal, DEFAULT_UI.minTotal),
+      minAvgPnl: numOr(j.minAvgPnl, DEFAULT_UI.minAvgPnl),
       ignoreRatings: j.ignoreRatings === true,
       ratingMode: pick(j.ratingMode, ["live", "asof", "asofew"] as const, DEFAULT_UI.ratingMode),
       ratingsFrozen: j.ratingsFrozen === true,
@@ -274,7 +277,7 @@ function loadUi(): UiState {
 }
 
 // ---------------------------------------------------------------------------------------------
-// formatting (identical to ArbitrageScout's own)
+// formatting (identical to ARBFadeScout's own)
 // ---------------------------------------------------------------------------------------------
 
 const isNum = (v: number) => Number.isFinite(v);
@@ -393,6 +396,7 @@ export default function OPGRideScout() {
     to: ui.bounds[ui.mode].to,
     minRate: ui.minRate,
     minTotal: ui.minTotal,
+    minAvgPnl: ui.minAvgPnl,
     ignoreRatings: ui.ignoreRatings,
     ranges: parseRanges(ui.ranges),
     capPct: ui.capPct,
@@ -623,6 +627,8 @@ export default function OPGRideScout() {
           setMinRate={(v) => patch({ minRate: v })}
           minTotal={ui.minTotal}
           setMinTotal={(v) => patch({ minTotal: Math.trunc(v) })}
+          minAvgPnl={ui.minAvgPnl}
+          setMinAvgPnl={(v) => patch({ minAvgPnl: v })}
           switchesInert
           modesInert
           rangesSlot={

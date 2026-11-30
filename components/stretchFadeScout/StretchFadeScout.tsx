@@ -175,7 +175,7 @@ type UiState = {
 };
 
 /** This page has no episode replay to seed a sector-correlation set from, so the CORR pill
- * holds its state and rejects nothing — the same shape ArbitrageSpectr uses. */
+ * holds its state and rejects nothing — the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const DEFAULT_UI: UiState = {
@@ -289,7 +289,7 @@ function loadUi(): UiState {
 }
 
 // ---------------------------------------------------------------------------------------------
-// formatting (identical to ArbitrageScout's own)
+// formatting (identical to ARBFadeScout's own)
 // ---------------------------------------------------------------------------------------------
 
 const isNum = (v: number) => Number.isFinite(v);

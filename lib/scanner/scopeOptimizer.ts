@@ -6,8 +6,15 @@ import type { OptimizerRangeGroupKey, PaperArbClosedDto, PaperArbOptimizerParame
 
 export function getOptimizerFallbackValue(
   row: PaperArbClosedDto,
-  key: "corr" | "beta" | "sigma",
-  tickerMeta?: { corr?: number | null; beta?: number | null; sigma?: number | null } | null
+  key: "corr" | "beta" | "sigma" | "alpha",
+  tickerMeta?: {
+    corr?: number | null;
+    beta?: number | null;
+    sigma?: number | null;
+    /** Published per SIGN, unlike the three above - see the "alpha" branch for which one wins. */
+    alphaPos?: number | null;
+    alphaNeg?: number | null;
+  } | null
 ): number | null {
   const anyRow = row as any;
   // Hot path: called up to 3x per row per filter pass. Short-circuits on the first hit instead of
@@ -29,6 +36,22 @@ export function getOptimizerFallbackValue(
       first(anyRow?.meta?.corr, anyRow?.meta?.Corr, anyRow?.static?.corr, anyRow?.static?.Corr) ??
       numOrNull(tickerMeta?.corr)
     );
+  }
+
+  if (key === "alpha") {
+    // Alpha is published per (ticker, class, SIGN), so one of the two sides has to be chosen,
+    // and the rule is the codebase's own: the DEVIATION'S RAW SIGN picks it, `d < 0 ? neg : pos`
+    // (ContinuumGate documents why reading it off Long/Short only ever worked by accident - and
+    // it would be outright wrong here, since ARB-FADE shorts a positive deviation while ARB-RIDE
+    // goes long on it). ARB records that reading as startMetric and never a devSig.
+    const direct = first(anyRow?.alpha, anyRow?.Alpha, anyRow?.best?.alpha, anyRow?.static?.alpha);
+    if (direct != null) return direct;
+    const pos = numOrNull(tickerMeta?.alphaPos);
+    const neg = numOrNull(tickerMeta?.alphaNeg);
+    const dev = first(anyRow?.startMetric, anyRow?.StartMetric, anyRow?.devSig, anyRow?.DevSig);
+    // No reading at all: take whichever side the ticker has rather than call it unknown.
+    if (dev == null) return pos ?? neg;
+    return dev < 0 ? neg ?? pos : pos ?? neg;
   }
 
   if (key === "beta") {

@@ -29,6 +29,9 @@ export type OPGContinuumStreamLiveParams = {
   minGammaTotal: number;
   minRate: number;
   minTotal: number;
+  /** Floor on the matched cell's own MEAN TRADE - per trade, anomalies dropped. SIGNED and
+   * 0 = off, unlike minRate/minTotal: see the bridge's own minAvgPnl. */
+  minAvgPnl: number;
   ignoreRatings: boolean;
   thresholdUnit: OPGContinuumThresholdUnit;
   priceMode: OPGContinuumPriceMode;
@@ -44,6 +47,9 @@ export function toOPGContinuumStreamLiveParams(args: {
   minGammaTotal: number;
   minRate: number;
   minTotal: number;
+  /** Floor on the matched cell's own MEAN TRADE - per trade, anomalies dropped. SIGNED and
+   * 0 = off, unlike minRate/minTotal: see the bridge's own minAvgPnl. */
+  minAvgPnl: number;
   ignoreRatings: boolean;
   thresholdUnit: OPGContinuumThresholdUnit;
   priceMode: OPGContinuumPriceMode;
@@ -59,6 +65,7 @@ export function toOPGContinuumStreamLiveParams(args: {
     minGammaTotal: args.minGammaTotal,
     minRate: args.minRate,
     minTotal: args.minTotal,
+    minAvgPnl: args.minAvgPnl,
     ignoreRatings: args.ignoreRatings,
     thresholdUnit: args.thresholdUnit,
     priceMode: args.priceMode,

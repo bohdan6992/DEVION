@@ -1,10 +1,10 @@
 import dynamic from "next/dynamic";
 
-const ArbitrageAuto = dynamic(
-  () => import("@/components/auto/ArbitrageAuto"),
+const ARBFadeAuto = dynamic(
+  () => import("@/components/auto/ARBFadeAuto"),
   { ssr: false }
 );
 
 export default function AutoPage() {
-  return <ArbitrageAuto />;
+  return <ARBFadeAuto />;
 }

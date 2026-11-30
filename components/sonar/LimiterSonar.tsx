@@ -33,7 +33,7 @@ import { toArbitrageSonarLiveParams, type SonarSignalRow } from "@/lib/sonar/arb
 // SonarExactFilterSnapshot further down — this is Arbitrage's own FULL one, the shape
 // toArbitrageSonarLiveParams actually requires (corrMin/corrMax/betaMin/betaMax/sigmaMin/sigmaMax
 // etc, which the local type never grew).
-import type { SonarExactFilterSnapshot as ArbitrageFullFilterSnapshot } from "@/components/sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot as ArbitrageFullFilterSnapshot } from "@/components/sonar/ARBFadeSonar";
 import { useUi } from "@/components/UiProvider";
 import { GlitchTitle } from "@/components/ui/GlitchTitle";
 import PresetPicker from "@/components/presets/PresetPicker";
@@ -412,7 +412,7 @@ export function signalSide(s: ArbitrageSignal): "Long" | "Short" {
 // zapS/zapL/zapSsigma/zapLsigma — Arbitrage's start-deviation metric — and existed only to serve
 // the ZAP filter block and the gold-ticker strip, both removed from OpenDoor Sonar. OpenDoor's
 // deviation gate is DEV against its own bins (matchOpenDoor); nothing here consumed these.
-// ArbitrageSonar keeps its own copies, untouched.
+// ARBFadeSonar keeps its own copies, untouched.
 
 const SONAR_ACTIVE_PRESET_ID_LS_KEY = "limiter.sonar.shared-preset.active-id";
 
@@ -1923,7 +1923,7 @@ export default function LimiterSonar() {
   // gate → UN-RETIRED 2026-11-02, the operator's own explicit instruction: "Цей перемикач повинен
   // бути ZAPS ZAPL SIGMA. Точно така ж логіка як в ARBITRAGE... відміни лише для Limiter". This
   // screen's own toggle now drives zapMode/zapShowAbs/zapShowAbsNeg/zapMaxAbs — the EXACT same
-  // bridge fields and sign convention ArbitrageSonar.tsx's own zapMode group does (SHORT = zapS, a
+  // bridge fields and sign convention ARBFadeSonar.tsx's own zapMode group does (SHORT = zapS, a
   // positive benchmark deviation; LONG = zapL, negative) — see the snapshot object below. The
   // backend's OWN raw-LstPrcLstClsΔ% mechanism (SonarSignalFilter.EvaluateLstPrcLstCls,
   // LstPrcLstClsMode) is left in place, tested, just no longer what this toggle drives.
@@ -3448,7 +3448,7 @@ export default function LimiterSonar() {
         // RETIRED 2026-11-01, UN-RETIRED 2026-11-02 (the operator's own instruction — "Цей
         // перемикач повинен бути ZAPS ZAPL SIGMA. Точно така ж логіка як в ARBITRAGE... відміни лише
         // для Limiter"): this gate reads ARBITRAGE's own zapS (short)/zapL (long)/zapSsigma/
-        // zapLsigma — the benchmark-relative deviation — the SAME fields ArbitrageSonar.tsx's own
+        // zapLsigma — the benchmark-relative deviation — the SAME fields ARBFadeSonar.tsx's own
         // zapMode group reads, by the operator's own explicit instruction, reversing the 2026-11-01
         // retirement that moved this screen onto its raw LstPrcLstClsΔ% instead. The UI (the violet
         // %/σ strip + coral SHORT/mint LONG/neutral MAX boxes) is UNCHANGED from that LstPrcLstClsΔ%
@@ -4256,7 +4256,7 @@ export default function LimiterSonar() {
             No zapSlot here: the ZAP group is an Arbitrage statistic. OpenDoor's gate is DEV against
             its own bins and applyExactSonarClientFilters has always ignored the ZAP thresholds, so
             the group only ever dimmed and gold-tinted OpenDoor cards by a number that decided
-            nothing. ArbitrageSonar still has it. Limiter DOES use strategySlot, though (below) —
+            nothing. ARBFadeSonar still has it. Limiter DOES use strategySlot, though (below) —
             unlike OpenDoor's DEV gate, LimiterGate.Check's floor/cap genuinely drives what this
             Sonar shows, ported 1-to-1 from SpreadometerScanner.tsx's own strategySlot placement. */}
         <FilterFlagsRow
@@ -4321,7 +4321,7 @@ export default function LimiterSonar() {
                   floor as SHORT. Violet %/σ strip picks Zap (zapS/zapL) vs Sigma (zapSsigma/
                   zapLsigma) — mirrors ARBITRAGE's own zapMode group
                   (FILTER_GROUP_BASE/FILTER_PILL/FILTER_GROUP_TONES.zap) and its own coral/mint
-                  SHORT-start/LONG-start box pair 1-to-1 (ArbitrageSonar.tsx's own zapShowAbs/
+                  SHORT-start/LONG-start box pair 1-to-1 (ARBFadeSonar.tsx's own zapShowAbs/
                   zapShowAbsNeg JSX), down to the border colours. Pushed as
                   zapMode/ShowAbs/ShowAbsNeg/MaxAbs (SonarFilterConfig's own existing field group —
                   see the snapshot object below). */}
@@ -4343,7 +4343,7 @@ export default function LimiterSonar() {
                     <span className="leading-none" style={{ textTransform: "none" }}>{u.label}</span>
                   </button>
                 ))}
-                {/* SHORT start: a positive deviation (coral) — mirrors ArbitrageSonar.tsx's own box 1-to-1. */}
+                {/* SHORT start: a positive deviation (coral) — mirrors ARBFadeSonar.tsx's own box 1-to-1. */}
                 <div className="group relative h-7 w-16 overflow-hidden rounded-md border border-[#f3a6b2]/50" title="Start threshold for POSITIVE deviations (a SHORT entry). Coral = short.">
                   <input
                     type="number"

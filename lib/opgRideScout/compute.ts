@@ -49,7 +49,7 @@ function ratingCell(rt: OPGRideMetaWire["tickers"][number]["rt"], cls: OPGRideCl
   return {
     total: r.total, wins: r.wins,
     winRate: r.winRate, winRateLb: num(r.winRateLb),
-    meanPnl: num(r.meanPnl), pnlLb: num(r.pnlLb),
+    avgPnl: num(r.avgPnl), meanPnl: num(r.meanPnl), pnlLb: num(r.pnlLb),
     gamma: num(r.gamma), gammaN: r.gammaN ?? 0, gammaRate: num(r.gammaRate),
   };
 }
@@ -193,8 +193,11 @@ function ratingPasses(cell: OPGRideRating | null, p: OPGRideParams): boolean {
   // published gamma fails a gamma bound rather than slipping through it.
   if (!inBound(cell?.gamma ?? NaN, p.ranges.gamma)) return false;
   if (p.ignoreRatings) return true;
-  if (p.minRate <= 0 && p.minTotal <= 0) return true;
+  // minAvgPnl is tested with != 0, not > 0: the mean floor is signed, so 0 is its off switch
+  // and a negative floor is a real instruction ("admit anything that did not lose more").
+  if (p.minRate <= 0 && p.minTotal <= 0 && p.minAvgPnl === 0) return true;
   if (!cell) return false;
+  if (p.minAvgPnl !== 0 && !(cell.avgPnl >= p.minAvgPnl)) return false;   // NaN fails by itself
   return cell.total >= p.minTotal && cell.winRate + EPS >= p.minRate;
 }
 

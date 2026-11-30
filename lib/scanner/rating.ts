@@ -1,14 +1,18 @@
 import { getBestParams, normalizeSide, optNumOrNull, safeObj } from "./format";
 import type { PaperArbMetric, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbSession, TapeArbSide } from "./types";
 
-export const PAPER_ARB_RATING_BANDS: PaperArbRatingBand[] = ["BLUE", "ARK", "PRE", "OPEN", "INTRA", "PRINT", "POST", "GLOBAL"];
+// Every band any scanner can gate on. normalizePaperArbRatingRules fills a rule for each, so a
+// strategy that has no BLUE930 simply sends a 0/0 rule the bridge ignores.
+export const PAPER_ARB_RATING_BANDS: PaperArbRatingBand[] =
+  ["PRE_ACT", "PRE_PAS", "BLUE_ACT", "BLUE_PAS", "ARK_ACT", "ARK_PAS",
+   "BLUE", "ARK", "PRE", "OPEN", "INTRA", "PRINT", "POST", "GLOBAL"];
 
 export function normalizePaperArbRatingRules(
-  rules: Array<{ band: PaperArbRatingBand; minRate: number; minTotal: number }>
+  rules: Array<{ band: PaperArbRatingBand; minRate: number; minTotal: number; minAvgPnl?: number }>
 ): PaperArbRatingRule[] {
   const byBand = new Map<PaperArbRatingBand, PaperArbRatingRule>();
   for (const band of PAPER_ARB_RATING_BANDS) {
-    byBand.set(band, { band, minRate: 0, minTotal: 0 });
+    byBand.set(band, { band, minRate: 0, minTotal: 0, minAvgPnl: 0 });
   }
   for (const rule of rules) {
     if (!PAPER_ARB_RATING_BANDS.includes(rule.band)) continue;
@@ -16,6 +20,7 @@ export function normalizePaperArbRatingRules(
       band: rule.band,
       minRate: Number(rule.minRate) || 0,
       minTotal: Number(rule.minTotal) || 0,
+      minAvgPnl: Number(rule.minAvgPnl) || 0,
     });
   }
   return PAPER_ARB_RATING_BANDS.map((band) => byBand.get(band)!);
@@ -23,6 +28,18 @@ export function normalizePaperArbRatingRules(
 
 export function ratingBandFromSession(session: PaperArbSession): PaperArbRatingBand {
   switch (session) {
+    case "PRE_ACT":
+      return "PRE_ACT";
+    case "PRE_PAS":
+      return "PRE_PAS";
+    case "BLUE_ACT":
+      return "BLUE_ACT";
+    case "BLUE_PAS":
+      return "BLUE_PAS";
+    case "ARK_ACT":
+      return "ARK_ACT";
+    case "ARK_PAS":
+      return "ARK_PAS";
     case "BLUE":
       return "BLUE";
     case "ARK":
@@ -44,6 +61,18 @@ export function ratingBandFromSession(session: PaperArbSession): PaperArbRatingB
 
 export function ratingBandToBinClassKey(band: PaperArbRatingBand): string {
   switch (band) {
+    case "PRE_ACT":
+      return "pre_act";
+    case "PRE_PAS":
+      return "pre_pas";
+    case "BLUE_ACT":
+      return "blue_act";
+    case "BLUE_PAS":
+      return "blue_pas";
+    case "ARK_ACT":
+      return "ark_act";
+    case "ARK_PAS":
+      return "ark_pas";
     case "BLUE":
       return "blue";
     case "ARK":

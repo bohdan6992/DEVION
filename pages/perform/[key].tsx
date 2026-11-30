@@ -31,7 +31,7 @@ const STRATEGY_CATALOG: Record<string, { title: string; description?: string; ic
   uptickRule: { title: "Uptick Rule", description: "Падіння -10%+ та реакція post/next day.", icon: "🛡️" },
   quartalDep: { title: "Quartal Dep", description: "Квартальні залежності та календарні патерни.", icon: "📅" },
   dayTwo: { title: "Day Two", description: "День 2 — продовження/відкат після імпульсу.", icon: "2️⃣" },
-  arbitrage: { title: "ArbitRage", description: "Відхилення vs bench і нормалізація (sigma/zap).", icon: "🧮" },
+  arbitrage: { title: "ARB•FADE", description: "Відхилення vs bench і нормалізація (sigma/zap).", icon: "🧮" },
   opendoor: { title: "Open Door", description: "Сигнали на open: імпульс, fail, bounce.", icon: "🚪" },
   rLine: { title: "R-Line", description: "Робота з лініями ризику/рівнями R.", icon: "📏" },
   intraDance: { title: "Intra Dance", description: "Інтра-рухи та “танець” усередині дня.", icon: "🩰" },

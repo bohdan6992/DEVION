@@ -35,7 +35,7 @@ export type StreamInstance = {
 const DEFAULT_INSTANCE: StreamInstance = {
   instanceId: "stream.arbitrage",
   strategyId: "stream.arbitrage",
-  label: "Arbitrage Stream",
+  label: "ARB•FADE STREAM",
   priority: 0,
   lsPrefix: "stream.arbitrage",
 };

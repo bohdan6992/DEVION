@@ -5,6 +5,8 @@ import clsx from "clsx";
 import { MarketTypeToggle, type MarketTypePctStats } from "./MarketTypeToggle";
 import { apiGet } from "../../../lib/scanner/api";
 import type { MarketTypeKey, MarketTypeMeta } from "../../../lib/marketType";
+import { getLiveStrategy } from "../../../lib/strategies/registry";
+import { pushStreamMarketTypeGate } from "../../../lib/streamMarketGate";
 
 /**
  * MARKET button + its icon list, ONE copy for every scanner (the operator's own instruction, 2026-11-22:
@@ -14,7 +16,12 @@ import type { MarketTypeKey, MarketTypeMeta } from "../../../lib/marketType";
  *
  * The bridge applies the choice per day for every strategy (PaperMarketTypeFilter, via the shared
  * PaperScannerEngine / the Arbitrage and PairFlux day loops), so it reaches the table, the SNAPSHOT summary
- * and the AUTO OPTIMIZER alike. It is deliberately not part of any variant key: it picks which built days
+ * and the AUTO OPTIMIZER alike.
+ *
+ * ON THE STREAM the same choice is a LIVE gate (the operator's own instruction, 2026-11-25): `streamGate`
+ * pushes it to the bridge, which reads the day's type at 09:19 ET and cancels an entry on a day whose type
+ * is not in the list. Only the Stream view pushes (`active`): the scanner is for looking, and browsing
+ * a different type there must never retune live trading. Off pushes an empty list = no restriction. It is deliberately not part of any variant key: it picks which built days
  * are shown, not what a day computes.
  */
 // One fetch per page load, shared by every scanner that mounts the control.
@@ -43,13 +50,28 @@ export function ScannerMarketControl({
   value,
   onChange,
   meta,
+  streamGate,
 }: {
   on: boolean;
   setOn: (v: boolean) => void;
   value: readonly MarketTypeKey[];
   onChange: (next: MarketTypeKey[]) => void;
   meta?: MarketTypeMeta | null;
+  /** Set on the Stream view: which strategy's live gate this control drives, and whether this page is the Stream. */
+  streamGate?: { strategyKey: string; active: boolean };
 }) {
+  const gateBridgeId = streamGate?.active ? getLiveStrategy(streamGate.strategyKey)?.bridgeStrategyId : undefined;
+  const gateList = on ? value : [];
+  const gateKey = gateList.join("|");
+  React.useEffect(() => {
+    if (!gateBridgeId) return;
+    // Debounced, like every other Stream toolbar push, so a run of clicks sends one request.
+    const timer = window.setTimeout(() => { void pushStreamMarketTypeGate(gateBridgeId, gateList); }, 600);
+    return () => window.clearTimeout(timer);
+    // gateKey stands in for the list's contents.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gateBridgeId, gateKey]);
+
   const [stats, setStats] = React.useState<MarketTypePctStats | null>(null);
   React.useEffect(() => {
     let dead = false;
@@ -64,7 +86,7 @@ export function ScannerMarketControl({
         aria-pressed={on}
         title={
           on
-            ? "MARKET on — only the days of the chosen market type(s) are shown (SPY, QQQ, VXX at 09:19 ET). Click to switch it off: the list hides and every day is shown again. Your pick is kept."
+            ? `MARKET on — only the days of the chosen market type(s) are shown (SPY, QQQ, VXX at 09:19 ET). Click to switch it off: the list hides and every day is shown again. Your pick is kept.${gateBridgeId ? " On the Stream: from 09:19 ET an entry on a day of a type you did not keep is cancelled." : ""}`
             : "MARKET off — no market-type restriction, every day is shown. Click to bring the list back with your last pick."
         }
         className={clsx(

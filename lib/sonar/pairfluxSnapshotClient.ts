@@ -1,6 +1,6 @@
 import { bridgeUrl, fetchWithTimeout } from "../bridgeBase";
 import { toArbitrageServerSonarFilters, type ArbitrageServerSonarFilters } from "../arbitrage/liveParamsClient";
-import type { SonarExactFilterSnapshot } from "../../components/sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot } from "../../components/sonar/ARBFadeSonar";
 import type { LivePair } from "../pairflux/livePairs";
 import type { ArbitrageSonarLiveParams, ArbitrageSonarSnapshot } from "./arbitrageSnapshotClient";
 

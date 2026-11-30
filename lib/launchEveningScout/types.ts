@@ -288,7 +288,7 @@ export type LaunchEveningTradeRow = {
   devGamma: number;
 };
 
-/** Ported from ArbitrageScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
+/** Ported from ARBFadeScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
 export type LaunchEveningAnalyticsSummary = {
   situations: number;
   trades: number;

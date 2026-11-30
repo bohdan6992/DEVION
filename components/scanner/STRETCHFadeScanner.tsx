@@ -213,7 +213,7 @@ const STRATEGY = defineScannerStrategy({
 // =========================
 // MAIN PAGE
 // =========================
-type ArbitrageScannerProps = {
+type ARBFadeScannerProps = {
   initialPrimaryPanel?: PrimaryPanelKey;
   shellMode?: "full" | "streamOnly";
   controlledTab?: TabKey;
@@ -306,7 +306,7 @@ export default function StretchFadeScanner({
   navSonarHref = STRATEGY.nav.sonar,
   navScoutHref = STRATEGY.nav.scout,
   navSpectrHref = STRATEGY.nav.spectr,
-}: ArbitrageScannerProps) {
+}: ARBFadeScannerProps) {
   const filtersLsKey = `${lsKeyPrefix}.filters.v1`;
   const presetIdLsKey = `${lsKeyPrefix}.shared-preset.active-id`;
   const { theme } = useUi();
@@ -321,7 +321,7 @@ export default function StretchFadeScanner({
       return "scanner";
     }
   });
-  // Shared with ArbitrageScanner and defined once in useScannerFilters. Destructured so the
+  // Shared with ARBFadeScanner and defined once in useScannerFilters. Destructured so the
   // references throughout this file stay as they were. OpenDoor's own knobs (exit class, the
   // three gates, up/down levels) stay declared below - they are this strategy's, not the shell's.
   const scannerFilters = useScannerFilters({
@@ -777,7 +777,7 @@ export default function StretchFadeScanner({
 
   // The ticker box drives a full re-filter of every row. Deferring it keeps the input responsive:
   // React renders the typed character immediately and re-runs the filters at lower priority. Same
-  // fix already shipped in ArbitrageScanner.tsx/PairFluxScanner.tsx; this fork never got it.
+  // fix already shipped in ARBFadeScanner.tsx/PairFluxScanner.tsx; this fork never got it.
   const deferredQTicker = React.useDeferredValue(qTicker);
 
   // StretchFade exit class — replaces the inherited Arbitrage session-band selector with this
@@ -810,7 +810,7 @@ export default function StretchFadeScanner({
   // admits 39% of the finite readings in the window (median |ZAP SIG| there is 0.70), so it is a
   // selective bar, not a loose one.
   const [stretchFadeMinDevAbsShort, setStretchFadeMinDevAbsShort] = useState(1.0);
-  // MinDevAbsLong gates a NEGATIVE (Long) reading. String, like ArbitrageScanner's startAbsNeg, so it
+  // MinDevAbsLong gates a NEGATIVE (Long) reading. String, like ARBFadeScanner's startAbsNeg, so it
   // can be left empty — empty means "the same threshold as the short one" (optNumOrNull(...) ??
   // stretchFadeMinDevAbsShort), mirroring startAbsNeg's own fallback UX exactly.
   const [stretchFadeMinDevAbsLong, setStretchFadeMinDevAbsLong] = useState("");
@@ -835,7 +835,7 @@ export default function StretchFadeScanner({
   // the signals repo StretchFadeGate rejects a ticker with no row, and the scanner would come back empty.
   const [stretchFadeIgnoreRatings, setStretchFadeIgnoreRatings] = useState(true);
   // Bumped by applyStretchFadeAutoOptimizerRow once a result has landed in state, so the run that
-  // follows always sees the FRESH values — mirrors ArbitrageScanner's own autoRunTick exactly.
+  // follows always sees the FRESH values — mirrors ARBFadeScanner's own autoRunTick exactly.
   const [autoRunTick, setAutoRunTick] = useState(0);
   // GAMMA's own black ρ/β/σ-style min/max box — the (class, sign) gamma level a row actually
   // cleared (rides on Rating/RatingTotal, same as the table's own γ column — see PaperStretchFadeMapper).
@@ -847,7 +847,7 @@ export default function StretchFadeScanner({
   const { statsOn, toggleStats } = useStatsToggle({ minSigma, maxSigma, minAlpha, maxAlpha, minGamma, maxGamma }, { minSigma: setMinSigma, maxSigma: setMaxSigma, minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minGamma: setMinGamma, maxGamma: setMaxGamma });
   const { marketTypes, setMarketTypes, marketOn, setMarketOn } = useMarketFilter();
   const { ratingsMode, setRatingsMode, ratingsFrozen, setRatingsFrozen, coreOnly, setCoreOnly } = useRatingModes();
-  // Mirrors ArbitrageScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
+  // Mirrors ARBFadeScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
   // be empty = no cap), but its arrow buttons still need a numeric base to bump from, falling back to
   // the short-side floor when the field is empty.
   const bumpStretchFadeMinDevAbsMax = (delta: number) => {
@@ -1470,7 +1470,7 @@ export default function StretchFadeScanner({
 
   // ========= Preflight validation
   // BUG FIXED (self-caught, found while investigating a "RUN silently does nothing" report): this
-  // used to validate startAbs/endAbs/zapMode/minHoldCandles — ArbitrageScanner's own continuous-
+  // used to validate startAbs/endAbs/zapMode/minHoldCandles — ARBFadeScanner's own continuous-
   // threshold/hold-candle fields, inherited from the shared useScannerFilters hook but with NO
   // visible control anywhere in StretchFade's own toolbar (confirmed dead in the same-session filter
   // audit) and no error text ever rendered from validationErrors on this screen either. A stale or
@@ -2377,7 +2377,7 @@ export default function StretchFadeScanner({
   } as const;
 
   /**
-   * Writes one StretchFade AUTO OPTIMIZER result into the toolbar — mirrors ArbitrageScanner's own
+   * Writes one StretchFade AUTO OPTIMIZER result into the toolbar — mirrors ARBFadeScanner's own
    * applyAutoOptimizerRow (see that function's own doc comment). The RATING GATES / TAPE FILTERS
    * constraints share the SAME keys as Arbitrage's (both catalogs read the identical
    * PaperStrategyRequest fields — see StretchFadeFilterSearchSpecs.cs), so they land in the exact same
@@ -2705,7 +2705,7 @@ export default function StretchFadeScanner({
     minNetEdge: streamAutomationConfigOverride?.minNetEdge ?? 0,
     endSignalThreshold: streamAutomationConfigOverride?.endSignalThreshold ?? Math.max(0, Number(endAbs) || 0),
     maxOpenPositions: streamAutomationConfigOverride?.maxOpenPositions ?? 10,
-    // Unconditional — see ArbitrageScanner.tsx for why: maxAdds must always reflect the visible
+    // Unconditional — see ARBFadeScanner.tsx for why: maxAdds must always reflect the visible
     // shared toolbar field, never streamAutomationConfigOverride's own isolated default.
     maxAdds,
     queueDelayMinSeconds: streamAutomationConfigOverride?.queueDelayMinSeconds ?? 0,
@@ -3402,7 +3402,7 @@ export default function StretchFadeScanner({
     const body = buildStretchFadePostRequest(req.dateFrom, req.dateTo ?? req.dateFrom);
     const key = JSON.stringify(body);
     const rows = await episodesSearchCache.get(key, () =>
-      // See the same call in ArbitrageScanner: ask for best_params once per ticker rather than on
+      // See the same call in ARBFadeScanner: ask for best_params once per ticker rather than on
       // every row, and reattach it as a shared reference. The response's own `summary` (the
       // SNAPSHOT aggregate, computed server-side — see BuildAnalyticsSummary) is stashed in
       // stretchFadeSummaryByKeyRef, keyed the SAME way episodesSearchCache itself keys `rows`, so a
@@ -5071,7 +5071,7 @@ export default function StretchFadeScanner({
     return { total, wins, losses, avg, count: rows.length };
   }, [filteredEpisodes]);
 
-  // The SCOPE / VISUAL SCOPE panels live in the EPISODES tab only; same gate ArbitrageScanner has.
+  // The SCOPE / VISUAL SCOPE panels live in the EPISODES tab only; same gate ARBFadeScanner has.
   // Without it these passes over every filtered episode ran on every filter change on ANY tab.
   const scopePanelsMounted = primaryPanel === "scanner" && tab === "episodes" && !isStreamOnlyShell;
 
@@ -6126,7 +6126,7 @@ export default function StretchFadeScanner({
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
           {/* MINRATE/MINTOTAL: real bridge-side gate on the (class, sign) cell's own published
               win_rate/total (StretchFadeGate.cs), reaching StretchFadeGate.Check via buildStretchFadeParams.
-              Own separate pills, copied 1-to-1 off ArbitrageScanner's own MINRATE/MINTOTAL boxes —
+              Own separate pills, copied 1-to-1 off ARBFadeScanner's own MINRATE/MINTOTAL boxes —
               NOT folded into the violet ZAP strip below (that strip is reserved for the Spinner Input
               Standard's colored per-role boxes, per the user's own correction). This used to be an
               ALL/TOP toggle + ρ/β/σ range boxes reading arbitrageTickerMetaByTicker — Arbitrage's OWN
@@ -6139,7 +6139,8 @@ export default function StretchFadeScanner({
               just a single solid-colored button here instead of a pill pair: gold "RATE" while
               ratings are applied, red "UNIVERSE" once they are dropped. Sits immediately before the
               two pills it visibly governs (grayed out below when UNIVERSE is active), not after. */}
-          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} />
+          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes}
+            streamGate={{ strategyKey: "stretchfade", active: primaryPanel === "stream" || isStreamOnlyShell }} />
           <ScannerRateButton ignoreRatings={stretchFadeIgnoreRatings} onToggle={() => setStretchFadeIgnoreRatings((v) => !v)} />
           {!stretchFadeIgnoreRatings && (
             <RatingModeMenu mode={ratingsMode} setMode={setRatingsMode} frozen={ratingsFrozen} setFrozen={setRatingsFrozen} core={coreOnly} setCore={setCoreOnly} />
@@ -6147,7 +6148,7 @@ export default function StretchFadeScanner({
 
           {/* MINRATE/MINTOTAL: real bridge-side gate on the (class, sign) cell's own published
               win_rate/total (StretchFadeGate.cs), reaching StretchFadeGate.Check via buildStretchFadeParams.
-              Own separate pills, copied 1-to-1 off ArbitrageScanner's own MINRATE/MINTOTAL boxes —
+              Own separate pills, copied 1-to-1 off ARBFadeScanner's own MINRATE/MINTOTAL boxes —
               NOT folded into the violet ZAP strip below (that strip is reserved for the Spinner Input
               Standard's colored per-role boxes, per the user's own correction). This used to be an
               ALL/TOP toggle + ρ/β/σ range boxes reading arbitrageTickerMetaByTicker — Arbitrage's OWN
@@ -6443,7 +6444,7 @@ export default function StretchFadeScanner({
             zapSlot={
               <>
               {/* Rendered via zapSlot (not strategySlot) so this group is the LAST thing in the row —
-                  past the ABC sort dropdown, at the true right edge, matching ArbitrageScanner's own
+                  past the ABC sort dropdown, at the true right edge, matching ARBFadeScanner's own
                   ZAP row position 1-to-1 (FilterFlagsRow renders strategySlot BEFORE sortSlot and
                   zapSlot AFTER it; the user's own reference screenshot confirmed this belongs after
                   ABC, not before it). */}
@@ -6640,8 +6641,8 @@ export default function StretchFadeScanner({
                       // `setEpisodesUseSearch(true)` call a few lines below, itself gated behind this
                       // same check, so LAST/RANGE could never be reached from a fresh "episodes" tab
                       // (canRange read the flag's value from BEFORE this click, not after). Matches
-                      // ArbitrageScanner's own canRange (`tab === "analytics" || tab === "episodes"`),
-                      // which has no such extra condition — ArbitrageScanner has no episodesUseSearch
+                      // ARBFadeScanner's own canRange (`tab === "analytics" || tab === "episodes"`),
+                      // which has no such extra condition — ARBFadeScanner has no episodesUseSearch
                       // concept at all.
                       const canRange = tab === "analytics" || tab === "episodes";
                       if ((wants === "range" || wants === "last") && !canRange) return;
@@ -8625,7 +8626,7 @@ export default function StretchFadeScanner({
               {stretchFadeSnapshotError && <span className="text-[10px] text-rose-400 font-mono">{stretchFadeSnapshotError}</span>}
             </div>
 
-            {/* Full card row, ported 1-to-1 off ArbitrageScanner's own SNAPSHOT block (the user's own
+            {/* Full card row, ported 1-to-1 off ARBFadeScanner's own SNAPSHOT block (the user's own
                 reference, 2026-09-23 — "зроби точно так само"): analyticsSummary already computes
                 every one of these fields off filteredEpisodes in exactly Arbitrage's own shape
                 (situations/longs/shorts/streamflowUsd/maxDrawdownUsd/top2WinShare/top2LossShare/
@@ -8651,7 +8652,7 @@ export default function StretchFadeScanner({
                   }
                 />
               </div>
-              {/* Nine columns of two, filled column by column — same layout ArbitrageScanner uses. */}
+              {/* Nine columns of two, filled column by column — same layout ARBFadeScanner uses. */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-flow-col xl:grid-rows-2 xl:[grid-template-columns:1fr_1fr_2.6667fr_2fr_2fr_2fr_2fr_2fr_2fr]">
                 <SummaryMetricCard label="SITUATIONS" value={intn(analyticsSummary.situations)} inline />
                 <SummaryMetricCard label="LONGS" value={intn(analyticsSummary.longs)} inline valueClassName="text-[#6ee7b7]" />
@@ -8727,7 +8728,7 @@ export default function StretchFadeScanner({
               </div>
             </div>
 
-            {/* Equity curve + start/end time distribution — ported off ArbitrageScanner's own
+            {/* Equity curve + start/end time distribution — ported off ARBFadeScanner's own
                 SNAPSHOT block. PEAK STRENGTH BY TIME / PEAK REVERSION ≥ 2/3 are deliberately NOT
                 ported (the user's own call, 2026-09-23): both need a continuously-tracked PEAK
                 reading during the hold, which StretchFade's signal→entry→exit thesis has no equivalent

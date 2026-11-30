@@ -17,7 +17,7 @@ import { SHARED_FILTER_PRESET_API_KIND, SHARED_FILTER_PRESET_FIELDS, isSharedFil
 import { SHARED_FILTER_PRESETS_CHANGED_EVENT, deleteSharedFilterLocalPreset, getSharedFilterLocalPreset, listSharedFilterLocalPresets, saveSharedFilterLocalPreset } from "../../lib/presets/sharedFilterLocalPresets";
 import type { PresetDto } from "../../types/presets";
 import type { ArbitrageFilterConfigV1 } from "../../lib/filters/arbitrageFilterConfigV1";
-import ArbitrageStreamView from "../stream/ArbitrageStreamView";
+import ARBFadeStreamView from "../stream/ARBFadeStreamView";
 import { useStreamExecutionSnapshot } from "../stream/streamExecutionStore";
 import { useStreamPositionMeta } from "../stream/streamPositionStore";
 import { useStreamSignalMeta } from "../stream/streamSignalStore";
@@ -27,7 +27,7 @@ import { passesStreamRatingFilter, sessionToClassKey } from "../../lib/arbitrage
 import { downloadFilterPassLog, useStreamFilterPassLogCount } from "../stream/streamFilterPassLogStore";
 import { useStreamStores } from "../stream/streamStoreRegistry";
 import { useStreamInstance } from "../stream/streamInstance";
-import type { SonarExactFilterSnapshot } from "../sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot } from "../sonar/ARBFadeSonar";
 import { useTapeMeta } from "./tapeMetaStore";
 import { GlitchTitle } from "../ui/GlitchTitle";
 import clsx from "clsx";
@@ -73,7 +73,6 @@ import SharedMinMaxPanel from "./shell/panels/SharedMinMaxPanel";
 import TickerListDrawers from "./shell/panels/TickerListDrawers";
 import ExecutionSettingsPanel, { SaveModeButton } from "./shell/panels/ExecutionSettingsPanel";
 import ScannerControlCard from "./shell/panels/ScannerControlCard";
-import { RatingModeMenu } from "./OPGReversalRatingMenu";
 import { ScannerRateButton, ScannerStatsButton, useStatsToggle } from "../shared/filters/ScannerToggleButtons";
 import { ScannerMarketControl, useMarketFilter } from "../shared/filters/ScannerMarketControl";
 import { parseMarketTypes } from "../../lib/marketType";
@@ -109,6 +108,19 @@ function buildSideSplitOptimizerParameter(
 
 // Everything this scanner varies from the shared shell. Adding a strategy means adding one of
 // these (plus its bespoke panels) — not forking the scanner.
+const ARB_CLASS_KEYS = [
+  { key: "PRE", title: "The whole night: births 21:00 -> 09:00, deadline 09:30" },
+  { key: "BLUE", title: "The dead half of the night: births 21:00 -> 04:00, deadline 04:00" },
+  { key: "ARK", title: "The early pre-market run: births 04:00 -> 09:00, deadline 09:00" },
+] as const;
+
+const ARB_VARIANT_KEYS = [
+  { key: "ACT", label: "ACTIVE",
+    title: "ACTIVE - the deviation is watched the whole time after the start; the event ENDS on the resolution and the P&L is marked there, and the ticker can open another one the same night." },
+  { key: "PAS", label: "PASSIVE",
+    title: "PASSIVE - one entry per session and out at 09:30, whatever happens in between." },
+] as const;
+
 const STRATEGY = defineScannerStrategy({
   key: "arbitrage",
   defaultScopeAxes: { left: "peakMetricAbs", right: "startMetricAbs" },
@@ -132,7 +144,7 @@ const ZAP_UNITS: { mode: Exclude<ZapMode, "off">; metric: PaperArbMetric; label:
 // =========================
 // MAIN PAGE
 // =========================
-type ArbitrageScannerProps = {
+type ARBFadeScannerProps = {
   initialPrimaryPanel?: PrimaryPanelKey;
   shellMode?: "full" | "streamOnly";
   controlledTab?: TabKey;
@@ -172,7 +184,7 @@ type ArbitrageScannerProps = {
 
 const ACTIVE_TICKER_STRATEGY = "arbitrage" as const;
 
-export default function ArbitrageScanner({
+export default function ARBFadeScanner({
   initialPrimaryPanel = "scanner",
   shellMode = "full",
   controlledTab,
@@ -204,7 +216,7 @@ export default function ArbitrageScanner({
   navSonarHref = STRATEGY.nav.sonar,
   navScoutHref = STRATEGY.nav.scout,
   navSpectrHref = STRATEGY.nav.spectr,
-}: ArbitrageScannerProps) {
+}: ARBFadeScannerProps) {
   const filtersLsKey = `${lsKeyPrefix}.filters.v1`;
   const presetIdLsKey = `${lsKeyPrefix}.shared-preset.active-id`;
   const { theme } = useUi();
@@ -219,10 +231,10 @@ export default function ArbitrageScanner({
       return "scanner";
     }
   });
-  // The four classes the v13 notebook still publishes (BLUE/ARK folded into PRE, PRINT into
-  // INTRA, GLOBAL retired as a gate), taken from the registry rather than written out again — the
-  // band buttons below read the same list, so the toolbar and the state cannot describe different
-  // worlds. Passing it also moves the default session/band off GLOB/GLOBAL onto PRE and refuses a
+  // The five classes the notebooks publish since 2026-11-26 (PRE + the night's BLUE/ARK halves and
+  // their hold-to-09:30 variants; OPEN/INTRA/POST are gone), taken from the registry rather than
+  // written out again — the band buttons below map over THIS array, so the toolbar and the state
+  // cannot describe different worlds. Passing it also moves the default session/band off GLOB/GLOBAL onto PRE and refuses a
   // session outside the list, so a filters blob saved before this change degrades to PRE instead
   // of restoring a class that no longer has a button.
   const ARB_SESSIONS = useMemo(
@@ -382,6 +394,10 @@ export default function ArbitrageScanner({
     setMinTierBp,
     maxTierBp,
     setMaxTierBp,
+    minAlpha,
+    setMinAlpha,
+    maxAlpha,
+    setMaxAlpha,
     minCorr,
     setMinCorr,
     maxCorr,
@@ -685,7 +701,8 @@ export default function ArbitrageScanner({
     streamWindowCaptureBusy,
     setStreamWindowCaptureBusy,
   } = scannerFilters;
-  const { statsOn, toggleStats } = useStatsToggle({ minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma }, { minCorr: setMinCorr, maxCorr: setMaxCorr, minBeta: setMinBeta, maxBeta: setMaxBeta, minSigma: setMinSigma, maxSigma: setMaxSigma });
+
+  const { statsOn, toggleStats } = useStatsToggle({ minAlpha, maxAlpha, minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr }, { minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minBeta: setMinBeta, maxBeta: setMaxBeta, minSigma: setMinSigma, maxSigma: setMaxSigma, minCorr: setMinCorr, maxCorr: setMaxCorr });
   const { marketTypes, setMarketTypes, marketOn, setMarketOn } = useMarketFilter();
 
   // IGNORE RATINGS — the operator's own instruction (2026-09-27): the ALL/TOP + SESSION/BIN/BINS
@@ -816,6 +833,25 @@ export default function ArbitrageScanner({
     }
     setInternalSession(nextSession);
   }, [controlledSession, onControlledSessionChange]);
+
+  // The wire carries ONE key per (window, model) - "BLUE_PAS" - and the toolbar shows the two
+  // choices that make it. Splitting the key rather than holding a second piece of state keeps the
+  // saved filters, the restore path and the request unchanged.
+  const [arbClassKey, arbVariant] = useMemo(() => {
+    const s = String(session ?? "PRE_ACT");
+    const i = s.lastIndexOf("_");
+    return i > 0 ? [s.slice(0, i), s.slice(i + 1)] : ["PRE", "ACT"];
+  }, [session]);
+
+  const applyArbBand = useCallback((clsKey: string, variant: string) => {
+    const nextBand = `${clsKey}_${variant}` as PaperArbRatingBand;
+    if (controlledSession == null) setRuleBand(nextBand);
+    // Only ARB's own six can go true; the rest of the shared record belongs to other forks.
+    setRatingEnabledBands(Object.fromEntries(
+      ARB_SESSIONS.map((k) => [k, k === nextBand]),
+    ) as Partial<Record<PaperArbRatingBand, boolean>>);
+    setSession(nextBand as PaperArbSession);
+  }, [ARB_SESSIONS, controlledSession, setRuleBand, setRatingEnabledBands, setSession]);
   const daySelectWrapperRef = useRef<HTMLDivElement | null>(null);
   const rangePresetWrapperRef = useRef<HTMLDivElement | null>(null);
   const dateFromSelectWrapperRef = useRef<HTMLDivElement | null>(null);
@@ -1442,10 +1478,11 @@ export default function ArbitrageScanner({
 
         if (!routeLocksPrimaryPanel && (s.primaryPanel === "stream" || s.primaryPanel === "scanner")) setPrimaryPanel(s.primaryPanel);
         if (controlledTab == null && (s.tab === "active" || s.tab === "episodes" || s.tab === "analytics")) setInternalTab(s.tab);
-        // A saved BLUE/ARK/PRINT/GLOBAL band has no button anymore (folded into PRE/INTRA or
-        // retired) — restoring it would leave the row with nothing highlighted, so it is dropped
-        // here rather than passed through; useScannerFilters' own PRE default takes over.
-        if (controlledRuleBand == null && (s.ruleBand === "PRE" || s.ruleBand === "OPEN" || s.ruleBand === "INTRA" || s.ruleBand === "POST")) setInternalRuleBand(s.ruleBand);
+        // A saved band with no button anymore (OPEN/INTRA/POST since 2026-11-26, PRINT/GLOBAL
+        // before that) would leave the row with nothing highlighted, so it is dropped here rather
+        // than passed through; useScannerFilters' own PRE default takes over. Checked against
+        // ARB_SESSIONS, not a literal list, so this cannot drift from the buttons again.
+        if (controlledRuleBand == null && ARB_SESSIONS.includes(s.ruleBand as PaperArbSession)) setInternalRuleBand(s.ruleBand as PaperArbRatingBand);
         if (s.zapMode === "off" || s.zapMode === "zap" || s.zapMode === "sigma" || s.zapMode === "delta" || s.zapMode === "gamma" || s.zapMode === "alpha") setZapMode(s.zapMode);
         if (typeof s.showSharedMinMax === "boolean") setShowSharedMinMax(s.showSharedMinMax);
 
@@ -1467,8 +1504,8 @@ export default function ArbitrageScanner({
         // right next to it, above, was already restored correctly — this one was the gap.
         if (typeof s.arbitrageIgnoreRatings === "boolean") setArbitrageIgnoreRatings(s.arbitrageIgnoreRatings);
 
-        if (controlledSession == null && (s.session === "PRE" || s.session === "OPEN" || s.session === "INTRA" || s.session === "POST")) {
-          setSession(s.session);
+        if (controlledSession == null && ARB_SESSIONS.includes(s.session as PaperArbSession)) {
+          setSession(s.session as PaperArbSession);
           const restoredBand = ratingBandFromSession(s.session);
           if (controlledRuleBand != null) {
             onControlledRuleBandChange?.(restoredBand);
@@ -1586,9 +1623,14 @@ export default function ArbitrageScanner({
           setRatingEnabledBands((prev) => {
             const next = {
               ...prev,
-              BLUE: Boolean(s.ratingEnabledBands.BLUE),
-              ARK: Boolean(s.ratingEnabledBands.ARK),
-              PRE: Boolean(s.ratingEnabledBands.PRE),
+              PRE_ACT: Boolean(s.ratingEnabledBands.PRE_ACT),
+              PRE_PAS: Boolean(s.ratingEnabledBands.PRE_PAS),
+              BLUE_ACT: Boolean(s.ratingEnabledBands.BLUE_ACT),
+              BLUE_PAS: Boolean(s.ratingEnabledBands.BLUE_PAS),
+              ARK_ACT: Boolean(s.ratingEnabledBands.ARK_ACT),
+              ARK_PAS: Boolean(s.ratingEnabledBands.ARK_PAS),
+              // Dead as ARB classes, still read back so an old blob does not look "all false" and
+              // get silently flipped to GLOBAL below.
               OPEN: Boolean(s.ratingEnabledBands.OPEN),
               INTRA: Boolean(s.ratingEnabledBands.INTRA),
               PRINT: Boolean(s.ratingEnabledBands.PRINT),
@@ -1597,7 +1639,9 @@ export default function ArbitrageScanner({
             };
 
             const hasAnyEnabled =
-              next.BLUE || next.ARK || next.PRE || next.OPEN || next.INTRA || next.PRINT || next.POST || next.GLOBAL;
+              next.PRE_ACT || next.PRE_PAS || next.BLUE_ACT || next.BLUE_PAS
+              || next.ARK_ACT || next.ARK_PAS
+              || next.OPEN || next.INTRA || next.PRINT || next.POST || next.GLOBAL;
 
             // Backward-compat for old saved state where all bands were false.
             if (!hasAnyEnabled) next.GLOBAL = true;
@@ -1627,6 +1671,7 @@ export default function ArbitrageScanner({
           if (typeof v === "string") setter(v);
         };
         applyStr(s.minTierBp, setMinTierBp); applyStr(s.maxTierBp, setMaxTierBp);
+        applyStr(s.minAlpha, setMinAlpha); applyStr(s.maxAlpha, setMaxAlpha);
         applyStr(s.minCorr, setMinCorr); applyStr(s.maxCorr, setMaxCorr);
         applyStr(s.minBeta, setMinBeta); applyStr(s.maxBeta, setMaxBeta);
         applyStr(s.minSigma, setMinSigma);
@@ -1794,6 +1839,8 @@ export default function ArbitrageScanner({
       imbExchsText,
       minTierBp,
       maxTierBp,
+      minAlpha,
+      maxAlpha,
       minCorr,
       maxCorr,
       minBeta,
@@ -2558,6 +2605,8 @@ export default function ArbitrageScanner({
     minPreMhMDV20NF,
     minPreMhMDV90NF,
     minPreMktVolNF,
+    minAlpha,
+    maxAlpha,
     minRoundLot,
     minSigma,
     minSpread,
@@ -3077,6 +3126,9 @@ export default function ArbitrageScanner({
       band: sessionRule.band,
       minRate: Math.max(0, Number(sessionRule.minRate) || 0),
       minTotal: Math.max(0, clampInt(sessionRule.minTotal, 0)),
+      // Signed: not clamped at 0, because a negative floor ("lost no more than 5 points") is a
+      // real thing to ask for.
+      minAvgPnl: Number(sessionRule.minAvgPnl) || 0,
     }];
     const req: PaperArbAnalyticsRequest = {
       dateFrom: from,
@@ -3397,6 +3449,7 @@ export default function ArbitrageScanner({
       band: currentRatingRule.band,
       minRate: Math.max(0, Number(patch.minRate ?? currentRatingRule.minRate ?? 0) || 0),
       minTotal: Math.max(0, clampInt(patch.minTotal ?? currentRatingRule.minTotal ?? 0, 0)),
+      minAvgPnl: Number(patch.minAvgPnl ?? currentRatingRule.minAvgPnl ?? 0) || 0,
     }];
   };
 
@@ -3602,6 +3655,8 @@ export default function ArbitrageScanner({
     minAdv20NF,
     minAdv90,
     minAdv90NF,
+    minAlpha,
+    maxAlpha,
     minCorr,
     minBeta,
     minSigma,
@@ -4051,6 +4106,8 @@ export default function ArbitrageScanner({
   const deferredMaxBeta = React.useDeferredValue(maxBeta);
   const deferredMinSigma = React.useDeferredValue(minSigma);
   const deferredMaxSigma = React.useDeferredValue(maxSigma);
+  const deferredMinAlpha = React.useDeferredValue(minAlpha);
+  const deferredMaxAlpha = React.useDeferredValue(maxAlpha);
 
   const ignoreSet = useMemo(() => new Set(splitListUpper(ignoreTickersText)), [ignoreTickersText]);
   const applySet = useMemo(() => new Set(splitListUpper(tickersText)), [tickersText]);
@@ -4085,6 +4142,8 @@ export default function ArbitrageScanner({
   const _maxBetaV = optNumOrNull(deferredMaxBeta);
   const _minSigmaV = optNumOrNull(deferredMinSigma);
   const _maxSigmaV = optNumOrNull(deferredMaxSigma);
+  const _minAlphaV = optNumOrNull(deferredMinAlpha);
+  const _maxAlphaV = optNumOrNull(deferredMaxAlpha);
 
   const passesStaticMetricRangeFilters = (row: PaperArbClosedDto) => {
     // Report gate: the same rule Sonar and Stream apply to the raw vendor marker, but judged
@@ -4135,6 +4194,18 @@ export default function ArbitrageScanner({
       } else {
         if (_minSigmaV != null && value < _minSigmaV) return false;
         if (_maxSigmaV != null && value > _maxSigmaV) return false;
+      }
+    }
+    // ALPHA: the one of the four that is not a tape static. It comes from the published ratings
+    // (summary.csv's alpha_pos/alpha_neg, the same numbers as best_params' static.alpha), so a
+    // ticker missing from that file has no alpha and is rejected like any unknown static.
+    if (_minAlphaV != null || _maxAlphaV != null) {
+      const value = getOptimizerFallbackValue(row, "alpha", tickerMeta);
+      if (value == null) {
+        return false;
+      } else {
+        if (_minAlphaV != null && value < _minAlphaV) return false;
+        if (_maxAlphaV != null && value > _maxAlphaV) return false;
       }
     }
 
@@ -4257,7 +4328,7 @@ export default function ArbitrageScanner({
       if (!passesStaticMetricRangeFilters(r as unknown as PaperArbClosedDto)) return false;
       return true;
     });
-  }, [activeRows, deferredQTicker, qSide, listMode, ignoreSet, applySet, pinSet, zapMode, startAbs, startAbsNeg, ratingMode, ratingType, metric, ratingRules, session, arbitrageTickerMetaByTicker, sharedRangeFilterModes, deferredMinCorr, deferredMaxCorr, deferredMinBeta, deferredMaxBeta, deferredMinSigma, deferredMaxSigma, requireHasReport, excludeHasReport, excludeCorr, sectorCorr.excluded, arbitrageIgnoreRatings]);
+  }, [activeRows, deferredQTicker, qSide, listMode, ignoreSet, applySet, pinSet, zapMode, startAbs, startAbsNeg, ratingMode, ratingType, metric, ratingRules, session, arbitrageTickerMetaByTicker, sharedRangeFilterModes, deferredMinCorr, deferredMaxCorr, deferredMinBeta, deferredMaxBeta, deferredMinSigma, deferredMaxSigma, deferredMinAlpha, deferredMaxAlpha, requireHasReport, excludeHasReport, excludeCorr, sectorCorr.excluded, arbitrageIgnoreRatings]);
 
   const filteredEpisodes = useMemo(() => {
     const tq = deferredQTicker.trim().toUpperCase();
@@ -4325,7 +4396,7 @@ export default function ArbitrageScanner({
       if (!passesStaticMetricRangeFilters(r)) return false;
       return true;
     });
-  }, [episodesRows, deferredQTicker, qSide, listMode, ignoreSet, applySet, pinSet, zapMode, startAbs, startAbsNeg, ratingMode, ratingType, metric, ratingRules, session, arbitrageTickerMetaByTicker, sharedRangeFilterModes, deferredMinCorr, deferredMaxCorr, deferredMinBeta, deferredMaxBeta, deferredMinSigma, deferredMaxSigma, requireHasReport, excludeHasReport, excludeCorr, sectorCorr.excluded, arbitrageIgnoreRatings]);
+  }, [episodesRows, deferredQTicker, qSide, listMode, ignoreSet, applySet, pinSet, zapMode, startAbs, startAbsNeg, ratingMode, ratingType, metric, ratingRules, session, arbitrageTickerMetaByTicker, sharedRangeFilterModes, deferredMinCorr, deferredMaxCorr, deferredMinBeta, deferredMaxBeta, deferredMinSigma, deferredMaxSigma, deferredMinAlpha, deferredMaxAlpha, requireHasReport, excludeHasReport, excludeCorr, sectorCorr.excluded, arbitrageIgnoreRatings]);
   const marketTypeByDayRef = useMarketTypeByDay(episodesRows);
 
   useEffect(() => {
@@ -4341,8 +4412,10 @@ export default function ArbitrageScanner({
       optNumOrNull(maxBeta) != null ||
       optNumOrNull(minSigma) != null ||
       optNumOrNull(maxSigma) != null;
+    const hasAlphaBounds = optNumOrNull(minAlpha) != null || optNumOrNull(maxAlpha) != null;
     const needsStaticMetricMeta =
       hasStaticMetricBounds ||
+      hasAlphaBounds ||
       scopeSelectedParameterKeys.some((key) => key === "corr" || key === "beta" || key === "sigma" || key === "sector" || key === "bench");
     if (!needsStaticMetricMeta) return;
 
@@ -4353,7 +4426,11 @@ export default function ArbitrageScanner({
       return (
         getOptimizerFallbackValue(row as PaperArbClosedDto, "corr") == null ||
         getOptimizerFallbackValue(row as PaperArbClosedDto, "beta") == null ||
-        getOptimizerFallbackValue(row as PaperArbClosedDto, "sigma") == null
+        getOptimizerFallbackValue(row as PaperArbClosedDto, "sigma") == null ||
+        // Only when an alpha bound is actually set: a row NEVER carries its own alpha (it is
+        // not a tape column), so an unconditional term here would force the potentially large
+        // meta list to be fetched for every ticker on any stat bound at all.
+        (hasAlphaBounds && getOptimizerFallbackValue(row as PaperArbClosedDto, "alpha") == null)
       );
     });
 
@@ -4363,7 +4440,7 @@ export default function ArbitrageScanner({
     setArbitrageTickerMetaLoading(true);
     getArbitrageList()
       .then((rows) => {
-        const next: Record<string, { corr?: number | null; beta?: number | null; sigma?: number | null; sectorL3?: string | null; benchTicker?: string | null }> = {};
+        const next: Record<string, { corr?: number | null; beta?: number | null; sigma?: number | null; alphaPos?: number | null; alphaNeg?: number | null; sectorL3?: string | null; benchTicker?: string | null }> = {};
         for (const row of rows ?? []) {
           const ticker = String(row?.ticker ?? "").trim().toUpperCase();
           if (!ticker) continue;
@@ -4373,6 +4450,11 @@ export default function ArbitrageScanner({
             corr: numOrNull(row?.corr),
             beta: numOrNull(row?.beta),
             sigma: numOrNull(row?.sig ?? row?.sigma),
+            // Extra summary columns, so they arrive through SummaryRow.Extras under their own
+            // CSV names. Absent on a legacy summary.csv published before them, which leaves
+            // alpha unknown and - like any unknown static - rejects the row while the box is set.
+            alphaPos: numOrNull(row?.alpha_pos),
+            alphaNeg: numOrNull(row?.alpha_neg),
             sectorL3: rawSector ? String(rawSector).trim() || null : null,
             benchTicker: rawBench ? String(rawBench).trim().toUpperCase() || null : null,
           };
@@ -4385,7 +4467,7 @@ export default function ArbitrageScanner({
       .finally(() => {
         setArbitrageTickerMetaLoading(false);
       });
-  }, [isStreamOnlyShell, optimizerRanges, episodesRows, activeRows, scopeSelectedParameterKeys, minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma, marketTypes, marketOn]);
+  }, [isStreamOnlyShell, optimizerRanges, episodesRows, activeRows, scopeSelectedParameterKeys, minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma, minAlpha, maxAlpha, marketTypes, marketOn]);
 
   const cmpVal = (a: string | number, b: string | number) => {
     if (typeof a === "number" && typeof b === "number") return a - b;
@@ -5381,9 +5463,16 @@ export default function ArbitrageScanner({
   const updatedLabel = fmtHms(updatedAt);
   const selectedRule = useMemo(() => {
     const bandMap: Partial<Record<PaperArbSession, PaperArbRatingBand>> = {
-      BLUE: "BLUE",
+      PRE_ACT: "PRE_ACT",
+      PRE_PAS: "PRE_PAS",
+      BLUE_ACT: "BLUE_ACT",
+      BLUE_PAS: "BLUE_PAS",
+      ARK_ACT: "ARK_ACT",
+      ARK_PAS: "ARK_PAS",
       PRE: "PRE",
+      BLUE: "BLUE",
       ARK: "ARK",
+      // Not offered by ARB any more, kept so the label row still resolves a legacy saved session.
       OPEN: "OPEN",
       INTRA: "INTRA",
       POST: "POST",
@@ -5595,12 +5684,12 @@ export default function ArbitrageScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "ARBITRAGE STREAM")
+    ? (headerTitleOverride ?? "ARB•FADE STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "ARBITRAGE STREAM"
-        : "ARBITRAGE SCANNER";
+        ? "ARB•FADE STREAM"
+        : "ARB•FADE SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];
@@ -5827,40 +5916,20 @@ export default function ArbitrageScanner({
               ALL and the row limit a flat 1000. RATE/UNIVERSE takes this spot - drops the
               ratings/eligibility gate entirely when on, styled and named 1-to-1 off ReversalScanner's
               own reversalIgnoreRatings button. */}
-          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} />
+          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes}
+            streamGate={{ strategyKey: "arbitrage", active: primaryPanel === "stream" || isStreamOnlyShell }} />
           <ScannerRateButton ignoreRatings={arbitrageIgnoreRatings} onToggle={() => setArbitrageIgnoreRatings((v) => !v)} />
 
-          {/* WHICH rating table judges each replayed day, plus the ❄ and CORE. Four letters each so
-              the row reads as a column of equal words, each in its own colour while inactive
-              because they are not interchangeable and the difference matters BEFORE you click.
-
-              Hidden entirely under UNIVERSE: with ratings dropped the gate reads no table at all,
-              so there is nothing to choose between. Same placement, labels and treatment as
-              OPG-Reversal's own strip - the rating system is meant to look and behave identically
-              on every strategy, with only the trade logic differing. */}
-          {/* SHOWN ON THE STREAM TOO (the operator's own correction, 2026-11-08, after I
-              wrongly hid it there). A rating is ALWAYS built from history and can never
-              anticipate today, so "as of" is exactly as meaningful live as it is in a
-              replay: the stream wants the table built from trades strictly BEFORE today.
-              And the rating is a primary condition for which candidates the stream picks
-              up at all, not a reporting detail. */}
-          {!arbitrageIgnoreRatings && (
-            <RatingModeMenu
-              mode={arbRatingsMode}
-              setMode={setArbRatingsMode}
-              frozen={arbFrozen}
-              setFrozen={setArbFrozen}
-              core={arbCoreOnly}
-              setCore={setArbCoreOnly}
-              narrow={arbOutcome === "narrow"}
-              setNarrow={(v) => setArbOutcome(v ? "narrow" : "norm")}
-            />
-          )}
+          {/* The rating-mode MENU is gone (operator, 2026-11-26: "це старі перемикачі рейтингів").
+              Its TABLE half - ASOF / EXPO / LIVE - became the LIVE/EXPO pair in the class row below,
+              and its OPTIONS half (❄ FROZEN, CORE, NRRW) went with it. Those three states still
+              exist and still travel with every request, pinned at their defaults; re-exposing any of
+              them is a render, not a rewire. */}
 
 
           {!arbitrageIgnoreRatings && (
           <div className={clsx("flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity", arbitrageIgnoreRatings && "opacity-40")}>
-            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINRATE</span>
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">RATE</span>
             <div className="group relative h-7 w-14 overflow-hidden rounded-md">
               <input
                 type="number"
@@ -5869,7 +5938,7 @@ export default function ArbitrageScanner({
                 min={0}
                 value={ratePctFromFraction(activeRule.minRate)}
                 onChange={(e) => setActiveRulePatch({ minRate: ratePctToFraction(e.target.value) })}
-                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "text-[#63e6be]")}
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                 <button
@@ -5877,7 +5946,7 @@ export default function ArbitrageScanner({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setActiveRulePatch({ minRate: Math.max(0, +((activeRule.minRate ?? 0) + 0.05).toFixed(4)) })}
                   className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                  aria-label="Increase min rate"
+                  aria-label="Increase the rate floor"
                 >
                   ▲
                 </button>
@@ -5886,7 +5955,7 @@ export default function ArbitrageScanner({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setActiveRulePatch({ minRate: Math.max(0, +((activeRule.minRate ?? 0) - 0.05).toFixed(4)) })}
                   className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                  aria-label="Decrease min rate"
+                  aria-label="Decrease the rate floor"
                 >
                   ▼
                 </button>
@@ -5897,7 +5966,7 @@ export default function ArbitrageScanner({
 
           {!arbitrageIgnoreRatings && (
           <div className={clsx("flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity", arbitrageIgnoreRatings && "opacity-40")}>
-            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINTOTAL</span>
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">TOTAL</span>
             <div className="group relative h-7 w-14 overflow-hidden rounded-md">
               <input
                 type="number"
@@ -5906,7 +5975,7 @@ export default function ArbitrageScanner({
                 min={0}
                 value={activeRule.minTotal}
                 onChange={(e) => setActiveRulePatch({ minTotal: Math.max(0, clampInt(e.target.value, 0)) })}
-                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "text-[#f3a6b2]")}
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                 <button
@@ -5914,7 +5983,7 @@ export default function ArbitrageScanner({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setActiveRulePatch({ minTotal: Math.max(0, Math.trunc((activeRule.minTotal ?? 0) + 1)) })}
                   className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                  aria-label="Increase min total"
+                  aria-label="Increase the total floor"
                 >
                   ▲
                 </button>
@@ -5923,7 +5992,52 @@ export default function ArbitrageScanner({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setActiveRulePatch({ minTotal: Math.max(0, Math.trunc((activeRule.minTotal ?? 0) - 1)) })}
                   className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                  aria-label="Decrease min total"
+                  aria-label="Decrease the total floor"
+                >
+                  ▼
+                </button>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* MEAN - a floor on what an AVERAGE trade of that (class, sign) cell returned, in
+              percentage points of Stack% (a short earns the fall, a long the rise), with the
+              anomalies already dropped by the notebook. The money question the other two do not
+              ask - a ticker can be right 80% of the time for crumbs. SIGNED and not clamped at 0,
+              because "lost no more than 0.5 a trade" is a real thing to ask for; 0 = off. */}
+          {!arbitrageIgnoreRatings && (
+          <div className={clsx("flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity", arbitrageIgnoreRatings && "opacity-40")}>
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MEAN</span>
+            <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <input
+                type="number"
+                inputMode="decimal"
+                step={0.1}
+                value={activeRule.minAvgPnl ?? 0}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setActiveRulePatch({ minAvgPnl: Number.isFinite(n) ? n : 0 });
+                }}
+                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "text-[#a78bfa]")}
+                aria-label="mean floor"
+              />
+              <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setActiveRulePatch({ minAvgPnl: +(((activeRule.minAvgPnl ?? 0) + 0.1).toFixed(4)) })}
+                  className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
+                  aria-label="Increase the mean floor"
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setActiveRulePatch({ minAvgPnl: +(((activeRule.minAvgPnl ?? 0) - 0.1).toFixed(4)) })}
+                  className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
+                  aria-label="Decrease the mean floor"
                 >
                   ▼
                 </button>
@@ -5935,22 +6049,23 @@ export default function ArbitrageScanner({
 
           <ScannerStatsButton on={statsOn} onToggle={toggleStats} />
           {statsOn && [
-            { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
+            { label: "α", title: "Alpha — the ticker's published alpha level for the side its deviation was on", minValue: minAlpha, maxValue: maxAlpha, setMin: setMinAlpha, setMax: setMaxAlpha, step: 0.1 },
             { label: "β", title: "Beta", minValue: minBeta, maxValue: maxBeta, setMin: setMinBeta, setMax: setMaxBeta, step: 0.1 },
             { label: "σ", title: "Sigma", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
+            { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
           ].map((field) => (
-            <div key={field.title} className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title={field.title}>
-              <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">
+            <div key={field.title} className="flex h-7 items-center gap-1 pl-2 pr-0 rounded-lg bg-black/45" title={field.title}>
+              <span className="flex h-7 min-w-3 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">
                 {field.label}
               </span>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="decimal"
                   step={field.step}
                   value={field.minValue}
                   onChange={(e) => field.setMin(e.target.value)}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                   placeholder="min"
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -5972,14 +6087,14 @@ export default function ArbitrageScanner({
                   </button>
                 </div>
               </div>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="decimal"
                   step={field.step}
                   value={field.maxValue}
                   onChange={(e) => field.setMax(e.target.value)}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                   placeholder="max"
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -6026,7 +6141,7 @@ export default function ArbitrageScanner({
             </div>
 
             <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45">
-              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINRATE</span>
+              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">RATE</span>
               <div className="group relative h-7 w-14 overflow-hidden rounded-md">
                 <input
                   type="number"
@@ -6035,7 +6150,7 @@ export default function ArbitrageScanner({
                   min={0}
                   value={ratePctFromFraction(activeRule.minRate)}
                   onChange={(e) => setActiveRulePatch({ minRate: ratePctToFraction(e.target.value) })}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "text-[#63e6be]")}
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                   <button
@@ -6043,7 +6158,7 @@ export default function ArbitrageScanner({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setActiveRulePatch({ minRate: Math.max(0, +((activeRule.minRate ?? 0) + 0.05).toFixed(4)) })}
                     className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                    aria-label="Increase min rate"
+                    aria-label="Increase the rate floor"
                   >
                     ▲
                   </button>
@@ -6052,7 +6167,7 @@ export default function ArbitrageScanner({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setActiveRulePatch({ minRate: Math.max(0, +((activeRule.minRate ?? 0) - 0.05).toFixed(4)) })}
                     className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                    aria-label="Decrease min rate"
+                    aria-label="Decrease the rate floor"
                   >
                     ▼
                   </button>
@@ -6061,7 +6176,7 @@ export default function ArbitrageScanner({
             </div>
 
             <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45">
-              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINTOTAL</span>
+              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">TOTAL</span>
               <div className="group relative h-7 w-14 overflow-hidden rounded-md">
                 <input
                   type="number"
@@ -6070,7 +6185,7 @@ export default function ArbitrageScanner({
                   min={0}
                   value={activeRule.minTotal}
                   onChange={(e) => setActiveRulePatch({ minTotal: Math.max(0, clampInt(e.target.value, 0)) })}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "text-[#f3a6b2]")}
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                   <button
@@ -6078,7 +6193,7 @@ export default function ArbitrageScanner({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setActiveRulePatch({ minTotal: Math.max(0, Math.trunc((activeRule.minTotal ?? 0) + 1)) })}
                     className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                    aria-label="Increase min total"
+                    aria-label="Increase the total floor"
                   >
                     ▲
                   </button>
@@ -6087,7 +6202,7 @@ export default function ArbitrageScanner({
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => setActiveRulePatch({ minTotal: Math.max(0, Math.trunc((activeRule.minTotal ?? 0) - 1)) })}
                     className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-                    aria-label="Decrease min total"
+                    aria-label="Decrease the total floor"
                   >
                     ▼
                   </button>
@@ -6096,22 +6211,23 @@ export default function ArbitrageScanner({
             </div>
 
           {[
-              { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
+              { label: "α", title: "Alpha — the ticker's published alpha level for the side its deviation was on", minValue: minAlpha, maxValue: maxAlpha, setMin: setMinAlpha, setMax: setMaxAlpha, step: 0.1 },
               { label: "β", title: "Beta", minValue: minBeta, maxValue: maxBeta, setMin: setMinBeta, setMax: setMaxBeta, step: 0.1 },
               { label: "σ", title: "Sigma", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
+              { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
             ].map((field) => (
-              <div key={field.title} className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title={field.title}>
-                <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">
+              <div key={field.title} className="flex h-7 items-center gap-1 pl-2 pr-0 rounded-lg bg-black/45" title={field.title}>
+                <span className="flex h-7 min-w-3 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">
                   {field.label}
                 </span>
-                <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+                <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                   <input
                     type="number"
                     inputMode="decimal"
                     step={field.step}
                     value={field.minValue}
                     onChange={(e) => field.setMin(e.target.value)}
-                    className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                    className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                     placeholder="min"
                   />
                   <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -6133,14 +6249,14 @@ export default function ArbitrageScanner({
                     </button>
                   </div>
                 </div>
-                <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+                <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                   <input
                     type="number"
                     inputMode="decimal"
                     step={field.step}
                     value={field.maxValue}
                     onChange={(e) => field.setMax(e.target.value)}
-                    className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                    className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                     placeholder="max"
                   />
                   <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -6175,72 +6291,86 @@ export default function ArbitrageScanner({
           applyScannerPreset={applyScannerPreset}
           clearScannerSharedFilters={clearScannerSharedFilters}
         >
+          {/* WHICH WINDOW. The class and the event model are two questions, so they are two
+              groups - the wire key is their join, e.g. BLUE + PASSIVE = "BLUE_PAS". */}
           <div className="flex h-7 items-center gap-2">
-            {[
-              { key: "PRE", label: "PRE" },
-              { key: "OPEN", label: "OPEN" },
-              { key: "INTRA", label: "INTRA" },
-              { key: "POST", label: "POST" },
-            ].map((b) => (
+            {ARB_CLASS_KEYS.map((c) => (
               <button
-                key={b.key}
+                key={c.key}
                 type="button"
-                onClick={() => {
-                  const nextBand = b.key as PaperArbRatingBand;
-                  if (controlledSession == null) {
-                    setRuleBand(nextBand);
-                  }
-                  // BLUE/ARK/PRINT/GLOBAL keep a slot in the shared record (every other scanner
-                  // fork reads the same type) but the toolbar no longer offers them, so they
-                  // never go true from here.
-                  setRatingEnabledBands({
-                    BLUE: false,
-                    ARK: false,
-                    PRE: nextBand === "PRE",
-                    OPEN: nextBand === "OPEN",
-                    INTRA: nextBand === "INTRA",
-                    PRINT: false,
-                    POST: nextBand === "POST",
-                    GLOBAL: false,
-                  });
-                  setSession(nextBand as PaperArbSession);
-                }}
-                className={clsx(
-                  TOOLBAR_BUTTON_BASE,
-                  ruleBand === b.key
-                    ? TOOLBAR_BUTTON_ACTIVE
-                    : TOOLBAR_BUTTON_INACTIVE
-                )}
+                onClick={() => applyArbBand(c.key, arbVariant)}
+                title={c.title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  arbClassKey === c.key ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
               >
-                {b.label}
+                {c.key}
               </button>
-              ))}
+            ))}
           </div>
-
 
           <div className="h-7 w-px self-center bg-white/5" />
 
+          {/* WHICH EVENT MODEL. */}
           <div className="flex h-7 items-center gap-2">
-            {[
-              { key: "any", label: "ANY" },
-              { key: "hard", label: "HARD" },
-              { key: "soft", label: "SOFT" },
-            ].map((rt) => (
+            {ARB_VARIANT_KEYS.map((v) => (
               <button
-                key={rt.key}
+                key={v.key}
                 type="button"
-                onClick={() => setRatingType(rt.key as PaperArbRatingType)}
-                className={clsx(
-                  TOOLBAR_BUTTON_BASE,
-                  ratingType === rt.key
-                    ? TOOLBAR_BUTTON_ACTIVE
-                    : TOOLBAR_BUTTON_INACTIVE
-                )}
-                title={`RatingType = ${rt.key}`}
+                onClick={() => applyArbBand(arbClassKey, v.key)}
+                title={v.title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  arbVariant === v.key ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
               >
-                {rt.label}
+                {v.label}
               </button>
-              ))}
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* WHICH HISTORY. LIVE reads the whole file; EXPO rebuilds from the last three months
+              with the freshest fortnight weighted heaviest (ArbEwCfg on the bridge). ASOF - the
+              point-in-time rebuild that keeps a replayed day from seeing its own outcome - is a
+              third reading and stays in the rating-mode menu; it shows as LIVE here. */}
+          <div className="flex h-7 items-center gap-2">
+            {([["live", "LIVE", "The whole history in the file"],
+               ["asofew", "EXPO", "The last 3 months only, the freshest 2 weeks weighted heaviest"]] as const)
+              .map(([mode, label, title]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setArbRatingsMode(mode)}
+                  title={title}
+                  className={clsx(TOOLBAR_BUTTON_BASE,
+                    (mode === "asofew" ? arbRatingsMode === "asofew" : arbRatingsMode !== "asofew")
+                      ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+                >
+                  {label}
+                </button>
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* WHEN the rating is measured - its own axis, not a third mode (the operator's own
+              factorisation, 2026-11-11):
+                         frozen OFF                      frozen ON
+                LIVE     today's published best_params   the snapshot taken that morning
+                EXPO     weighted to the newest session  weighted to each replayed day
+              ARB has only just started accumulating snapshots, so a day without one falls back to
+              live and the response's ratingsLookAheadDays names exactly which. */}
+          <div className="flex h-7 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setArbFrozen((v) => !v)}
+              title={arbFrozen
+                ? "FROZEN is ON: each replayed day is judged by the rating as it stood THAT morning, so a day cannot be judged by what happened after it. A day with no snapshot yet falls back to the live table and is listed in ratingsLookAheadDays."
+                : "FROZEN is OFF: every day in the range is judged by ONE table, today's. Fine for reading the current state of a ticker, look-ahead for a backtest. Click to measure each day as of itself."}
+              className={clsx(TOOLBAR_BUTTON_BASE,
+                arbFrozen ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+            >
+              {"❄ FROZEN"}
+            </button>
           </div>
         </ScannerControlCard>
 
@@ -6675,7 +6805,7 @@ export default function ArbitrageScanner({
 
         {/* CONTENT */}
         {primaryPanel === "stream" && (
-          <ArbitrageStreamView
+          <ARBFadeStreamView
             tab={tab}
             streamSignalsCount={streamSignalMeta.totalCount}
             streamAutoEnabled={effectiveStreamAutoEnabled}

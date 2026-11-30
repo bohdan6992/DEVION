@@ -36,7 +36,15 @@ export type EpisodeSortKey =
 // The tape has no column for either; the bridge supplies the divisors with the run.
 export type PaperArbMetric = "SigmaZap" | "ZapPct" | "GammaZap" | "AlphaZap";
 
-export type PaperArbSession = "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "POST" | "NIGHT" | "GLOB";
+// BLUE930/ARK930 appended 2026-11-26: ARB’s night halves held to 09:30 instead of their own
+// close. The union is shared with every other scanner, which still has OPEN/INTRA/POST - those
+// are dropped from ARB’s own toolbar (see LIVE_STRATEGIES.arbitrage.ratingClasses), not from here.
+// ARB's own six (2026-11-26) are the three overnight classes x the two event models: ACT = the
+// event ends on the resolution and the track re-arms, PAS = one entry per session, out at 09:30.
+// The bare BLUE/ARK/PRE members stay for the other scanners that still use this union.
+export type PaperArbSession =
+  | "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "POST" | "NIGHT" | "GLOB"
+  | "PRE_ACT" | "PRE_PAS" | "BLUE_ACT" | "BLUE_PAS" | "ARK_ACT" | "ARK_PAS";
 
 export type PaperArbCloseMode = "Active" | "Passive";
 
@@ -59,7 +67,9 @@ export type PaperArbSizingMode = "Tier" | "Notional";
 export type PaperArbDilutionMode = "Undiluted" | "Diluted";
 
 // rating (best_params gates)
-export type PaperArbRatingBand = "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "PRINT" | "POST" | "GLOBAL";
+export type PaperArbRatingBand =
+  | "BLUE" | "ARK" | "PRE" | "OPEN" | "INTRA" | "PRINT" | "POST" | "GLOBAL"
+  | "PRE_ACT" | "PRE_PAS" | "BLUE_ACT" | "BLUE_PAS" | "ARK_ACT" | "ARK_PAS";
 
 export type PaperArbRatingType = "any" | "hard" | "soft";
 
@@ -92,6 +102,12 @@ export type PaperArbRatingRule = {
   band: PaperArbRatingBand;
   minRate: number;
   minTotal: number;
+  /**
+   * Floor on the AVERAGE move a trade of that band's cell returned, in percentage points of Stack%
+   * (a short earns the fall, a long the rise), with the anomalies already dropped. Signed, and
+   * 0 = off like its two neighbours. Optional: a rule saved before 2026-11-27 has no such field.
+   */
+  minAvgPnl?: number;
 };
 
 export type TapeArbSide = "Long" | "Short" | number | string;

@@ -76,7 +76,7 @@ export type ScannerStrategy = {
    *
    * Every strategy rates a ticker per class × direction → {rate, total} and gates on
    * minRate/minTotal; only the class taxonomy differs, and both taxonomies already share one
-   * namespace (see the class-label map in ArbitrageSonar):
+   * namespace (see the class-label map in ARBFadeSonar):
    *
    *   Arbitrage — session bands, read from `sigma_peak_bins[class][pos|neg]`.
    *   OpenDoor  — exit horizons, read from

@@ -103,7 +103,7 @@ const STRATEGY = defineScannerStrategy({
 // =========================
 // MAIN PAGE
 // =========================
-type ArbitrageScannerProps = {
+type ARBFadeScannerProps = {
   initialPrimaryPanel?: PrimaryPanelKey;
   shellMode?: "full" | "streamOnly";
   controlledTab?: TabKey;
@@ -171,7 +171,7 @@ export default function OpenDoorScanner({
   navStreamHref = STRATEGY.nav.stream,
   navScannerHref = STRATEGY.nav.scanner,
   navSonarHref = STRATEGY.nav.sonar,
-}: ArbitrageScannerProps) {
+}: ARBFadeScannerProps) {
   const filtersLsKey = `${lsKeyPrefix}.filters.v1`;
   const presetIdLsKey = `${lsKeyPrefix}.shared-preset.active-id`;
   const { theme } = useUi();
@@ -186,7 +186,7 @@ export default function OpenDoorScanner({
       return "scanner";
     }
   });
-  // Shared with ArbitrageScanner and defined once in useScannerFilters. Destructured so the
+  // Shared with ARBFadeScanner and defined once in useScannerFilters. Destructured so the
   // references throughout this file stay as they were. OpenDoor's own knobs (exit class, the
   // three gates, up/down levels) stay declared below - they are this strategy's, not the shell's.
   const scannerFilters = useScannerFilters({
@@ -641,7 +641,7 @@ export default function OpenDoorScanner({
 
   // The ticker box drives a full re-filter of every row. Deferring it keeps the input responsive:
   // React renders the typed character immediately and re-runs the filters at lower priority. Same
-  // fix already shipped in ArbitrageScanner.tsx/PairFluxScanner.tsx; this fork never got it.
+  // fix already shipped in ARBFadeScanner.tsx/PairFluxScanner.tsx; this fork never got it.
   const deferredQTicker = React.useDeferredValue(qTicker);
 
   // OpenDoor exit class — replaces the inherited Arbitrage session-band selector (GLOB/BLUE/
@@ -2586,7 +2586,7 @@ export default function OpenDoorScanner({
     minNetEdge: streamAutomationConfigOverride?.minNetEdge ?? 0,
     endSignalThreshold: streamAutomationConfigOverride?.endSignalThreshold ?? Math.max(0, Number(endAbs) || 0),
     maxOpenPositions: streamAutomationConfigOverride?.maxOpenPositions ?? 10,
-    // Unconditional — see ArbitrageScanner.tsx for why: maxAdds must always reflect the visible
+    // Unconditional — see ARBFadeScanner.tsx for why: maxAdds must always reflect the visible
     // shared toolbar field, never streamAutomationConfigOverride's own isolated default.
     maxAdds,
     queueDelayMinSeconds: streamAutomationConfigOverride?.queueDelayMinSeconds ?? 0,
@@ -3250,7 +3250,7 @@ export default function OpenDoorScanner({
     const body = buildOpenDoorPostRequest(req.dateFrom, req.dateTo ?? req.dateFrom);
     const key = JSON.stringify(body);
     return episodesSearchCache.get(key, () =>
-      // See the same call in ArbitrageScanner: ask for best_params once per ticker rather than on
+      // See the same call in ARBFadeScanner: ask for best_params once per ticker rather than on
       // every row, and reattach it as a shared reference.
       apiPost<any>(`${STRATEGY.api.base}/episodes/search`, { ...body, includeBestParams: false })
         .then((j) => normalizeRowsWithBestParams<PaperArbClosedDto>(j) ?? [])
@@ -5682,7 +5682,8 @@ export default function OpenDoorScanner({
 
         </div>
 
-          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} />
+          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes}
+            streamGate={{ strategyKey: "opendoor", active: primaryPanel === "stream" || isStreamOnlyShell }} />
           <ScannerStatsButton on={statsOn} onToggle={toggleStats} />
           {statsOn && [
             { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },

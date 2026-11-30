@@ -12,7 +12,7 @@
  * directions; see PairFluxScoutService's class doc comment for how the bridge joins them in
  * without picking up the wrong direction's rescaled value).
  *
- * The pair analogue of components/scout/ArbitrageScout.tsx — same architecture (the bridge serves
+ * The pair analogue of components/scout/ARBFadeScout.tsx — same architecture (the bridge serves
  * a published rolling_perf file as an episode log; every filter/aggregate/sort/curve is computed
  * client-side in lib/pairfluxScout/compute.ts), same look (copied header/toolbar/table chrome).
  * One real difference beyond the pair-vs-ticker row and the mode set: PEAK STRENGTH BY TIME / PEAK

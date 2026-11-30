@@ -388,7 +388,7 @@ export function signalSide(s: ArbitrageSignal): "Long" | "Short" {
 // zapS/zapL/zapSsigma/zapLsigma — Arbitrage's start-deviation metric — and existed only to serve
 // the ZAP filter block and the gold-ticker strip, both removed from OpenDoor Sonar. OpenDoor's
 // deviation gate is DEV against its own bins (matchOpenDoor); nothing here consumed these.
-// ArbitrageSonar keeps its own copies, untouched.
+// ARBFadeSonar keeps its own copies, untouched.
 
 const SONAR_ACTIVE_PRESET_ID_LS_KEY = "opgreversal.sonar.shared-preset.active-id";
 
@@ -4177,7 +4177,7 @@ export default function OPGReversalSonar() {
             No zapSlot here: the ZAP group is an Arbitrage statistic. OpenDoor's gate is DEV against
             its own bins and applyExactSonarClientFilters has always ignored the ZAP thresholds, so
             the group only ever dimmed and gold-tinted OpenDoor cards by a number that decided
-            nothing. ArbitrageSonar still has it. OPGReversal DOES use strategySlot, though (below) —
+            nothing. ARBFadeSonar still has it. OPGReversal DOES use strategySlot, though (below) —
             unlike OpenDoor's DEV gate, OPGReversalGate.Check's floor/cap genuinely drives what this
             Sonar shows, ported 1-to-1 from OPGReversalScanner.tsx's own strategySlot placement. */}
         <FilterFlagsRow

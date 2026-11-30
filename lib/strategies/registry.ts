@@ -154,15 +154,28 @@ export const LIVE_STRATEGIES: Readonly<Record<string, LiveStrategy>> = {
     // no longer needs to mount the full browser engine just to have something to host.
     streamEngine: "bridge",
     storage: { scannerPrefix: "paper.arb", sonarPrefix: "bridge.arb", streamPrefix: "stream.arbitrage" },
-    // v13 notebook (2026-09-20): BLUE/ARK folded into PRE, PRINT folded into INTRA, GLOBAL removed
-    // as a gate (the bridge still answers a "global" lookup as a display-only best-of-classes
-    // aggregate, never something to filter on). The bridge's own class reader folds a legacy
-    // blue/ark/print value onto its new home, so an old saved selection degrades gracefully rather
-    // than returning nothing - this list is what the UI now offers going forward.
+    // 2026-11-26, the operator's own instruction: ARB rates the OVERNIGHT SESSION only. OPEN /
+    // INTRA / POST are gone from the notebooks, and BLUE/ARK are rating classes again - the two
+    // halves of the night the Caesar session bar already draws (lib/caesar/schedule.ts) - each also
+    // in a "hold it to 09:30" variant:
+    //   PRE      births 21:00 -> 09:00, deadline 09:30
+    //   BLUE     births 21:00 -> 04:00, deadline 04:00
+    //   ARK      births 04:00 -> 09:00, deadline 09:00
+    // x two EVENT MODELS: ACTIVE ends the event on the resolution and re-arms (several a night),
+    // PASSIVE takes one entry per session and leaves at 09:30. Six keys here, TWO toggles on screen -
+    // the toolbar splits the key on "_" rather than printing six buttons.
+    // This is the ONE list: the session toggle, the band buttons and the default session all read it,
+    // and a saved selection outside it degrades to the first entry rather than restoring a dead
+    // class. The bridge answers a dead class with nothing at all, on purpose, so a stale rating gate
+    // rejects instead of quietly borrowing another class's rate.
     ratingClasses: {
       dimension: "SESSION",
-      keys: ["pre", "open", "intra", "post"],
-      labels: { pre: "PRE", open: "OPEN", intra: "INTRA", post: "POST" },
+      keys: ["pre_act", "pre_pas", "blue_act", "blue_pas", "ark_act", "ark_pas"],
+      labels: {
+        pre_act: "PRE ACTIVE", pre_pas: "PRE PASSIVE",
+        blue_act: "BLUE ACTIVE", blue_pas: "BLUE PASSIVE",
+        ark_act: "ARK ACTIVE", ark_pas: "ARK PASSIVE",
+      },
     },
   },
 

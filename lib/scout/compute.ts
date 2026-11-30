@@ -44,11 +44,14 @@ const num = (v: number | null | undefined): number => (v === null || v === undef
 // decoding
 // ---------------------------------------------------------------------------------------------
 
-const CLASS_KEYS: ScoutClass[] = ["pre", "open", "intra", "post"];
+const CLASS_KEYS: ScoutClass[] =
+  ["pre_act", "pre_pas", "blue_act", "blue_pas", "ark_act", "ark_pas"];
 
+// [rate, total, wins, avg_pnl]. The 3rd and 4th slots used to be hard/soft, a split nothing
+// publishes any more; avg_pnl is null on a bridge built before 2026-11-26.
 function ratingCell(a: number[] | undefined): ScoutRating | null {
-  if (!a || a.length < 4 || !(a[1] > 0) || !Number.isFinite(a[0])) return null;
-  return { rate: a[0], total: a[1], hard: a[2], soft: a[3] };
+  if (!a || a.length < 3 || !(a[1] > 0) || !Number.isFinite(a[0])) return null;
+  return { rate: a[0], total: a[1], wins: a[2], avgPnl: Number.isFinite(a[3]) ? a[3] : NAN };
 }
 
 function decodeRatings(rt: ScoutMetaWire["tickers"][number]["rt"]): ScoutTicker["rating"] {
@@ -132,10 +135,14 @@ export function decodeSlice(w: ScoutSliceWire): ScoutSlice {
 
 /** The class's own window-close minute (NY minute-of-day, PRE-wrapped) — every trade's exit mark. */
 export const CLASS_CLOSE_MINUTE_IDX: Record<ScoutClass, number> = {
-  pre: 570, // 09:30
-  open: 600, // 10:00
-  intra: 960, // 16:00
-  post: 1200, // 20:00
+  // ACTIVE: the deadline it gives up at (it usually leaves earlier, on the resolution itself).
+  pre_act: 570, // 09:30
+  blue_act: 240, // 04:00 - in practice the last print at or before 03:57, the ignore window takes 03:58-04:02
+  ark_act: 540, // 09:00
+  // PASSIVE: always the open.
+  pre_pas: 570,
+  blue_pas: 570,
+  ark_pas: 570,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -223,7 +230,7 @@ function tickerAllowed(meta: ScoutMeta, p: ScoutParams, t: number): boolean {
  */
 /**
  * ASOF/EXPO fall back to the always-present published `rating` when the bridge has not been rebuilt
- * with `ratingAsOf`/`ratingExpo` yet - the same fallback ArbitrageSpectr makes, so a ticker reads
+ * with `ratingAsOf`/`ratingExpo` yet - the same fallback ARBFadeSpectr makes, so a ticker reads
  * the same on both pages rather than one of them silently showing nothing.
  */
 function pickRatingTable(t: ScoutTicker, mode: ScoutParams["ratingMode"]): ScoutTicker["rating"] {
@@ -238,17 +245,24 @@ function pickRatingTable(t: ScoutTicker, mode: ScoutParams["ratingMode"]): Scout
  * documented contract on the bridge. A zero count under a rule that does not define it falls back
  * to the plain total rather than reading as "no evidence".
  */
-function effectiveTotal(r: ScoutRating, outcome: ScoutParams["outcomeType"]): number {
-  if (outcome === "hard") return r.hard > 0 ? r.hard : r.total;
-  if (outcome === "soft") return r.soft > 0 ? r.soft : r.total;
+/**
+ * What MINTOTAL is compared with: the number of SITUATIONS. It used to be hard+soft, narrowed by
+ * ANY/HARD/SOFT; the outcome is binary now, so there is no half of it to count separately and the
+ * number reads as what the operator means by "how many".
+ */
+export function effectiveTotal(r: ScoutRating): number {
   return r.total;
 }
 
 function ratingPasses(cell: ScoutRating | null, p: ScoutParams): boolean {
   if (p.ratingsIgnored) return true;
-  if (p.minRate <= 0 && p.minTotal <= 0) return true;
+  if (p.minRate <= 0 && p.minTotal <= 0 && p.minAvgPnl === 0) return true;
   if (!cell) return false;
-  return effectiveTotal(cell, p.outcomeType) >= p.minTotal && cell.rate + EPS >= p.minRate;
+  if (effectiveTotal(cell) < p.minTotal || cell.rate + EPS < p.minRate) return false;
+  // A cell whose avg_pnl was never published cannot clear a floor on it - the house rule that a
+  // filter rejects a row it has no field for.
+  if (p.minAvgPnl !== 0 && !(cell.avgPnl + EPS >= p.minAvgPnl)) return false;
+  return true;
 }
 
 /**
@@ -289,7 +303,9 @@ export function scan(
       if (regimeWanted !== null && meta.regimes[s.date[i]] !== regimeWanted) continue;
       if (!tickerAllowed(meta, p, s.ticker[i])) continue;
       // PRE has two separate sets of trades: the ordinary 21:00 model and the 04:02 one; the toggle picks which
-      if (s.cls === "pre" && s.alt[i] !== (p.model0402 ? 1 : 0)) continue;
+      // The 04:02 alt track is gone (ARK is the model it stood in for), so no trade carries the
+      // flag any more and this is a no-op kept for files published before that.
+      if (s.cls.startsWith("pre") && s.alt[i] !== (p.model0402 ? 1 : 0)) continue;
       if (!ratingPasses(pickRatingTable(meta.tickers[s.ticker[i]], p.ratingMode)[s.cls][s.sign], p)) continue;
       if (!inBound(Math.abs(meta.tickers[s.ticker[i]].alpha[signIdx]), p.ranges.alpha)) continue; // the trade's own side
 
@@ -338,7 +354,7 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
   const pnlN = new Int32Array(T);
   const winN = new Int32Array(T);
   const startN = new Int32Array(T);
-  const sumPnl = new Float64Array(T);
+  const avgPnl = new Float64Array(T);
   const sumStart = new Float64Array(T);
   const entryMinuteN = new Int32Array(T);
   const sumEntryMinute = new Float64Array(T);
@@ -370,7 +386,7 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
     const pnl = s.pnl[i];
     if (pnl === pnl) {
       pnlN[t]++;
-      sumPnl[t] += pnl;
+      avgPnl[t] += pnl;
       if (pnl > 0) winN[t]++;
     }
   });
@@ -381,7 +397,7 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
   const rows: ScoutTickerRow[] = [];
   let tickersInScope = 0;
   let gTrades = 0, gHard = 0, gSoft = 0, gPnlN = 0, gWinN = 0, gPnlPct = 0;
-  let rtTotal = 0, rtRate = 0, rtHard = 0, rtSoft = 0;
+  let rtTotal = 0, rtRate = 0, rtWins = 0, rtAvgPnl = 0;
 
   for (let t = 0; t < T; t++) {
     const n = trades[t];
@@ -393,17 +409,17 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
     // while the gate admitted on ASOF is the kind of disagreement that reads as a broken filter.
     // The TOTAL follows ANY/HARD/SOFT for the same reason - it is what MINTOTAL was compared with.
     const rtbl = pickRatingTable(meta.tickers[t], p.ratingMode);
-    let pubTotal = 0, pubRate = 0, pubHard = 0, pubSoft = 0;
+    let pubTotal = 0, pubRate = 0, pubWins = 0, pubAvgPnl = 0;
     for (const s of slices) {
       const c = rtbl[s.cls][s.sign];
       if (!c) continue;
-      pubTotal += effectiveTotal(c, p.outcomeType);
-      pubRate += c.rate * effectiveTotal(c, p.outcomeType);
-      pubHard += c.hard;
-      pubSoft += c.soft;
+      pubTotal += c.total;
+      pubRate += c.rate * c.total;
+      pubWins += c.wins;
+      pubAvgPnl += Number.isFinite(c.avgPnl) ? c.avgPnl : 0;
     }
     const rating = pubTotal > 0 ? pubRate / pubTotal : NAN;
-    rtTotal += pubTotal; rtRate += pubRate; rtHard += pubHard; rtSoft += pubSoft;
+    rtTotal += pubTotal; rtRate += pubRate; rtWins += pubWins; rtAvgPnl += pubAvgPnl;
 
     rows.push({
       i: t,
@@ -412,14 +428,14 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
       soft: soft[t],
       rating,
       ratingTotal: pubTotal,
-      hardRate: pubTotal > 0 ? pubHard / pubTotal : NAN,
-      softRate: pubTotal > 0 ? pubSoft / pubTotal : NAN,
+      ratingWins: pubWins,
+      ratingAvgPnl: pubAvgPnl,
       start: startN[t] > 0 ? sumStart[t] / startN[t] : NAN,
       entryMinuteIdx: entryMinuteN[t] > 0 ? sumEntryMinute[t] / entryMinuteN[t] : NAN,
       exitMinuteIdx: sumExitMinute[t] / n,
       pnlN: pnlN[t],
-      pnlUsd: (p.sizeUsd * sumPnl[t]) / 100,
-      avgPnlPct: pnlN[t] > 0 ? sumPnl[t] / pnlN[t] : NAN,
+      pnlUsd: (p.sizeUsd * avgPnl[t]) / 100,
+      avgPnlPct: pnlN[t] > 0 ? avgPnl[t] / pnlN[t] : NAN,
       win: pnlN[t] > 0 ? winN[t] / pnlN[t] : NAN,
     });
     gTrades += n;
@@ -427,7 +443,7 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
     gSoft += soft[t];
     gPnlN += pnlN[t];
     gWinN += winN[t];
-    gPnlPct += sumPnl[t];
+    gPnlPct += avgPnl[t];
   }
 
   // pass 2 — the curve, over the trades of the tickers that passed the gate
@@ -469,8 +485,8 @@ export function computeScout(meta: ScoutMeta, slices: ScoutSlice[], p: ScoutPara
 
   return {
     rating: rtTotal > 0 ? rtRate / rtTotal : NAN,
-    ratingHard: rtTotal > 0 ? rtHard / rtTotal : NAN,
-    ratingSoft: rtTotal > 0 ? rtSoft / rtTotal : NAN,
+    ratingWins: rtWins,
+    ratingAvgPnl: rtAvgPnl,
     rows,
     episodes,
     tradeRows,
@@ -722,8 +738,8 @@ function sortValue(meta: ScoutMeta, r: ScoutTickerRow, key: ScoutSortKey): numbe
     case "corr": return meta.tickers[r.i].corr;
     case "sigma": return meta.tickers[r.i].sigma;
     case "rating": return r.rating;
-    case "hard": return r.hardRate;
-    case "soft": return r.softRate;
+    case "hard": return r.ratingWins;
+    case "soft": return r.ratingAvgPnl;
     case "start": return r.start;
     case "entryTime": return r.entryMinuteIdx;
     case "trades": return r.trades;
@@ -757,7 +773,7 @@ export function sortRows(meta: ScoutMeta, rows: ScoutTickerRow[], key: ScoutSort
 }
 
 // ---------------------------------------------------------------------------------------------
-// analytics summary card block (ported from ArbitrageScanner's own analyticsSummary)
+// analytics summary card block (ported from ARBFadeScanner's own analyticsSummary)
 // ---------------------------------------------------------------------------------------------
 
 function median(values: number[]): number {

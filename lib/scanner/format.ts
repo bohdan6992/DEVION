@@ -195,9 +195,22 @@ export function fmtHms(d: Date | null): string {
 
 export function sessionTimeChartRange(session: PaperArbSession): { from: number; to: number } {
   switch (session) {
-    case "BLUE":  return { from: 0, to: 239 };
-    case "PRE":   return { from: -180, to: 570 }; // 21:00 (prior day) -> 09:30
-    case "ARK":   return { from: 241, to: 570 };
+    // ARB's overnight class set (2026-11-26). BLUE now starts in the evening like PRE - it used to
+    // start at 00:00, which cut the 21:00-23:59 half of its own births off the left edge - and each
+    // 930 variant shares its births with BLUE/ARK but runs to the 09:30 mark instead of its own close.
+    // The axis is the span an event can live in: ACTIVE stops at its class's own deadline,
+    // PASSIVE always runs to the 09:30 mark.
+    case "PRE":
+    case "PRE_ACT":
+    case "PRE_PAS":  return { from: -180, to: 570 }; // 21:00 (prior day) -> 09:30
+    case "BLUE":
+    case "BLUE_ACT": return { from: -180, to: 240 }; // 21:00 (prior day) -> 04:00
+    case "BLUE_PAS": return { from: -180, to: 570 }; // the same births, held to the open
+    case "ARK":
+    case "ARK_ACT":  return { from: 240, to: 540 };  // 04:00 -> 09:00
+    case "ARK_PAS":  return { from: 240, to: 570 };  // the same births, held to the open
+    // No longer ARB rating classes, kept so a chart drawn from a legacy saved session still gets a
+    // sensible axis instead of falling through to the whole day.
     case "OPEN":  return { from: 570, to: 600 };
     case "INTRA": return { from: 600, to: 959 };
     case "POST":  return { from: 960, to: 1199 };

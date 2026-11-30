@@ -8,7 +8,7 @@ const STRATEGY = getLiveStrategy("stretchfade")!;
 // pages/opg-fade/stream.tsx.
 //
 // NOTE there is deliberately NO components/stream/StretchFadeStream.tsx behind this page. Every
-// per-strategy *Stream.tsx in this repo except ArbitrageStream/PairFluxStream is an unimported copy
+// per-strategy *Stream.tsx in this repo except ARBFadeStream/PairFluxStream is an unimported copy
 // of OpenDoorStream's view — 15 of the 19 are dead files. The stream view a strategy actually gets
 // is OpenDoorStreamView, mounted by OpenDoorStreamPageContainer below.
 const OpenDoorStreamPageContainer = dynamic(

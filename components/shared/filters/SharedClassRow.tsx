@@ -26,6 +26,7 @@ import { TOOLBAR_BUTTON_ACTIVE, TOOLBAR_BUTTON_BASE, TOOLBAR_BUTTON_INACTIVE } f
 
 export type ScopeMode = "ALL" | "TOP";
 export type OutcomeType = "any" | "hard" | "soft";
+export type RatingOutcome = "active" | "passive";
 
 export type SharedClassRowProps<K extends string> = {
   classes: ReadonlyArray<{ key: K; label: string; title?: string }>;
@@ -37,8 +38,18 @@ export type SharedClassRowProps<K extends string> = {
   /** Only used in TOP's tooltip, so the row can say how many "the best N" is. */
   topN?: number;
 
-  outcomeType: OutcomeType;
-  setOutcomeType: (next: OutcomeType) => void;
+  /** Omit the pair to drop the group entirely - ARB publishes no hard/soft split since 2026-11-26. */
+  outcomeType?: OutcomeType;
+  setOutcomeType?: (next: OutcomeType) => void;
+  /**
+   * ACTIVE / PASSIVE — the class's EVENT MODEL, the second half of what the wire carries as one key:
+   *   ACTIVE   the event ends on the resolution and the track re-arms, so a night can hold several.
+   *   PASSIVE  one entry per session, out at 09:30.
+   * Omit the pair and the group does not render at all: a strategy with one model has nothing to
+   * toggle, and an inert pair on 24 other pages would be a control that can never mean anything.
+   */
+  ratingOutcome?: RatingOutcome;
+  setRatingOutcome?: (next: RatingOutcome) => void;
   /**
    * Set on a strategy that publishes no hard/soft split (everything but Arbitrage scores plain
    * win/loss). The pills still render and still select — the operator asked for the Scanner's row,
@@ -69,14 +80,22 @@ const OUTCOMES_REAL = [
 
 const OUTCOMES_INERT = [
   { key: "any", label: "ANY", title: "ANY - every rated situation." },
-  { key: "hard", label: "HARD", title: "HARD - the Arbitrage hard/soft split. This strategy scores win/loss and publishes no such breakdown, so this holds its state and changes nothing." },
-  { key: "soft", label: "SOFT", title: "SOFT - the Arbitrage hard/soft split. Not published for this strategy; holds its state." },
+  { key: "hard", label: "HARD", title: "HARD - the ARB•FADE hard/soft split. This strategy scores win/loss and publishes no such breakdown, so this holds its state and changes nothing." },
+  { key: "soft", label: "SOFT", title: "SOFT - the ARB•FADE hard/soft split. Not published for this strategy; holds its state." },
+] as const;
+
+const RATING_OUTCOMES = [
+  { key: "active", label: "ACTIVE",
+    title: "ACTIVE - the deviation is watched the whole time after the start: the event ENDS on the resolution and the P&L is marked there, and the ticker can open another one the same night." },
+  { key: "passive", label: "PASSIVE",
+    title: "PASSIVE - one entry per session and out at 09:30, whatever happens in between." },
 ] as const;
 
 export default function SharedClassRow<K extends string>({
   classes, cls, setCls,
   scopeMode, setScopeMode, topN,
   outcomeType, setOutcomeType, outcomeInert, scopeInert,
+  ratingOutcome, setRatingOutcome,
   rightSlot, infoSlot,
 }: SharedClassRowProps<K>) {
   const btn = (active: boolean) => clsx(TOOLBAR_BUTTON_BASE, active ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE);
@@ -113,18 +132,42 @@ export default function SharedClassRow<K extends string>({
           ))}
         </div>
 
-        {SEPARATOR}
+        {outcomeType && setOutcomeType && (
+          <>
+            {SEPARATOR}
+            {/* RatingType. Its place on the Scanner is HERE, in the class row - beside the mode
+                capsule above it would read as a fourth rating mode rather than a different question
+                about the same one. */}
+            <div className={GROUP}>
+              {outcomes.map((rt) => (
+                <button key={rt.key} type="button" title={rt.title}
+                        onClick={() => setOutcomeType(rt.key)} className={btn(outcomeType === rt.key)}>
+                  {rt.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
-        {/* RatingType. Its place on the Scanner is HERE, in the class row - beside the mode capsule
-            above it would read as a fourth rating mode rather than a different question about the
-            same one. */}
-        <div className={GROUP}>
-          {outcomes.map((rt) => (
-            <button key={rt.key} type="button" title={rt.title} onClick={() => setOutcomeType(rt.key)} className={btn(outcomeType === rt.key)}>
-              {rt.label}
-            </button>
-          ))}
-        </div>
+        {ratingOutcome && setRatingOutcome && (
+          <>
+            {SEPARATOR}
+            {/* ACTIVE / PASSIVE - the same events, scored two ways. */}
+            <div className={GROUP}>
+              {RATING_OUTCOMES.map((ro) => (
+                <button
+                  key={ro.key}
+                  type="button"
+                  title={ro.title}
+                  onClick={() => setRatingOutcome(ro.key)}
+                  className={btn(ratingOutcome === ro.key)}
+                >
+                  {ro.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
 
         {rightSlot && <div className="ml-auto flex flex-wrap items-center gap-3">{rightSlot}</div>}
       </div>

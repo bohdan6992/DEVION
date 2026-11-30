@@ -15,7 +15,7 @@ import PresetPicker from "../presets/PresetPicker";
 import { SHARED_FILTER_PRESET_API_KIND, SHARED_FILTER_PRESET_FIELDS, isSharedFilterPreset } from "../../lib/presets/sharedFilterPreset";
 import { SHARED_FILTER_PRESETS_CHANGED_EVENT, deleteSharedFilterLocalPreset, getSharedFilterLocalPreset, listSharedFilterLocalPresets, saveSharedFilterLocalPreset } from "../../lib/presets/sharedFilterLocalPresets";
 import type { PresetDto } from "../../types/presets";
-import ArbitrageStreamView from "../stream/ArbitrageStreamView";
+import ARBFadeStreamView from "../stream/ARBFadeStreamView";
 import { useStreamExecutionSnapshot } from "../stream/streamExecutionStore";
 import { useStreamPositionMeta } from "../stream/streamPositionStore";
 import { useStreamSignalMeta } from "../stream/streamSignalStore";
@@ -27,7 +27,7 @@ import { useStreamStores } from "../stream/streamStoreRegistry";
 import { useStreamInstance } from "../stream/streamInstance";
 // The SAME implementation the engine imports, deliberately — a second copy of this filter is
 // exactly how the gate and the decisions came to disagree about which tickers exist.
-import type { SonarExactFilterSnapshot } from "../sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot } from "../sonar/ARBFadeSonar";
 import { useTapeMeta } from "./tapeMetaStore";
 import { GlitchTitle } from "../ui/GlitchTitle";
 import clsx from "clsx";
@@ -5501,7 +5501,8 @@ export default function PairFluxScanner({
           {/* ALL/TOP + σ/MKT/TIME left this toolbar on 2026-10-05 and the machinery behind them was
               deleted on 2026-11-23: there is no top_windows gate to narrow to any more. RATE/UNIVERSE
               takes its place, styled and named exactly like the PairFlux Sonar's button. */}
-          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} />
+          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes}
+            streamGate={{ strategyKey: "pairflux", active: primaryPanel === "stream" || isStreamOnlyShell }} />
           <ScannerRateButton ignoreRatings={ignoreRatings} onToggle={() => setIgnoreRatings((v) => !v)} />
 
           {/* No SESSION / BIN / BINS selector: PairFlux has ONE rating, the pair's per-class
@@ -6282,7 +6283,7 @@ export default function PairFluxScanner({
 
         {/* CONTENT */}
         {primaryPanel === "stream" && (
-          <ArbitrageStreamView
+          <ARBFadeStreamView
             tab={tab}
             counterpartLabel="Pair"
             streamSignalsCount={streamSignalMeta.totalCount}

@@ -54,7 +54,7 @@ type SortKey = "ticker" | "alphaPos" | "alphaNeg" | "sigma" | "country" | "secto
 type SortDir = "asc" | "desc";
 
 /** No episode replay here to seed a sector-correlation set from, so the CORR pill holds its
- * state and rejects nothing - the same shape ArbitrageSpectr uses. */
+ * state and rejects nothing - the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const PAGE_ROWS = 200;
@@ -195,7 +195,7 @@ export default function LaunchEveningSpectr() {
     }
     // The header's MINRATE/MINTOTAL gate, scoped to the class the class row selects - the same
     // question Scout's own gate asks, so the two pages agree on which tickers are "rated enough".
-    // A ticker passes if EITHER side's cell clears both bars, which is how ArbitrageSpectr has
+    // A ticker passes if EITHER side's cell clears both bars, which is how ARBFadeSpectr has
     // always read this row.
     if (!ratingsIgnored && (minRate > 0 || minTotal > 0)) {
       const rated = (r: { total: number; winRate: number | null } | null | undefined) =>

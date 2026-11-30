@@ -1,6 +1,6 @@
 import { bridgeUrl } from "../bridgeBase";
 import type { StreamAutomationConfig } from "../../components/stream/streamEngine";
-import type { SonarExactFilterSnapshot } from "../../components/sonar/ArbitrageSonar";
+import type { SonarExactFilterSnapshot } from "../../components/sonar/ARBFadeSonar";
 import { toArbitrageServerSonarFilters, type ArbitrageServerSonarFilters } from "../arbitrage/liveParamsClient";
 
 /**

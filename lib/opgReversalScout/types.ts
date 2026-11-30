@@ -74,6 +74,10 @@ export type OPGReversalMetaWire = {
       cls: OPGReversalClass; sign: OPGReversalSign;
       total: number; wins: number;
       winRate: number | null; winRateLb: number | null;
+      /** THE mean the standard asks for: per trade, anomalies dropped (the notebook's own
+       * compute_ratings). meanPnl beside it is the UNTRIMMED one, so the trim stays visible.
+       * Null on a meta file published before avg_pnl existed. */
+      avgPnl: number | null;
       meanPnl: number | null; pnlLb: number | null;
       gamma: number | null; gammaN: number | null; gammaRate: number | null;
     }>;
@@ -137,6 +141,9 @@ export type OPGReversalSlice = {
 export type OPGReversalRating = {
   total: number; wins: number;
   winRate: number; winRateLb: number;
+  /** Per trade, anomalies dropped - see the wire type. NaN when unpublished, which is what
+   * makes a missing mean fail a floor instead of slipping through it. */
+  avgPnl: number;
   meanPnl: number; pnlLb: number;
   gamma: number; gammaN: number; gammaRate: number;
 };
@@ -200,6 +207,9 @@ export type OPGReversalParams = {
   to: number;
   minRate: number;
   minTotal: number;
+  /** Floor on the cell's own MEAN TRADE. SIGNED and 0 = off, unlike the two above: "lost no
+   * more than 0.2 a trade" is a real instruction, so it is not clamped at zero. */
+  minAvgPnl: number;
   /** UNIVERSE: drop the MINRATE/MINTOTAL gate. The gamma RANGE is a level filter and stays. */
   ignoreRatings: boolean;
   ranges: OPGReversalRanges;
@@ -271,7 +281,7 @@ export type OPGReversalTradeRow = {
   devGamma: number;
 };
 
-/** Ported from ArbitrageScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
+/** Ported from ARBFadeScanner's analyticsSummary / lib/scout's ScoutAnalyticsSummary. */
 export type OPGReversalAnalyticsSummary = {
   situations: number;
   trades: number;

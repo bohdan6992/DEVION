@@ -6,7 +6,7 @@
  * CHINA 555, ISRAEL 286, BRITAIN 211, HONG KONG 202. A pill that compares against "USA" matches
  * nothing, so turning it on empties the table instead of narrowing it — which looks like a broken
  * page rather than a filter with a typo in it. That is exactly what happened here before this file
- * existed; ArbitrageSpectr had the right spelling and the pages written after it did not.
+ * existed; ARBFadeSpectr had the right spelling and the pages written after it did not.
  *
  * Both spellings are accepted anyway: the comparison is cheap and a second source (a different
  * vendor field, a hand-maintained list) spelling it "USA" should narrow the table, not blank it.

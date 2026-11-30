@@ -160,7 +160,7 @@ const STRATEGY = defineScannerStrategy({
 // =========================
 // MAIN PAGE
 // =========================
-type ArbitrageScannerProps = {
+type ARBFadeScannerProps = {
   initialPrimaryPanel?: PrimaryPanelKey;
   shellMode?: "full" | "streamOnly";
   controlledTab?: TabKey;
@@ -243,7 +243,7 @@ export default function OPGRideScanner({
   navSonarHref = STRATEGY.nav.sonar,
   navScoutHref = STRATEGY.nav.scout,
   navSpectrHref = STRATEGY.nav.spectr,
-}: ArbitrageScannerProps) {
+}: ARBFadeScannerProps) {
   const filtersLsKey = `${lsKeyPrefix}.filters.v1`;
   const presetIdLsKey = `${lsKeyPrefix}.shared-preset.active-id`;
   const { theme } = useUi();
@@ -258,7 +258,7 @@ export default function OPGRideScanner({
       return "scanner";
     }
   });
-  // Shared with ArbitrageScanner and defined once in useScannerFilters. Destructured so the
+  // Shared with ARBFadeScanner and defined once in useScannerFilters. Destructured so the
   // references throughout this file stay as they were. OpenDoor's own knobs (exit class, the
   // three gates, up/down levels) stay declared below - they are this strategy's, not the shell's.
   const scannerFilters = useScannerFilters({
@@ -715,7 +715,7 @@ export default function OPGRideScanner({
 
   // The ticker box drives a full re-filter of every row. Deferring it keeps the input responsive:
   // React renders the typed character immediately and re-runs the filters at lower priority. Same
-  // fix already shipped in ArbitrageScanner.tsx/PairFluxScanner.tsx; this fork never got it.
+  // fix already shipped in ARBFadeScanner.tsx/PairFluxScanner.tsx; this fork never got it.
   const deferredQTicker = React.useDeferredValue(qTicker);
 
   // OPGRide exit class — replaces the inherited Arbitrage session-band selector with the five
@@ -736,14 +736,14 @@ export default function OPGRideScanner({
   // OPGRideGate.Check's whole rule: |9:20-9:25 deviation| must clear BOTH a flat floor (now split by
   // side — see below) AND the ticker's own published gamma for (class, sign) — see OPGRideGate.cs.
   // MinDevAbsShort gates a POSITIVE (Short) reading, defaulting to the published file's own min_dev
-  // (0.5) — same convention as ArbitrageScanner's startAbs (a plain number, never empty).
+  // (0.5) — same convention as ARBFadeScanner's startAbs (a plain number, never empty).
   const [opgRideMinDevAbsShort, setOPGRideMinDevAbsShort] = useState(0.3);
-  // MinDevAbsLong gates a NEGATIVE (Long) reading. String, like ArbitrageScanner's startAbsNeg, so it
+  // MinDevAbsLong gates a NEGATIVE (Long) reading. String, like ARBFadeScanner's startAbsNeg, so it
   // can be left empty — empty means "the same threshold as the short one" (optNumOrNull(...) ??
   // opgRideMinDevAbsShort), mirroring startAbsNeg's own fallback UX exactly.
   const [opgRideMinDevAbsLong, setOPGRideMinDevAbsLong] = useState("");
   // Upper cap on |9:20-9:25 deviation|, either side — a reading beyond it is an anomalous outlier and is
-  // NOT taken. String, like ArbitrageScanner's startAbsMax; empty = no cap.
+  // NOT taken. String, like ARBFadeScanner's startAbsMax; empty = no cap.
   const [opgRideMinDevAbsMax, setOPGRideMinDevAbsMax] = useState("");
   // Sample-size floor on the ticker's own published gamma (OPGRideGammaEntry.GammaN) — same spirit
   // as OpenDoorGate.TryGetRatedBin's minTotalGate. 0 (or below) turns this off.
@@ -755,6 +755,9 @@ export default function OPGRideScanner({
   // MINRATE/MINTOTAL are a threshold ON the trade's own rating. 0 (or below) turns each off.
   const [opgRideMinRate, setOPGRideMinRate] = useState(0);
   const [opgRideMinTotal, setOPGRideMinTotal] = useState(0);
+  // The MEAN floor: percentage points per trade, anomalies already dropped. Signed, so it is
+  // NOT clamped at 0 the way its two neighbours are - 0 is only the off switch.
+  const [opgRideMinAvgPnl, setOPGRideMinAvgPnl] = useState(0);
   // RATE/UNIVERSE — the operator's own instruction (2026-09-25): a single button next to MINRATE/
   // MINTOTAL that drops the per-ticker gamma lookup (and MINRATE/MINTOTAL/MinGammaTotal riding on
   // it) entirely, gating on the flat floor/cap alone. This is the SAME ignoreRatings escape hatch
@@ -763,7 +766,7 @@ export default function OPGRideScanner({
   // back here in its own place and style, not restoring the old Γ/Ø pills.
   const [opgRideIgnoreRatings, setOPGRideIgnoreRatings] = useState(false);
   // Bumped by applyOPGRideAutoOptimizerRow once a result has landed in state, so the run that
-  // follows always sees the FRESH values — mirrors ArbitrageScanner's own autoRunTick exactly.
+  // follows always sees the FRESH values — mirrors ARBFadeScanner's own autoRunTick exactly.
   const [autoRunTick, setAutoRunTick] = useState(0);
   // GAMMA's own black ρ/β/σ-style min/max box — the (class, sign) gamma level a row actually
   // cleared (rides on Rating/RatingTotal, same as the table's own γ column — see PaperOPGRideMapper).
@@ -775,7 +778,7 @@ export default function OPGRideScanner({
   const { statsOn, toggleStats } = useStatsToggle({ minSigma, maxSigma, minAlpha, maxAlpha, minGamma, maxGamma }, { minSigma: setMinSigma, maxSigma: setMaxSigma, minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minGamma: setMinGamma, maxGamma: setMaxGamma });
   const { marketTypes, setMarketTypes, marketOn, setMarketOn } = useMarketFilter();
   const { ratingsMode, setRatingsMode, ratingsFrozen, setRatingsFrozen, coreOnly, setCoreOnly } = useRatingModes();
-  // Mirrors ArbitrageScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
+  // Mirrors ARBFadeScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
   // be empty = no cap), but its arrow buttons still need a numeric base to bump from, falling back to
   // the short-side floor when the field is empty.
   const bumpOPGRideMinDevAbsMax = (delta: number) => {
@@ -1366,7 +1369,7 @@ export default function OPGRideScanner({
 
   // ========= Preflight validation
   // BUG FIXED (self-caught, found while investigating a "RUN silently does nothing" report): this
-  // used to validate startAbs/endAbs/zapMode/minHoldCandles — ArbitrageScanner's own continuous-
+  // used to validate startAbs/endAbs/zapMode/minHoldCandles — ARBFadeScanner's own continuous-
   // threshold/hold-candle fields, inherited from the shared useScannerFilters hook but with NO
   // visible control anywhere in OPGRide's own toolbar (confirmed dead in the same-session filter
   // audit) and no error text ever rendered from validationErrors on this screen either. A stale or
@@ -1657,6 +1660,7 @@ export default function OPGRideScanner({
         if (typeof s.opgRideMinGammaTotal === "number") setOPGRideMinGammaTotal(s.opgRideMinGammaTotal);
         if (typeof s.opgRideMinRate === "number") setOPGRideMinRate(s.opgRideMinRate);
         if (typeof s.opgRideMinTotal === "number") setOPGRideMinTotal(s.opgRideMinTotal);
+        if (typeof s.opgRideMinAvgPnl === "number") setOPGRideMinAvgPnl(s.opgRideMinAvgPnl);
         if (s.opgRideUnitMode === "pct" || s.opgRideUnitMode === "sigma" || s.opgRideUnitMode === "alpha" || s.opgRideUnitMode === "gamma" || s.opgRideUnitMode === "atr" || s.opgRideUnitMode === "lambda") setOPGRideUnitMode(s.opgRideUnitMode);
         if (typeof s.opgRideIgnoreRatings === "boolean") setOPGRideIgnoreRatings(s.opgRideIgnoreRatings);
         const preferStreamAutomationDilution =
@@ -1902,6 +1906,7 @@ export default function OPGRideScanner({
       opgRideMinGammaTotal,
       opgRideMinRate,
       opgRideMinTotal,
+      opgRideMinAvgPnl,
       opgRideUnitMode,
       opgRideIgnoreRatings,
       dilutionMode,
@@ -2112,7 +2117,7 @@ export default function OPGRideScanner({
       minImbARCA, maxImbARCA,
       minImbExchValue, maxImbExchValue,
       opgRideExitClass, opgRideMinDevAbsShort, opgRideMinDevAbsLong, opgRideMinDevAbsMax, opgRideMinGammaTotal,
-      opgRideMinRate, opgRideMinTotal, opgRideUnitMode, opgRideIgnoreRatings, marketTypes, marketOn, ratingsMode, ratingsFrozen, coreOnly,
+      opgRideMinRate, opgRideMinTotal, opgRideMinAvgPnl, opgRideUnitMode, opgRideIgnoreRatings, marketTypes, marketOn, ratingsMode, ratingsFrozen, coreOnly,
     ]
   );
 
@@ -2269,7 +2274,7 @@ export default function OPGRideScanner({
   } as const;
 
   /**
-   * Writes one OPGRide AUTO OPTIMIZER result into the toolbar — mirrors ArbitrageScanner's own
+   * Writes one OPGRide AUTO OPTIMIZER result into the toolbar — mirrors ARBFadeScanner's own
    * applyAutoOptimizerRow (see that function's own doc comment). The RATING GATES / TAPE FILTERS
    * constraints share the SAME keys as Arbitrage's (both catalogs read the identical
    * PaperStrategyRequest fields — see OPGRideFilterSearchSpecs.cs), so they land in the exact same
@@ -2542,7 +2547,7 @@ export default function OPGRideScanner({
   // 1-to-1. OPGRideServerStrategy and OPGRideLiveParamsService now exist (wired 2026-10-01),
   // and Hotkeys.OPGRideBuy/Sell default to Ctrl+F7/Ctrl+F8 (bound 2026-10-02) — but AutoEnabled
   // still defaults false, so saving this toolbar alone cannot send a real order until the strategy
-  // is explicitly enabled. Same debounce/hydration-guard shape as ArbitrageScanner's own push effect.
+  // is explicitly enabled. Same debounce/hydration-guard shape as ARBFadeScanner's own push effect.
   useEffect(() => {
     if (!filtersHydratedRef.current) return;
     const timer = window.setTimeout(() => {
@@ -2558,6 +2563,7 @@ export default function OPGRideScanner({
         // what the toolbar's own MINRATE/MINTOTAL boxes showed.
         minRate: opgRideMinRate,
         minTotal: opgRideMinTotal,
+        minAvgPnl: opgRideMinAvgPnl,
         ignoreRatings: opgRideIgnoreRatings,
         thresholdUnit: opgRideUnitMode,
         // Found missing while checking Stream-vs-Scanner parity on the 9:20-9:25 signal window
@@ -2574,7 +2580,7 @@ export default function OPGRideScanner({
     return () => window.clearTimeout(timer);
   }, [
     opgRideExitClass, opgRideMinDevAbsShort, opgRideMinDevAbsLong, opgRideMinDevAbsMax,
-    opgRideMinGammaTotal, opgRideMinRate, opgRideMinTotal, opgRideUnitMode, opgRideIgnoreRatings,
+    opgRideMinGammaTotal, opgRideMinRate, opgRideMinTotal, opgRideMinAvgPnl, opgRideUnitMode, opgRideIgnoreRatings,
     priceMode, streamFilterConfig, countryEnabled, exchangeEnabled, sectorEnabled,
   ]);
 
@@ -2628,7 +2634,7 @@ export default function OPGRideScanner({
     minNetEdge: streamAutomationConfigOverride?.minNetEdge ?? 0,
     endSignalThreshold: streamAutomationConfigOverride?.endSignalThreshold ?? Math.max(0, Number(endAbs) || 0),
     maxOpenPositions: streamAutomationConfigOverride?.maxOpenPositions ?? 10,
-    // Unconditional — see ArbitrageScanner.tsx for why: maxAdds must always reflect the visible
+    // Unconditional — see ARBFadeScanner.tsx for why: maxAdds must always reflect the visible
     // shared toolbar field, never streamAutomationConfigOverride's own isolated default.
     maxAdds,
     queueDelayMinSeconds: streamAutomationConfigOverride?.queueDelayMinSeconds ?? 0,
@@ -2898,6 +2904,7 @@ export default function OPGRideScanner({
       // of this toolbar.
       minRate: opgRideMinRate,
       minTotal: opgRideMinTotal,
+      minAvgPnl: opgRideMinAvgPnl,
       // What minDevAbsShort/Long/Max above are MEASURED in — the %/σ/α/γ strip; resolved per
       // ticker inside OPGRideGate.Check (see that file's own doc comment on OPGRideThresholdUnit).
       thresholdUnit: opgRideUnitMode,
@@ -3324,7 +3331,7 @@ export default function OPGRideScanner({
     const body = buildOPGRidePostRequest(req.dateFrom, req.dateTo ?? req.dateFrom);
     const key = JSON.stringify(body);
     const rows = await episodesSearchCache.get(key, () =>
-      // See the same call in ArbitrageScanner: ask for best_params once per ticker rather than on
+      // See the same call in ARBFadeScanner: ask for best_params once per ticker rather than on
       // every row, and reattach it as a shared reference. The response's own `summary` (the
       // SNAPSHOT aggregate, computed server-side — see BuildAnalyticsSummary) is stashed in
       // opgRideSummaryByKeyRef, keyed the SAME way episodesSearchCache itself keys `rows`, so a
@@ -4849,7 +4856,7 @@ export default function OPGRideScanner({
     return { total, wins, losses, avg, count: rows.length };
   }, [filteredEpisodes]);
 
-  // The SCOPE / VISUAL SCOPE panels live in the EPISODES tab only; same gate ArbitrageScanner has.
+  // The SCOPE / VISUAL SCOPE panels live in the EPISODES tab only; same gate ARBFadeScanner has.
   // Without it these passes over every filtered episode ran on every filter change on ANY tab.
   const scopePanelsMounted = primaryPanel === "scanner" && tab === "episodes" && !isStreamOnlyShell;
 
@@ -5909,7 +5916,7 @@ export default function OPGRideScanner({
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
           {/* MINRATE/MINTOTAL: real bridge-side gate on the (class, sign) cell's own published
               win_rate/total (OPGRideGate.cs), reaching OPGRideGate.Check via buildOPGRideParams.
-              Own separate pills, copied 1-to-1 off ArbitrageScanner's own MINRATE/MINTOTAL boxes —
+              Own separate pills, copied 1-to-1 off ARBFadeScanner's own MINRATE/MINTOTAL boxes —
               NOT folded into the violet ZAP strip below (that strip is reserved for the Spinner Input
               Standard's colored per-role boxes, per the user's own correction). This used to be an
               ALL/TOP toggle + ρ/β/σ range boxes reading arbitrageTickerMetaByTicker — Arbitrage's OWN
@@ -5922,15 +5929,17 @@ export default function OPGRideScanner({
               just a single solid-colored button here instead of a pill pair: gold "RATE" while
               ratings are applied, red "UNIVERSE" once they are dropped. Sits immediately before the
               two pills it visibly governs (grayed out below when UNIVERSE is active), not after. */}
-          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} />
+          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes}
+            streamGate={{ strategyKey: "opgride", active: primaryPanel === "stream" || isStreamOnlyShell }} />
           <ScannerRateButton ignoreRatings={opgRideIgnoreRatings} onToggle={() => setOPGRideIgnoreRatings((v) => !v)} />
           {!opgRideIgnoreRatings && (
-            <RatingModeMenu mode={ratingsMode} setMode={setRatingsMode} frozen={ratingsFrozen} setFrozen={setRatingsFrozen} core={coreOnly} setCore={setCoreOnly} />
+            <RatingModeMenu mode={ratingsMode} setMode={setRatingsMode} frozen={ratingsFrozen} setFrozen={setRatingsFrozen} core={coreOnly} setCore={setCoreOnly}
+              expoTitle="EXPO — the last 3 months, weighted. Sessions older than 63 are OUT, not weighted down, so EXPO's situation count is SMALLER than LIVE's and MINTOTAL bites harder here. Inside the window, sessions are grouped into blocks of 5; every trade in a block weighs the same, and each block back weighs half as much every 2 blocks (1.00 / 0.71 / 0.50 / 0.35 / 0.25 ...), which gives the freshest fortnight about half of all the weight and the last month 3.2x the two months behind it. Nothing inside the window is dropped for being merely old, and the day's own result never leaks in." />
           )}
 
           {/* MINRATE/MINTOTAL: real bridge-side gate on the (class, sign) cell's own published
               win_rate/total (OPGRideGate.cs), reaching OPGRideGate.Check via buildOPGRideParams.
-              Own separate pills, copied 1-to-1 off ArbitrageScanner's own MINRATE/MINTOTAL boxes —
+              Own separate pills, copied 1-to-1 off ARBFadeScanner's own MINRATE/MINTOTAL boxes —
               NOT folded into the violet ZAP strip below (that strip is reserved for the Spinner Input
               Standard's colored per-role boxes, per the user's own correction). This used to be an
               ALL/TOP toggle + ρ/β/σ range boxes reading arbitrageTickerMetaByTicker — Arbitrage's OWN
@@ -5943,7 +5952,7 @@ export default function OPGRideScanner({
             "flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity",
             opgRideIgnoreRatings && "opacity-40"
           )} title="Floor on the matched (class, sign) cell's own published win_rate (0-1). 0 = off.">
-            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINRATE</span>
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">RATE</span>
             <div className="group relative h-7 w-14 overflow-hidden rounded-md">
               <input
                 type="number"
@@ -5953,7 +5962,7 @@ export default function OPGRideScanner({
                 max={100}
                 value={ratePctFromFraction(opgRideMinRate)}
                 onChange={(e) => setOPGRideMinRate(ratePctToFraction(e.target.value))}
-                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center text-zinc-200 placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]"
+                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center text-[#63e6be] placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]"
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                 <button
@@ -5984,7 +5993,7 @@ export default function OPGRideScanner({
             "flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity",
             opgRideIgnoreRatings && "opacity-40"
           )} title="Floor on the matched cell's own published total trade count (not GammaN — see OPGRideGate.cs). 0 = off.">
-            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINTOTAL</span>
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">TOTAL</span>
             <div className="group relative h-7 w-14 overflow-hidden rounded-md">
               <input
                 type="number"
@@ -5993,7 +6002,7 @@ export default function OPGRideScanner({
                 min={0}
                 value={opgRideMinTotal}
                 onChange={(e) => setOPGRideMinTotal(Math.max(0, clampInt(e.target.value, 0)))}
-                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center text-zinc-200 placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]"
+                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center text-[#f3a6b2] placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]"
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                 <button
@@ -6011,6 +6020,52 @@ export default function OPGRideScanner({
                   onClick={() => setOPGRideMinTotal((v) => Math.max(0, v - 1))}
                   className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
                   aria-label="Decrease min total"
+                >
+                  ▼
+                </button>
+              </div>
+            </div>
+          </div>
+          )}
+
+          {/* MEAN - a floor on what an AVERAGE TRADE of the matched (class, sign) cell returned, in
+              percentage points, with the anomalies already dropped (the notebook's compute_ratings under
+              LIVE, AsOfTrimmedMean under ASOF/EXPO). The money question the other two do not ask: a
+              ticker can be right 80% of the time for crumbs. SIGNED and NOT clamped at 0 - "lost no more
+              than 0.2 a trade" is a real instruction - so 0 is the off switch, exactly as on ARB. */}
+          {!opgRideIgnoreRatings && (
+          <div className={clsx(
+            "flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45"
+          )} title="Floor on what an AVERAGE trade of the matched (class, sign) cell returned, in percentage points, with the anomalies dropped. Signed - a negative floor admits losers down to that much. 0 = off.">
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MEAN</span>
+            <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <input
+                type="number"
+                inputMode="decimal"
+                step={0.1}
+                value={opgRideMinAvgPnl}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setOPGRideMinAvgPnl(Number.isFinite(n) ? n : 0);
+                }}
+                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center text-[#a78bfa] placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]"
+              />
+              <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setOPGRideMinAvgPnl((v) => +((v + 0.1).toFixed(4)))}
+                  className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
+                  aria-label="Increase the mean floor"
+                >
+                  ▲
+                </button>
+                <button
+                  type="button"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setOPGRideMinAvgPnl((v) => +((v - 0.1).toFixed(4)))}
+                  className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
+                  aria-label="Decrease the mean floor"
                 >
                   ▼
                 </button>
@@ -6127,6 +6182,56 @@ export default function OPGRideScanner({
               </button>
               ))}
           </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* WHICH VERSION of that rating. The class above and the version here are two questions
+              about one rating, so they sit in one row - ARB's own layout. LIVE is the whole
+              published history; EXPO rebuilds it from the trade log with the freshest sessions
+              weighted heaviest (AsOfEwCfg on the bridge), admitting the same situations and only
+              rating them differently. ASOF - the point-in-time rebuild, and still the DEFAULT -
+              keeps its place in the icon menu beside RATE along with CORE, so a pill lights only
+              for the version it names and the default leaves both dark. Clicking the lit one goes
+              back to ASOF, so the default needs no menu either. */}
+          <div className="flex h-7 items-center gap-2">
+            {([["live", "LIVE", "LIVE - today's published table over the WHOLE range, every session weighted the same. Answers what today's knowledge would have done. Click again for ASOF, the point-in-time default."],
+               ["asofew", "EXPO", "EXPO - the last 3 months only, weighted toward the freshest sessions: the fortnight nearest the replayed day carries about half the weight. Sessions past the window are OUT, so EXPO shows FEWER situations than LIVE - that is the point, it asks how the ticker is doing lately. Click again for ASOF, the point-in-time default over the whole log."]] as const)
+              .map(([m, label, title]) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setRatingsMode(ratingsMode === m ? "asof" : m)}
+                  title={title}
+                  className={clsx(TOOLBAR_BUTTON_BASE,
+                    ratingsMode === m ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+                >
+                  {label}
+                </button>
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* WHEN the rating is measured - its own axis, not a fourth version (the operator's own
+              factorisation, 2026-11-11):
+                         frozen OFF                       frozen ON
+                LIVE     today's published file           the snapshot taken that morning
+                ASOF     rebuilt from the whole log       rebuilt from trades BEFORE each day
+                EXPO     weighted to the newest session   weighted to each replayed day
+              The same flag the icon menu's snowflake sets - one state, two controls. */}
+          <div className="flex h-7 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setRatingsFrozen((v) => !v)}
+              title={ratingsFrozen
+                ? "FROZEN is ON: each replayed day is judged by the rating as it stood THAT morning, so a day cannot be judged by what happened after it."
+                : "FROZEN is OFF: every day in the range is judged by ONE table. Fine for reading the current state of a ticker, look-ahead for a backtest. Click to measure each day as of itself."}
+              className={clsx(TOOLBAR_BUTTON_BASE,
+                ratingsFrozen ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+            >
+              {"❄ FROZEN"}
+            </button>
+          </div>
         </ScannerControlCard>
 
         {showSharedMinMax && (
@@ -6222,7 +6327,7 @@ export default function OPGRideScanner({
             zapSlot={
               <>
               {/* Rendered via zapSlot (not strategySlot) so this group is the LAST thing in the row —
-                  past the ABC sort dropdown, at the true right edge, matching ArbitrageScanner's own
+                  past the ABC sort dropdown, at the true right edge, matching ARBFadeScanner's own
                   ZAP row position 1-to-1 (FilterFlagsRow renders strategySlot BEFORE sortSlot and
                   zapSlot AFTER it; the user's own reference screenshot confirmed this belongs after
                   ABC, not before it). */}
@@ -6450,8 +6555,8 @@ export default function OPGRideScanner({
                       // `setEpisodesUseSearch(true)` call a few lines below, itself gated behind this
                       // same check, so LAST/RANGE could never be reached from a fresh "episodes" tab
                       // (canRange read the flag's value from BEFORE this click, not after). Matches
-                      // ArbitrageScanner's own canRange (`tab === "analytics" || tab === "episodes"`),
-                      // which has no such extra condition — ArbitrageScanner has no episodesUseSearch
+                      // ARBFadeScanner's own canRange (`tab === "analytics" || tab === "episodes"`),
+                      // which has no such extra condition — ARBFadeScanner has no episodesUseSearch
                       // concept at all.
                       const canRange = tab === "analytics" || tab === "episodes";
                       if ((wants === "range" || wants === "last") && !canRange) return;
@@ -8432,7 +8537,7 @@ export default function OPGRideScanner({
               {opgRideSnapshotError && <span className="text-[10px] text-rose-400 font-mono">{opgRideSnapshotError}</span>}
             </div>
 
-            {/* Full card row, ported 1-to-1 off ArbitrageScanner's own SNAPSHOT block (the user's own
+            {/* Full card row, ported 1-to-1 off ARBFadeScanner's own SNAPSHOT block (the user's own
                 reference, 2026-09-23 — "зроби точно так само"): analyticsSummary already computes
                 every one of these fields off filteredEpisodes in exactly Arbitrage's own shape
                 (situations/longs/shorts/streamflowUsd/maxDrawdownUsd/top2WinShare/top2LossShare/
@@ -8458,7 +8563,7 @@ export default function OPGRideScanner({
                   }
                 />
               </div>
-              {/* Nine columns of two, filled column by column — same layout ArbitrageScanner uses. */}
+              {/* Nine columns of two, filled column by column — same layout ARBFadeScanner uses. */}
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-flow-col xl:grid-rows-2 xl:[grid-template-columns:1fr_1fr_2.6667fr_2fr_2fr_2fr_2fr_2fr_2fr]">
                 <SummaryMetricCard label="SITUATIONS" value={intn(analyticsSummary.situations)} inline />
                 <SummaryMetricCard label="LONGS" value={intn(analyticsSummary.longs)} inline valueClassName="text-[#6ee7b7]" />
@@ -8534,7 +8639,7 @@ export default function OPGRideScanner({
               </div>
             </div>
 
-            {/* Equity curve + start/end time distribution — ported off ArbitrageScanner's own
+            {/* Equity curve + start/end time distribution — ported off ARBFadeScanner's own
                 SNAPSHOT block. PEAK STRENGTH BY TIME / PEAK REVERSION ≥ 2/3 are deliberately NOT
                 ported (the user's own call, 2026-09-23): both need a continuously-tracked PEAK
                 reading during the hold, which OPGRide's signal→entry→exit thesis has no equivalent

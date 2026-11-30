@@ -2,7 +2,7 @@
 
 /**
  * STRETCH-RIDE SPECTR — the STRETCH-RIDE analogue of OPGReversalSpectr.tsx (itself the OPG
- * analogue of ReversalSpectr.tsx / ArbitrageSpectr.tsx). A flat reference table over every ticker
+ * analogue of ReversalSpectr.tsx / ARBFadeSpectr.tsx). A flat reference table over every ticker
  * in the published file, reading nothing but `/api/stretch-ride/scout/meta` (no trade-log
  * slices). Same "no bench/corr/beta" shape, 3 same-morning exit classes (EXIT0945/EXIT1000/
  * EXIT1030), WIN/LOSS ratings with their own GAMMA, and LAMBDA alongside sigma/alpha — see
@@ -52,7 +52,7 @@ type SortKey = "ticker" | "alphaPos" | "alphaNeg" | "sigma" | "country" | "secto
 type SortDir = "asc" | "desc";
 
 /** No episode replay here to seed a sector-correlation set from, so the CORR pill holds its
- * state and rejects nothing - the same shape ArbitrageSpectr uses. */
+ * state and rejects nothing - the same shape ARBFadeSpectr uses. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 
 const PAGE_ROWS = 200;
@@ -193,7 +193,7 @@ export default function StretchRideSpectr() {
     }
     // The header's MINRATE/MINTOTAL gate, scoped to the class the class row selects - the same
     // question Scout's own gate asks, so the two pages agree on which tickers are "rated enough".
-    // A ticker passes if EITHER side's cell clears both bars, which is how ArbitrageSpectr has
+    // A ticker passes if EITHER side's cell clears both bars, which is how ARBFadeSpectr has
     // always read this row.
     if (!ratingsIgnored && (minRate > 0 || minTotal > 0)) {
       const rated = (r: { total: number; winRate: number | null } | null | undefined) =>

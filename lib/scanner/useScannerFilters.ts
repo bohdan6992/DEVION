@@ -148,7 +148,7 @@ export function useScannerFilters(
     { band: "POST", minRate: 0, minTotal: 0 },
     { band: "GLOBAL", minRate: 0, minTotal: 0 },
   ]);
-  const [ratingEnabledBands, setRatingEnabledBands] = useState<Record<PaperArbRatingBand, boolean>>({
+  const [ratingEnabledBands, setRatingEnabledBands] = useState<Partial<Record<PaperArbRatingBand, boolean>>>({
     BLUE: false,
     ARK: false,
     PRE: false,

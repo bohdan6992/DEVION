@@ -47,7 +47,7 @@ type StreamDecisionTableRow = {
   status: StreamDecisionRow["status"] | "PENDING_ENTRY" | "OPEN" | "EXIT_BLOCKED" | "CLOSED" | "PRINT_PENDING";
 };
 
-type ArbitrageStreamViewProps = {
+type ARBFadeStreamViewProps = {
   tab: StreamTabKey;
   streamSignalsCount: number;
   /** Header for the column holding a row's counterpart. "Bench" for Arbitrage, "Pair" for PairFlux. */
@@ -1320,7 +1320,7 @@ export function StreamSimLog() {
 
 const ACTIVE_TICKER_STRATEGY = "arbitrage" as const;
 
-export default function ArbitrageStreamView({
+export default function ARBFadeStreamView({
   tab,
   streamSignalsCount,
   counterpartLabel,
@@ -1350,7 +1350,7 @@ export default function ArbitrageStreamView({
   automationLaunchEnabled = true,
   entryCutoffActive = true,
   hideAutomationButtons = false,
-}: ArbitrageStreamViewProps) {
+}: ARBFadeStreamViewProps) {
   const [manualTickers, setManualTickers] = useState("");
   const [manualError, setManualError] = useState<string | null>(null);
   const [automationStartLocked, setAutomationStartLocked] = useState(false);

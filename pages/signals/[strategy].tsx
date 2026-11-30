@@ -3,8 +3,8 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/router";
 import React from "react";
 
-const ArbitrageSonar = dynamic(
-  () => import("@/components/sonar/ArbitrageSonar"),
+const ARBFadeSonar = dynamic(
+  () => import("@/components/sonar/ARBFadeSonar"),
   { ssr: false, loading: () => null }
 );
 
@@ -23,7 +23,7 @@ export default function StrategySignalsPage() {
     <main className="w-full">
       <React.Suspense fallback={null}>
         {strategy === "arbitrage" ? (
-          <ArbitrageSonar />
+          <ARBFadeSonar />
         ) : strategy === "opendoor" ? (
           <OpenDoorTerminal />
         ) : null}

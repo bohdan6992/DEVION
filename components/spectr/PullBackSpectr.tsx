@@ -51,7 +51,7 @@ const CLASSES: Array<{ key: PullBackClass; label: string }> = PULLBACK_CLASSES.m
 type SortKey = "ticker" | "sigma" | "lambda" | "country" | "sector";
 type SortDir = "asc" | "desc";
 
-/** No episode replay here to seed a sector-correlation set from — same shape ArbitrageSpectr/
+/** No episode replay here to seed a sector-correlation set from — same shape ARBFadeSpectr/
  * MorLaunchSpectr use for the same reason. */
 const EMPTY_CORR_STATUS: SectorCorrExclusion = { excluded: new Set<string>(), seedCount: 0, loading: false, error: null };
 

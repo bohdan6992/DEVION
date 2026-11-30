@@ -1,9 +1,9 @@
 "use client";
 
-import ArbitrageScanner from "../scanner/ArbitrageScanner";
+import ARBFadeScanner from "../scanner/ARBFadeScanner";
 import StreamPageContainer from "./StreamPageContainer";
 
-type ArbitrageStreamProps = {
+type ARBFadeStreamProps = {
   /** Distinct identity per parallel strategy. Defaults to the historical "stream.arbitrage". */
   instanceId?: string;
   /** Arbitration priority — HIGHER WINS when two strategies want the same ticker. */
@@ -14,6 +14,6 @@ type ArbitrageStreamProps = {
   caesarEntryStopTime?: string;
 };
 
-export default function ArbitrageStream(props: ArbitrageStreamProps = {}) {
-  return <StreamPageContainer {...props} ScannerComponent={ArbitrageScanner} />;
+export default function ARBFadeStream(props: ARBFadeStreamProps = {}) {
+  return <StreamPageContainer {...props} ScannerComponent={ARBFadeScanner} />;
 }

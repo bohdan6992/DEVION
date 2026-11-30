@@ -25,7 +25,7 @@ import { useMarketMakerWindow } from "./useMarketMakerWindow";
 /**
  * Order-book reading toggle — moved here 2026-11-11 (operator's own instruction) when the
  * per-strategy Stream header's own crosshair/book/lock/auto-start row was removed from every
- * Scanner (ArbitrageScanner.tsx and its ~19 siblings): the crosshair and auto-start buttons were
+ * Scanner (ARBFadeScanner.tsx and its ~19 siblings): the crosshair and auto-start buttons were
  * already pure duplicates of what this panel and CaesarPlanService already do machine-wide, but
  * book-reading had no Caesar-side equivalent — this is that replacement, so the capability is not
  * stranded with no UI anywhere. Bridge-level, same as the window bind above it: one switch for the
