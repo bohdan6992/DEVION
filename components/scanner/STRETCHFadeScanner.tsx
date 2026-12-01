@@ -5899,12 +5899,12 @@ export default function StretchFadeScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "STRETCH•FADE STREAM")
+    ? (headerTitleOverride ?? "STRETCH•FADE•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "STRETCH•FADE STREAM"
-        : "STRETCH•FADE SCANNER";
+        ? "STRETCH•FADE•STREAM"
+        : "STRETCH•FADE•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

@@ -5684,12 +5684,12 @@ export default function ARBFadeScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "ARB•FADE STREAM")
+    ? (headerTitleOverride ?? "ARB•FADE•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "ARB•FADE STREAM"
-        : "ARB•FADE SCANNER";
+        ? "ARB•FADE•STREAM"
+        : "ARB•FADE•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

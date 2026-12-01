@@ -637,7 +637,7 @@ export default function ARBRideScout() {
             page kept a private copy longest, because it sits in components/scout/ rather than
             components/<x>Scout/ and so missed the pass that converted its seven siblings. */}
         <ScannerHeader
-          scannerShellTitle="ARB•RIDE SCOUT"
+          scannerShellTitle="ARB•RIDE•SCOUT"
           headerNavGroupClass={headerNavGroupClass}
           headerNavInactiveClass={headerNavInactiveClass}
           navStreamHref={nav.stream}

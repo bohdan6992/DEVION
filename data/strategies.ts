@@ -46,7 +46,7 @@ export const STRATEGIES: StrategyInfo[] = [
   },
   {
     id: "vwapBounce",
-    title: "VWAP Bounce",
+    title: "VWAP•BOUNCE",
     icon: "〰️",
     description: "Відскоки від VWAP під час сесії.",
   },
@@ -67,7 +67,7 @@ export const STRATEGIES: StrategyInfo[] = [
   },
   {
     id: "dayTwo",
-    title: "Day Two",
+    title: "DAY•TWO",
     icon: "2️⃣",
     description: "Торгівля на другий день після сильного руху.",
   },
@@ -88,7 +88,7 @@ export const STRATEGIES: StrategyInfo[] = [
 
   {
     id: "opendoor",
-    title: "Open Door",
+    title: "OPEN•DOOR",
     icon: "🚪",
     description: "Патерни після першого імпульсу на відкритті.",
   },

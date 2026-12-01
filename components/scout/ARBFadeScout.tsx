@@ -635,7 +635,7 @@ export default function ARBFadeScout() {
             page kept a private copy longest, because it sits in components/scout/ rather than
             components/<x>Scout/ and so missed the pass that converted its seven siblings. */}
         <ScannerHeader
-          scannerShellTitle="ARB•FADE SCOUT"
+          scannerShellTitle="ARB•FADE•SCOUT"
           headerNavGroupClass={headerNavGroupClass}
           headerNavInactiveClass={headerNavInactiveClass}
           navStreamHref={nav.stream}

@@ -501,10 +501,10 @@ function StrategySection({ strategy, label }: { strategy: "arbitrage" | "pairflu
 }
 
 const OPEN_DOOR_FAMILY: Record<string, string> = {
-  "stream.opendoor": "OpenDoor",
-  "stream.daytwo": "Day Two",
-  "stream.openfade": "OpenFade",
-  "stream.openride": "OpenRide",
+  "stream.opendoor": "OPEN•DOOR",
+  "stream.daytwo": "DAY•TWO",
+  "stream.openfade": "OPEN•FADE",
+  "stream.openride": "OPEN•RIDE",
 };
 
 /**
@@ -925,7 +925,7 @@ export default function CaesarBridgeDecisions() {
           one shared strip, so a narrow screen can stack them without a lingering divider that no
           longer separates anything. */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <StrategySection strategy="arbitrage" label="Arbitrage" />
+        <StrategySection strategy="arbitrage" label="ARB•FADE" />
         <StrategySection strategy="pairflux" label="PairFlux" />
       </div>
       <OpenDoorFamilySection />

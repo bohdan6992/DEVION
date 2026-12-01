@@ -241,7 +241,7 @@ export default function AutoPageContainer() {
       streamViewModeOverride="auto"
       onStreamAutomationConfigChange={applyLocalAutomationConfigPatch}
       onStreamAutoEnabledChange={applyLocalAutoEnabled}
-      headerTitleOverride="ARB•FADE AUTO"
+      headerTitleOverride="ARB•FADE•AUTO"
       headerBadgeValuesOverride={headerBadgeValues}
       headerMetaLabelOverride={headerMetaLabel}
       activeTabLabelOverride="WINDOW"

@@ -17,6 +17,8 @@ function screenUrl(screenKey: string): string {
   return bridgeUrl(`/api/stream/screen/${encodeURIComponent(screenKey)}`);
 }
 
+const screenCache = new Map<string, { etag: string; snapshot: StreamScreenSnapshot }>();
+
 function channelKey(screenKey: string): string {
   // Include the resolved bridge URL: a user can change the bridge target in localStorage while
   // the app remains mounted, and snapshots from two bridge instances must never mix.
@@ -24,9 +26,16 @@ function channelKey(screenKey: string): string {
 }
 
 function fetchScreen(screenKey: string): Promise<StreamScreenSnapshot> {
-  return fetchWithTimeout(screenUrl(screenKey), { cache: "no-store" }).then(async (response) => {
+  const url = screenUrl(screenKey);
+  const cached = screenCache.get(url);
+  const headers: HeadersInit = cached ? { "If-None-Match": cached.etag } : {};
+  return fetchWithTimeout(url, { cache: "no-store", headers }).then(async (response) => {
+    if (response.status === 304 && cached) return cached.snapshot;
     if (!response.ok) throw new Error(`candidate list unavailable (${response.status})`);
-    return await response.json() as StreamScreenSnapshot;
+    const snapshot = await response.json() as StreamScreenSnapshot;
+    const etag = response.headers.get("ETag");
+    if (etag) screenCache.set(url, { etag, snapshot });
+    return snapshot;
   });
 }
 

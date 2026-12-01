@@ -16,7 +16,7 @@ export default function OpenDoorStreamPage() {
       // deterministic winner. Equal priorities would fall back to whichever HTTP claim landed
       // first, i.e. network jitter.
       strategyPriority={STRATEGY.priority}
-      headerTitle="OPEN DOOR STREAM"
+      headerTitle="OPEN•DOOR•STREAM"
       navStreamHref={STRATEGY.nav.stream}
       navScannerHref={STRATEGY.nav.scanner}
       navSonarHref={STRATEGY.nav.sonar}

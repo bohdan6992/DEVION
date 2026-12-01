@@ -5686,12 +5686,12 @@ export default function ARBRideScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "ARB•RIDE STREAM")
+    ? (headerTitleOverride ?? "ARB•RIDE•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "ARB•RIDE STREAM"
-        : "ARB•RIDE SCANNER";
+        ? "ARB•RIDE•STREAM"
+        : "ARB•RIDE•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

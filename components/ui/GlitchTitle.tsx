@@ -10,11 +10,31 @@ interface GlitchTitleProps {
   fontSize?: string;
 }
 
+/**
+ * "ARB•FADE SCANNER" -> "ARB•FADE•SCANNER".
+ *
+ * Every animated strategy title reads STRATEGY•COMPONENT. The titles are written all over the app
+ * with a plain space before the component word, and this component draws each letter in its own
+ * inline-block span — a lone space in an inline-block has no width, so the two words visibly ran
+ * together ("ARB•FADESCANNER"). Fixing it here covers the Scanner, Stream, Sonar, Scout and Spectr
+ * headers in one place instead of a hundred string literals that would drift apart again.
+ * Only the LAST separator before a trailing component word is touched, and a title that already
+ * has the bullet (e.g. "LAUNCH•MORNING•STREAM") is left exactly as written.
+ */
+const COMPONENT_WORDS = "SCANNER|STREAM|SONAR|SCOUT|SPECTR|AUTO";
+const COMPONENT_TAIL = new RegExp(`^(.*[^\\s•]) +(${COMPONENT_WORDS})$`, "i");
+
+export function withComponentBullet(title: string): string {
+  const m = COMPONENT_TAIL.exec(title.trim());
+  return m ? `${m[1]}•${m[2]}` : title;
+}
+
 export function GlitchTitle({
-  text,
+  text: rawText,
   accentHex,
   fontSize = "clamp(22px, 2.8vw, 40px)",
 }: GlitchTitleProps) {
+  const text = withComponentBullet(rawText);
   const [letters, setLetters] = useState(text.split(""));
   const [rgbShift, setRgbShift] = useState(false);
   const [phase, setPhase] = useState(0);

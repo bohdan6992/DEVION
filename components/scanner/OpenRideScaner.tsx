@@ -5464,12 +5464,12 @@ export default function OpenRideScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "OPENRIDE STREAM")
+    ? (headerTitleOverride ?? "OPEN•RIDE•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "OPENRIDE STREAM"
-        : "OPENRIDE SCANNER";
+        ? "OPEN•RIDE•STREAM"
+        : "OPEN•RIDE•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

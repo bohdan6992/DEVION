@@ -5572,12 +5572,12 @@ export default function OPGReversalScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "OPG•REVERSAL STREAM")
+    ? (headerTitleOverride ?? "OPG•REVERSAL•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "OPG•REVERSAL STREAM"
-        : "OPG•REVERSAL SCANNER";
+        ? "OPG•REVERSAL•STREAM"
+        : "OPG•REVERSAL•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

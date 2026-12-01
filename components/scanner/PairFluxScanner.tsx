@@ -5273,12 +5273,12 @@ export default function PairFluxScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "PAIRFLUX STREAM")
+    ? (headerTitleOverride ?? "PAIRFLUX•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "PAIRFLUX STREAM"
-        : "PAIRFLUX SCANNER";
+        ? "PAIRFLUX•STREAM"
+        : "PAIRFLUX•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

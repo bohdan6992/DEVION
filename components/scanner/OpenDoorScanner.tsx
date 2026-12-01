@@ -5439,12 +5439,12 @@ export default function OpenDoorScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "OPEN DOOR STREAM")
+    ? (headerTitleOverride ?? "OPEN•DOOR•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "OPEN DOOR STREAM"
-        : "OPEN DOOR SCANNER";
+        ? "OPEN•DOOR•STREAM"
+        : "OPEN•DOOR•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

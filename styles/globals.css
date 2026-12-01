@@ -392,3 +392,10 @@ body.zoom-mode {
   0%, 100% { opacity: 0.7; transform: scale(1);    }
   50%       { opacity: 1.0; transform: scale(1.06); }
 }
+
+/* Sonar grids can contain hundreds of cards. Let the browser skip layout/paint for cards
+   outside the viewport while preserving their estimated height for stable scrolling. */
+.sonar-signal-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 72px;
+}

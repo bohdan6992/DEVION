@@ -5906,12 +5906,12 @@ export default function StretchRideScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "STRETCH•RIDE STREAM")
+    ? (headerTitleOverride ?? "STRETCH•RIDE•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "STRETCH•RIDE STREAM"
-        : "STRETCH•RIDE SCANNER";
+        ? "STRETCH•RIDE•STREAM"
+        : "STRETCH•RIDE•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

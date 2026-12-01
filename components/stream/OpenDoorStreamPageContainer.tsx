@@ -503,7 +503,7 @@ function OpenDoorStreamPageContainerInner({
       streamViewModeOverride="stream-auto-tab"
       onStreamAutomationConfigChange={applyLocalAutomationConfigPatch}
       onStreamAutoEnabledChange={applyLocalAutoEnabled}
-      headerTitleOverride={headerTitle ?? "OPEN DOOR STREAM"}
+      headerTitleOverride={headerTitle ?? "OPEN•DOOR•STREAM"}
       headerMinimal
       navStreamHref={navStreamHref}
       navScannerHref={navScannerHref}
@@ -528,7 +528,7 @@ export default function OpenDoorStreamPageContainer(props: OpenDoorStreamPageCon
     <StreamInstanceProvider
       instanceId={instanceId}
       strategyId={instanceId}
-      label={props.strategyLabel ?? props.headerTitle ?? "OPEN DOOR STREAM"}
+      label={props.strategyLabel ?? props.headerTitle ?? "OPEN•DOOR•STREAM"}
       priority={props.strategyPriority ?? 0}
       lsPrefix={lsKeyPrefix}
     >

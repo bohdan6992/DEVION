@@ -13,5 +13,18 @@ export default function Page() {
   // the same ticker at the same minute boundary — HIGHER WINS. It comes from the registry, which
   // rejects duplicate priorities at module load, so distinctness is enforced rather than asked for
   // in a comment.
-  return <ARBRideStream strategyPriority={STRATEGY.priority} />;
+  //
+  // lsKeyPrefix / instanceId come from the registry too. Left out, the stream shell falls back to
+  // ARB•FADE's own identity ("stream.arbitrage"), and this page then shows FADE's signals under
+  // FADE's strategy id — see ARBRideStream.tsx.
+  return (
+    <ARBRideStream
+      strategyPriority={STRATEGY.priority}
+      instanceId={STRATEGY.bridgeStrategyId}
+      lsKeyPrefix={STRATEGY.storage.streamPrefix}
+      navStreamHref={STRATEGY.nav.stream}
+      navScannerHref={STRATEGY.nav.scanner}
+      navSonarHref={STRATEGY.nav.sonar}
+    />
+  );
 }

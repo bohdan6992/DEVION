@@ -360,7 +360,7 @@ export default function ARBRideSpectr() {
       <div className="relative z-10 max-w-[1920px] mx-auto space-y-4">
         {/* The header every surface shares - scanner/shell/panels/ScannerHeader. */}
         <ScannerHeader
-          scannerShellTitle="ARB•RIDE SPECTR"
+          scannerShellTitle="ARB•RIDE•SPECTR"
           headerNavGroupClass={headerNavGroupClass}
           headerNavInactiveClass={headerNavInactiveClass}
           navStreamHref={nav.stream}

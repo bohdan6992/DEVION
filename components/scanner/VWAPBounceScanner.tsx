@@ -5493,12 +5493,12 @@ export default function VWAPBounceScanner({
     autoEnabled: streamAutoEnabled,
   }), [streamEntryReadyCount, streamPositionMeta.openCount, streamSignalMeta.totalCount, streamAutoEnabled]);
   const scannerShellTitle = isStreamOnlyShell
-    ? (headerTitleOverride ?? "VWAP•BOUNCE STREAM")
+    ? (headerTitleOverride ?? "VWAP•BOUNCE•STREAM")
     : headerTitleOverride
       ? headerTitleOverride
       : primaryPanel === "stream"
-        ? "VWAP•BOUNCE STREAM"
-        : "VWAP•BOUNCE SCANNER";
+        ? "VWAP•BOUNCE•STREAM"
+        : "VWAP•BOUNCE•SCANNER";
   const headerBadgeValues = isStreamOnlyShell
     ? (headerBadgeValuesOverride ?? ["EXECUTION", "FILTERED", streamAutoEnabled ? "AUTO ON" : "AUTO OFF"])
     : [classLabel, modeLabel, typeLabel];

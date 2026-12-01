@@ -495,7 +495,7 @@ function StreamPageContainerInner({
       streamViewModeOverride="stream-auto-tab"
       onStreamAutomationConfigChange={applyLocalAutomationConfigPatch}
       onStreamAutoEnabledChange={applyLocalAutoEnabled}
-      headerTitleOverride={headerTitle ?? "ARB•FADE STREAM"}
+      headerTitleOverride={headerTitle ?? "ARB•FADE•STREAM"}
       headerMinimal
       navStreamHref={navStreamHref}
       navScannerHref={navScannerHref}
@@ -522,7 +522,7 @@ export default function StreamPageContainer(props: StreamPageContainerProps) {
     <StreamInstanceProvider
       instanceId={instanceId}
       strategyId={instanceId}
-      label={props.strategyLabel ?? props.headerTitle ?? "ARB•FADE STREAM"}
+      label={props.strategyLabel ?? props.headerTitle ?? "ARB•FADE•STREAM"}
       priority={props.strategyPriority ?? 0}
       lsPrefix={lsKeyPrefix}
     >

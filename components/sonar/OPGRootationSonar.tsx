@@ -1085,7 +1085,7 @@ interface SignalCardProps {
   [k: string]: any;
 }
 
-const SignalCard: React.FC<SignalCardProps> = ({
+const SignalCard = React.memo<SignalCardProps>(({
   s,
   side,
   onClick,
@@ -1135,7 +1135,7 @@ const SignalCard: React.FC<SignalCardProps> = ({
     <button
       onClick={() => onClick(s.ticker)}
       className={[
-        "group relative w-full text-left transition-all duration-200 border flex flex-col justify-between",
+        "sonar-signal-card group relative w-full text-left transition-all duration-200 border flex flex-col justify-between",
         compact ? "p-2 rounded-lg gap-1" : "p-3 rounded-xl gap-1.5",
         baseClass,
         flashClass(s.ticker, side),
@@ -1180,7 +1180,7 @@ const SignalCard: React.FC<SignalCardProps> = ({
 
     </button>
   );
-};
+});
 
 
 

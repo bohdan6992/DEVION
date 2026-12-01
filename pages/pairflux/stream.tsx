@@ -14,7 +14,7 @@ export default function PairFluxStreamPage() {
       strategyPriority={STRATEGY.priority}
       strategyLabel="PAIRFLUX"
       lsKeyPrefix={STRATEGY.storage.streamPrefix}
-      headerTitle="PAIRFLUX STREAM"
+      headerTitle="PAIRFLUX•STREAM"
     />
   );
 }

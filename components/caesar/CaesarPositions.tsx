@@ -32,6 +32,7 @@ import { bridgeUrl, fetchWithTimeout } from "@/lib/bridgeBase";
 import { subscribeSharedPoll } from "@/lib/caesar/sharedPoll";
 import { subscribeCaesarPositions } from "@/lib/caesar/positionsPoll";
 import { getLiveStrategy } from "@/lib/strategies/registry";
+import { STRATEGY_CATALOG } from "@/lib/strategyCatalog";
 import { resolveClassByBridgeId, CLO_HEDGE_KEY, ARBITRAGE_HEDGE_KEY } from "@/lib/caesar/hedge";
 import { SEGMENT_STRATEGY_KEYS } from "@/lib/caesar/segmentStrategies";
 import { PRE_CHECKPOINT_BRIDGE_IDS, OPG_CHECKPOINT_BRIDGE_IDS } from "@/lib/caesar/checkpoints";
@@ -333,13 +334,23 @@ const STRATEGY_DISPLAY_LABEL: Record<string, string> = {
   opgrootation: "OPG•ROOTATION",
   [CLO_HEDGE_KEY]: "HEDGE•CLO",
   [ARBITRAGE_HEDGE_KEY]: "HEDGE•ARB•FADE",
-  morlaunchbasket: "LAUNCH•MORNING",
-  launcheveningbasket: "LAUNCH•EVENING",
+  morlaunchbasket: "LAUNCH•MORNING•BASKET",
+  launcheveningbasket: "LAUNCH•EVENING•BASKET",
   spreadometer: "SPREADOMETER",
 };
 
+/**
+ * The title of a strategy's card. The explicit table above wins; anything it does not list falls
+ * back to the catalog name, upper-cased, so the card reads like the strategy's own page title
+ * ("ARB•RIDE", "OPG•RIDE", "VWAP•BOUNCE") instead of the bare registry key ("ARBITRAGERIDE").
+ * Before this fallback every strategy missing from the table showed its lower-case key.
+ */
 function strategyDisplayLabel(key: string): string {
-  return STRATEGY_DISPLAY_LABEL[key.toLowerCase()] ?? key;
+  const lower = key.toLowerCase();
+  const explicit = STRATEGY_DISPLAY_LABEL[lower];
+  if (explicit) return explicit;
+  const catalogName = STRATEGY_CATALOG.find((s) => s.key.toLowerCase() === lower)?.name;
+  return catalogName ? catalogName.toUpperCase() : key;
 }
 
 export default function CaesarPositions({
