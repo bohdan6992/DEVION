@@ -63,6 +63,7 @@ import { DEFAULT_SHARED_RANGE_FILTER_MODES, OPTIMIZER_GROUP_DISPLAY_LABELS, SCOP
 import { SCOPE_OPTIMIZER_MAX_BINS, SCOPE_OPTIMIZER_MIN_BINS } from "../../lib/scanner/types";
 import type { DateMode, EpisodeScanResult, EpisodeSortKey, OptimizerImpactRow, OptimizerRangeGroupKey, OptimizerRangeGroupStatus, OptimizerRangeRankMetric, OptimizerResultRow, OptimizerScenario, PaperArbActiveRow, PaperArbAnalyticsRequest, PaperArbAnalyticsResponse, PaperArbCloseMode, PaperArbClosedDto, PaperArbDilutionMode, PaperArbEquityPointDto, PaperArbMetric, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, PaperArbOptimizerRangesResponse, PaperArbPnlMode, PaperArbPriceMode, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbRatingType, PaperArbSession, PaperArbSizingMode, PaperListMode, PrimaryPanelKey, ScopeBatchResponse, ScopeBatchScenarioRequest, ScopePanelKey, ScopeOptimizerBinMode, ScopeParameterDefinition, ScopeResearchChartType, ScopeResearchComputed, ScopeResearchDraft, ScopeResearchParameterKey, ScopeResearchResultKey, ScopeResearchSelection, ScopeResearchThresholdMode, SharedRangeFilterKey, SharedRangeFilterMode, SortDir, TabKey, TriMode, ZapMode } from "../../lib/scanner/types";
 import { EquityChart, OptimizerDualMetricChart, OptimizerParameterRangeCard, ScopeResearchBoxChart, ScopeResearchCumsumChart, ScopeResearchDistributionChart, ScopeResearchScatterByDateChart, ScopeResearchSeriesChart, ScopeResearchTradePerformanceChart, ScopeResearchViolinChart } from "./shared/charts";
+import { ScopeEdgeImpactPanel } from "./shared/ScopeEdgeImpactPanel";
 import { SCANNER_EYE_BUTTON, SCANNER_PANEL_SURFACE, SOFT_LOSS_TEXT_CLASS, STREAM_FIXED_ACTIVE_SOFT, STREAM_FIXED_ACTIVE_TEXT, STREAM_FIXED_ICON_GREEN } from "./shared/styles";
 import { BookLevelsIcon, CrosshairIcon, EyeToggleIcon, GlassCard, GlassInput, GlassSelect, LockToggleIcon, MinMaxRow, MultiSelectFilter, SummaryMetricCard } from "./shared/ui";
 import { defineScannerStrategy } from "../../lib/scanner/strategy";
@@ -1542,6 +1543,9 @@ export default function OpenFadeScanner({
     setUpdatedAt(null);
   }, [dateMode, dateNy, dateFrom, dateTo]);
 
+  const currentDatesRef = useRef({ dateMode, dateNy, dateFrom, dateTo });
+  currentDatesRef.current = { dateMode, dateNy, dateFrom, dateTo };
+
   // ========= Load available days on mount
   useEffect(() => {
     if (isStreamOnlyShell) return;
@@ -1550,10 +1554,17 @@ export default function OpenFadeScanner({
         setErr(null);
         const d = await loadDaysApi(STRATEGY.api.daysEndpoint);
         setDays(d);
-        if (d.length && !d.includes(dateNy)) {
+        // Read the dates AFTER the restore, not the first render's defaults: this effect is set up in
+        // the same commit as the restore, so `dateNy` here would still be today. When today had no
+        // tape yet that silently replaced a restored RANGE with the latest single day on every
+        // reload (2026-12-02). Only a date the list does not have is moved, and a range is kept.
+        const cur = currentDatesRef.current;
+        if (d.length && !d.includes(cur.dateNy)) {
           setDateNy(d[0]);
-          setDateFrom(d[0]);
-          setDateTo(d[0]);
+          if (cur.dateMode === "day" || !toYmd(cur.dateFrom) || !toYmd(cur.dateTo)) {
+            setDateFrom(d[0]);
+            setDateTo(d[0]);
+          }
         }
       } catch (e: any) {
         setErr(e?.message ?? String(e));
@@ -1726,7 +1737,7 @@ export default function OpenFadeScanner({
         if (s.optimizerBinMode === "trades" || s.optimizerBinMode === "harm" || s.optimizerBinMode === "gain" || s.optimizerBinMode === "width") setOptimizerBinMode(s.optimizerBinMode);
 
         if (typeof s.includeEquityCurve === "boolean") setIncludeEquityCurve(s.includeEquityCurve);
-        if (s.equityCurveMode === "Daily" || s.equityCurveMode === "Trade") setEquityCurveMode(s.equityCurveMode);
+        // The equity curve is always DAILY (2026-12-02, operator): a saved "Trade" is no longer restored - there is no toggle to leave it again.
         if (s.sharedRangeFilterModes && typeof s.sharedRangeFilterModes === "object") {
           const normalizedModes = Object.fromEntries(
             Object.entries(s.sharedRangeFilterModes).map(([k, v]) => [
@@ -6603,30 +6614,6 @@ export default function OpenFadeScanner({
                     </div>
                     <div className="flex flex-col gap-2 xl:ml-auto xl:items-end">
                       <div className="flex flex-wrap gap-2 xl:justify-end">
-                        <div className="inline-flex h-7 items-center gap-2 px-3 rounded-lg bg-black/20 w-fit">
-                          <span className="shrink-0 text-[10px] font-mono text-zinc-500 uppercase">Rank By</span>
-                          <GlassSelect
-                            value={optimizerRangeRankMetric}
-                            onChange={(e) => setOptimizerRangeRankMetric(e.target.value as OptimizerRangeRankMetric)}
-                            options={[
-                              { value: "avgPnlUsd", label: "Avg/Trade" },
-                              { value: "totalPnlUsd", label: "TotalPnL" },
-                              { value: "winRate", label: "WinRate" },
-                              { value: "score", label: "Score" },
-                              { value: "tailDamage", label: "Tail Dmg ↓" },
-                            ]}
-                            className="min-w-0 w-[136px] !h-7 !py-0 !bg-transparent !border-transparent !focus:border-transparent !px-0 !pr-4 text-right !text-[11px] !font-mono !font-semibold !text-zinc-200 !shadow-none"
-                          />
-                        </div>
-                        <div className="inline-flex h-7 items-center gap-2 px-3 rounded-lg bg-black/20 w-fit">
-                          <span className="shrink-0 text-[10px] font-mono text-zinc-500 uppercase">Split</span>
-                          <GlassSelect
-                            value={optimizerBinMode}
-                            onChange={(e) => setOptimizerBinMode(e.target.value as ScopeOptimizerBinMode)}
-                            options={SCOPE_BIN_MODE_OPTIONS}
-                            className="min-w-0 w-[96px] !h-7 !py-0 !bg-transparent !border-transparent !focus:border-transparent !px-0 !pr-4 text-right !text-[11px] !font-mono !font-semibold !text-zinc-200 !shadow-none"
-                          />
-                        </div>
                         <div className="inline-flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/20 w-fit">
                           <span className="text-[10px] font-mono text-zinc-500 uppercase">Buckets</span>
                           <div className="group relative h-7 w-[52px] overflow-hidden rounded-md">
@@ -6710,114 +6697,7 @@ export default function OpenFadeScanner({
 
                 {!optimizerStatsHidden && (
                   <div className="space-y-3">
-                    <OptimizerDualMetricChart
-                      rows={optimizerBestRangeRows}
-                      leftKey={optimizerRangeRankMetric === "totalPnlUsd" ? "totalPnlUsd" : optimizerRangeRankMetric === "winRate" ? "winRate" : optimizerRangeRankMetric === "score" ? "score" : "avgPnlUsd"}
-                      rightKey="trades"
-                      title={
-                        optimizerRangeRankMetric === "totalPnlUsd"
-                          ? "BEST RANGE TOTAL PNL"
-                          : optimizerRangeRankMetric === "winRate"
-                            ? "BEST RANGE WIN RATE"
-                            : optimizerRangeRankMetric === "score"
-                              ? "BEST RANGE SCORE"
-                              : "BEST RANGE AVG / TRADE"
-                      }
-                      meta={`params ${intn(optimizerBestRangeRows.length)}`}
-                      leftLabel={
-                        optimizerRangeRankMetric === "totalPnlUsd"
-                          ? "TOTAL PNL"
-                          : optimizerRangeRankMetric === "winRate"
-                            ? "WIN RATE"
-                            : optimizerRangeRankMetric === "score"
-                              ? "SCORE"
-                              : "AVG / TRADE"
-                      }
-                      rightLabel="TRADES"
-                    />
-
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="text-[10px] uppercase tracking-widest text-zinc-500 font-mono">
-                        PARAMETER IMPACT VS BASE
-                      </div>
-                      <div className="text-[10px] font-mono text-zinc-600">
-                        scope rows {intn(optimizerImpactRows.length)} | baseline {optimizerBaselineRow ? num(optimizerBaselineRow.score, 2) : "-"} score
-                      </div>
-                    </div>
-
-                  <div className="overflow-auto rounded-xl border border-white/[0.07] bg-[#0a0a0a]/40">
-                    <table className="min-w-[1080px] w-full text-xs font-mono">
-                      <thead className="sticky top-0 z-10 bg-[#0a0a0a]/50 text-zinc-400 border-b border-white/[0.07] backdrop-blur-sm">
-                        <tr>
-                          <th className="text-left px-2.5 py-1 uppercase tracking-widest text-[10px]">Parameter</th>
-                          <th className="text-left px-2.5 py-1 uppercase tracking-widest text-[10px]">Impact</th>
-                          <th className="text-right px-2.5 py-1 uppercase tracking-widest text-[10px]">DeltaScore</th>
-                          <th className="text-right px-2.5 py-1 uppercase tracking-widest text-[10px]">DeltaPnL</th>
-                          <th className="text-right px-2.5 py-1 uppercase tracking-widest text-[10px]">Trades</th>
-                          <th className="text-right px-2.5 py-1 uppercase tracking-widest text-[10px]">WinRate</th>
-                          <th className="text-right px-2.5 py-1 uppercase tracking-widest text-[10px]">TotalPnL</th>
-                          <th className="text-right px-2.5 py-1 uppercase tracking-widest text-[10px]">Avg/Trade</th>
-                          <th className="text-left px-2.5 py-1 uppercase tracking-widest text-[10px]">Applied</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {optimizerImpactRows.map((row) => (
-                          <tr key={`impact-${row.id}`} className="border-t border-white/[0.06] hover:bg-white/[0.03] transition-colors">
-                            <td className="px-2.5 py-1 text-zinc-100 font-semibold">
-                              {row.parameter} <span className="text-zinc-500 font-normal">{row.variant}</span>
-                            </td>
-                            <td className="px-2.5 py-1">
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={clsx(
-                                    "inline-flex min-w-[64px] justify-center rounded-md border px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest",
-                                    row.impactLevel === "STRONG"
-                                      ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                                      : row.impactLevel === "MEDIUM"
-                                        ? "border-amber-500/35 bg-amber-500/10 text-amber-300"
-                                        : "border-white/10 bg-white/[0.04] text-zinc-300"
-                                  )}
-                                >
-                                  {row.impactLevel}
-                                </span>
-                                <div className="h-2 w-24 rounded-full bg-white/[0.05] overflow-hidden">
-                                  <div
-                                    className={clsx(
-                                      "h-full",
-                                      row.deltaScore >= 0 ? "bg-emerald-400/80" : "bg-rose-400/80"
-                                    )}
-                                    style={{ width: `${Math.max(8, row.impactPct * 100)}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                            <td className={clsx("px-2.5 py-1 text-right tabular-nums font-bold", row.deltaScore > 0 ? "text-emerald-300" : row.deltaScore < 0 ? "text-rose-300" : "text-zinc-300")}>
-                              {num(row.deltaScore, 2)}
-                            </td>
-                            <td className={clsx("px-2.5 py-1 text-right tabular-nums", row.deltaPnlUsd > 0 ? "text-emerald-300" : row.deltaPnlUsd < 0 ? "text-rose-300" : "text-zinc-300")}>
-                              {num(row.deltaPnlUsd, 2)}
-                            </td>
-                            <td className="px-2.5 py-1 text-right tabular-nums text-zinc-300">{intn(row.trades)}</td>
-                            <td className="px-2.5 py-1 text-right tabular-nums text-zinc-300">{num(row.winRate * 100, 1)}%</td>
-                            <td className={clsx("px-2.5 py-1 text-right tabular-nums", row.totalPnlUsd > 0 ? "text-emerald-300" : row.totalPnlUsd < 0 ? "text-rose-300" : "text-zinc-300")}>
-                              {num(row.totalPnlUsd, 2)}
-                            </td>
-                            <td className={clsx("px-2.5 py-1 text-right tabular-nums", row.avgPnlUsd > 0 ? "text-emerald-300" : row.avgPnlUsd < 0 ? "text-rose-300" : "text-zinc-300")}>
-                              {num(row.avgPnlUsd, 2)}
-                            </td>
-                            <td className="px-2.5 py-1 text-zinc-400">{row.summary}</td>
-                          </tr>
-                        ))}
-                        {!optimizerImpactRows.length && (
-                          <tr>
-                            <td colSpan={9} className="p-6 text-center text-zinc-500">
-                              Run SCOPE to see per-parameter impact versus baseline.
-                            </td>
-                          </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
+                    <ScopeEdgeImpactPanel parameters={optimizerRangeParameters} minTrades={optimizerRangeMinTrades} />
                   </div>
                 )}
               </div>

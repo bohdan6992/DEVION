@@ -22,6 +22,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import clsx from "clsx";
 import ScannerHeader from "../scanner/shell/panels/ScannerHeader";
 import FilterFlagsRow from "../shared/filters/FilterFlagsRow";
@@ -89,32 +90,32 @@ export default function PullBackSpectr() {
   }, []);
   useEffect(() => { load(false); }, [load]);
 
-  const [cls, setCls] = useState<PullBackClass>("T0430");
+  const [cls, setCls] = usePersistentState<PullBackClass>("spectr.pullback.cls", "T0430");
   const [search, setSearch] = useState("");
-  const [excludeEtf, setExcludeEtf] = useState(false);
-  const [countryMode, setCountryMode] = useState<TriMode>("off");
-  const [countries, setCountries] = useState<Set<string>>(new Set());
-  const [sectorMode, setSectorMode] = useState<TriMode>("off");
-  const [sectors, setSectors] = useState<Set<string>>(new Set());
-  const [sortKey, setSortKey] = useState<SortKey>("ticker");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [excludeEtf, setExcludeEtf] = usePersistentState("spectr.pullback.excludeEtf", false);
+  const [countryMode, setCountryMode] = usePersistentState<TriMode>("spectr.pullback.countryMode", "off");
+  const [countries, setCountries] = usePersistentState<Set<string>>("spectr.pullback.countries", new Set());
+  const [sectorMode, setSectorMode] = usePersistentState<TriMode>("spectr.pullback.sectorMode", "off");
+  const [sectors, setSectors] = usePersistentState<Set<string>>("spectr.pullback.sectors", new Set());
+  const [sortKey, setSortKey] = usePersistentState<SortKey>("spectr.pullback.sortKey", "ticker");
+  const [sortDir, setSortDir] = usePersistentState<SortDir>("spectr.pullback.sortDir", "asc");
   const [shown, setShown] = useState(PAGE_ROWS);
   const lists = useTickerLists("pullback-spectr");
 
-  const [excludeItb, setExcludeItb] = useState(false);
-  const [excludeHard, setExcludeHard] = useState(false);
-  const [excludeDividend, setExcludeDividend] = useState(false);
-  const [excludeNews, setExcludeNews] = useState(false);
-  const [excludePtp, setExcludePtp] = useState(false);
-  const [excludeSsr, setExcludeSsr] = useState(false);
-  const [excludeCrap, setExcludeCrap] = useState(false);
-  const [excludeAnom, setExcludeAnom] = useState(false);
-  const [excludeReport, setExcludeReport] = useState(false);
-  const [includeUsa, setIncludeUsa] = useState(false);
-  const [includeChina, setIncludeChina] = useState(false);
-  const [exchangeMode, setExchangeMode] = useState<TriMode>("off");
-  const [exchanges, setExchanges] = useState<Set<string>>(new Set());
-  const [corrThresholdInput, setCorrThresholdInput] = useState(String(SECTOR_CORR_DEFAULT));
+  const [excludeItb, setExcludeItb] = usePersistentState("spectr.pullback.excludeItb", false);
+  const [excludeHard, setExcludeHard] = usePersistentState("spectr.pullback.excludeHard", false);
+  const [excludeDividend, setExcludeDividend] = usePersistentState("spectr.pullback.excludeDividend", false);
+  const [excludeNews, setExcludeNews] = usePersistentState("spectr.pullback.excludeNews", false);
+  const [excludePtp, setExcludePtp] = usePersistentState("spectr.pullback.excludePtp", false);
+  const [excludeSsr, setExcludeSsr] = usePersistentState("spectr.pullback.excludeSsr", false);
+  const [excludeCrap, setExcludeCrap] = usePersistentState("spectr.pullback.excludeCrap", false);
+  const [excludeAnom, setExcludeAnom] = usePersistentState("spectr.pullback.excludeAnom", false);
+  const [excludeReport, setExcludeReport] = usePersistentState("spectr.pullback.excludeReport", false);
+  const [includeUsa, setIncludeUsa] = usePersistentState("spectr.pullback.includeUsa", false);
+  const [includeChina, setIncludeChina] = usePersistentState("spectr.pullback.includeChina", false);
+  const [exchangeMode, setExchangeMode] = usePersistentState<TriMode>("spectr.pullback.exchangeMode", "off");
+  const [exchanges, setExchanges] = usePersistentState<Set<string>>("spectr.pullback.exchanges", new Set());
+  const [corrThresholdInput, setCorrThresholdInput] = usePersistentState("spectr.pullback.corrThresholdInput", String(SECTOR_CORR_DEFAULT));
   const corrThreshold = Number(corrThresholdInput) || SECTOR_CORR_DEFAULT;
 
   // ---- The SCOUT header's own state.
@@ -122,18 +123,18 @@ export default function PullBackSpectr() {
   // those pills hold their state and say so in their tooltips rather than being left out: the
   // header is meant to be the same row, control for control. The class pills already existed on
   // this page (`cls`), so the shared row drives THAT state - one class selection, not two.
-  const [ratingsIgnored, setRatingsIgnored] = useState(false);
-  const [tableMode, setTableMode] = useState<"asof" | "asofew" | "live">("asof");
-  const [frozen, setFrozen] = useState(false);
-  const [coreOnly, setCoreOnly] = useState(false);
-  const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
-  const [minRate, setMinRate] = useState(0);
-  const [minTotal, setMinTotal] = useState(0);
-  const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
-  const [outcomeType, setOutcomeType] = useState<"any" | "hard" | "soft">("any");
+  const [ratingsIgnored, setRatingsIgnored] = usePersistentState("spectr.pullback.ratingsIgnored", false);
+  const [tableMode, setTableMode] = usePersistentState<"asof" | "asofew" | "live">("spectr.pullback.tableMode", "asof");
+  const [frozen, setFrozen] = usePersistentState("spectr.pullback.frozen", false);
+  const [coreOnly, setCoreOnly] = usePersistentState("spectr.pullback.coreOnly", false);
+  const [outcomeRule, setOutcomeRule] = usePersistentState<"norm" | "narrow">("spectr.pullback.outcomeRule", "norm");
+  const [minRate, setMinRate] = usePersistentState("spectr.pullback.minRate", 0);
+  const [minTotal, setMinTotal] = usePersistentState("spectr.pullback.minTotal", 0);
+  const [scopeMode, setScopeMode] = usePersistentState<"ALL" | "TOP">("spectr.pullback.scopeMode", "ALL");
+  const [outcomeType, setOutcomeType] = usePersistentState<"any" | "hard" | "soft">("spectr.pullback.outcomeType", "any");
   const [showPresetPanel, setShowPresetPanel] = useState(false);
-  const [minSigma, setMinSigma] = useState("");
-  const [maxSigma, setMaxSigma] = useState("");
+  const [minSigma, setMinSigma] = usePersistentState("spectr.pullback.minSigma", "");
+  const [maxSigma, setMaxSigma] = usePersistentState("spectr.pullback.maxSigma", "");
   const RATING_RANGE_FIELDS = useMemo(() => ([
     { label: "\u03c3", title: "Sigma - the ticker's published static dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
   ]), [minSigma, maxSigma]);

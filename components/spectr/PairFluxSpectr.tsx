@@ -11,6 +11,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import Link from "next/link";
 import clsx from "clsx";
 import { GlitchTitle } from "../ui/GlitchTitle";
@@ -87,32 +88,32 @@ export default function PairFluxSpectr() {
   }, []);
   useEffect(() => { load(false); }, [load]);
 
-  const [cls, setCls] = useState<PfScoutClass>("open");
+  const [cls, setCls] = usePersistentState<PfScoutClass>("spectr.pairflux.cls", "open");
   const [search, setSearch] = useState("");
   const lists = useTickerLists("pairflux-spectr");
-  const [sortKey, setSortKey] = useState<SortKey>("pair");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [sortKey, setSortKey] = usePersistentState<SortKey>("spectr.pairflux.sortKey", "pair");
+  const [sortDir, setSortDir] = usePersistentState<SortDir>("spectr.pairflux.sortDir", "asc");
   const [shown, setShown] = useState(PAGE_ROWS);
 
   // ---- The SCOUT header's own state, same controls PairFluxScout now mounts. This strategy
   // publishes no ASOF/EXPO rebuild and no hard/soft split, so those pills hold their state and say
   // so in their tooltips rather than being left out.
-  const [ratingsIgnored, setRatingsIgnored] = useState(false);
-  const [tableMode, setTableMode] = useState<"asof" | "asofew" | "live">("asof");
-  const [frozen, setFrozen] = useState(false);
-  const [coreOnly, setCoreOnly] = useState(false);
-  const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
-  const [minRate, setMinRate] = useState(0);
-  const [minTotal, setMinTotal] = useState(0);
-  const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
-  const [outcomeType, setOutcomeType] = useState<"any" | "hard" | "soft">("any");
+  const [ratingsIgnored, setRatingsIgnored] = usePersistentState("spectr.pairflux.ratingsIgnored", false);
+  const [tableMode, setTableMode] = usePersistentState<"asof" | "asofew" | "live">("spectr.pairflux.tableMode", "asof");
+  const [frozen, setFrozen] = usePersistentState("spectr.pairflux.frozen", false);
+  const [coreOnly, setCoreOnly] = usePersistentState("spectr.pairflux.coreOnly", false);
+  const [outcomeRule, setOutcomeRule] = usePersistentState<"norm" | "narrow">("spectr.pairflux.outcomeRule", "norm");
+  const [minRate, setMinRate] = usePersistentState("spectr.pairflux.minRate", 0);
+  const [minTotal, setMinTotal] = usePersistentState("spectr.pairflux.minTotal", 0);
+  const [scopeMode, setScopeMode] = usePersistentState<"ALL" | "TOP">("spectr.pairflux.scopeMode", "ALL");
+  const [outcomeType, setOutcomeType] = usePersistentState<"any" | "hard" | "soft">("spectr.pairflux.outcomeType", "any");
   const [showPresetPanel, setShowPresetPanel] = useState(false);
-  const [minCorr, setMinCorr] = useState("");
-  const [maxCorr, setMaxCorr] = useState("");
-  const [minBeta, setMinBeta] = useState("");
-  const [maxBeta, setMaxBeta] = useState("");
-  const [minSigma, setMinSigma] = useState("");
-  const [maxSigma, setMaxSigma] = useState("");
+  const [minCorr, setMinCorr] = usePersistentState("spectr.pairflux.minCorr", "");
+  const [maxCorr, setMaxCorr] = usePersistentState("spectr.pairflux.maxCorr", "");
+  const [minBeta, setMinBeta] = usePersistentState("spectr.pairflux.minBeta", "");
+  const [maxBeta, setMaxBeta] = usePersistentState("spectr.pairflux.maxBeta", "");
+  const [minSigma, setMinSigma] = usePersistentState("spectr.pairflux.minSigma", "");
+  const [maxSigma, setMaxSigma] = usePersistentState("spectr.pairflux.maxSigma", "");
   const RATING_RANGE_FIELDS = useMemo(() => ([
     { label: "\u03c1", title: "Correlation of the pair's legs, for the selected class", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
     { label: "\u03b2", title: "Beta - the pair's hedge ratio on Stack% levels for the selected class (magnitude)", minValue: minBeta, maxValue: maxBeta, setMin: setMinBeta, setMax: setMaxBeta, step: 0.1 },

@@ -62,6 +62,7 @@ export const SCOPE_RESEARCH_PARAMETER_OPTIONS_ALL: Array<ScopeResearchOption<Sco
   { value: "entryDevPct", label: "DEV %", format: "number" },
   { value: "rating", label: "Rating", format: "number" },
   { value: "ratingTotal", label: "Rating Total", format: "number" },
+  { value: "ratingMean", label: "Rating Mean/Trade", format: "number" },
   { value: "corr", label: "CORR", format: "number" },
   { value: "beta", label: "BETA", format: "number" },
   { value: "sigma", label: "SIGMA", format: "number" },
@@ -131,7 +132,7 @@ function buildParameterSelectGroups(
   {
     label: "RATING FILTERS",
     options: parameterOptions.filter((option) =>
-      ["rating", "ratingTotal", "corr", "beta", "sigma"].includes(option.value)
+      ["rating", "ratingTotal", "ratingMean", "corr", "beta", "sigma"].includes(option.value)
     ).map((option) => ({ value: option.value, label: option.label })),
   },
   {
@@ -311,6 +312,9 @@ export const OPTIMIZER_GROUP_DISPLAY_LABELS: Record<OptimizerRangeGroupKey, stri
 export const SCOPE_PARAMETER_DEFINITIONS: ScopeParameterDefinition[] = [
   { key: "minrate", label: "MINRATE", group: "RATING GATES", scenarioParameter: "MINRATE" },
   { key: "mintotal", label: "MINTOTAL", group: "RATING GATES", scenarioParameter: "MINTOTAL" },
+  // The third number of every rating (operator's standard, 2026-11-27). Bucketed client-side off
+  // the episode's own rating-cell mean (cellMean), so it has no server scenario of its own.
+  { key: "minmean", label: "MINMEAN", group: "RATING GATES", scenarioParameter: null },
   { key: "corr", label: "CORR", group: "RATING GATES", scenarioParameter: "CORR", optimizerApiKey: "CORR" },
   { key: "beta", label: "BETA", group: "RATING GATES", scenarioParameter: "BETA", optimizerApiKey: "BETA" },
   { key: "sigma", label: "SIGMA", group: "RATING GATES", scenarioParameter: "SIGMA", optimizerApiKey: "SIGMA" },

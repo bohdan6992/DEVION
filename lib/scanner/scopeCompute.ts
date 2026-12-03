@@ -93,10 +93,15 @@ export function scopeResearchParameterValue(row: PaperArbClosedDto, key: ScopeRe
       const sigma = row.sigma ?? null;
       return dev != null && sigma != null ? dev * sigma : null;
     }
+    // RATE / TOTAL / MEAN of the rating cell the trade was admitted on. The cell fields come
+    // first: `rating`/`ratingTotal` carry GAMMA for most strategies and are only the fallback
+    // for the ones (ARB, OpenDoor, PullBack, PairFlux) where they already are rate/total.
     case "rating":
-      return row.rating ?? null;
+      return row.cellRate ?? row.rating ?? null;
     case "ratingTotal":
-      return row.ratingTotal ?? null;
+      return row.cellTotal ?? row.ratingTotal ?? null;
+    case "ratingMean":
+      return row.cellMean ?? null;
     case "corr":
       return row.corr ?? null;
     case "beta":

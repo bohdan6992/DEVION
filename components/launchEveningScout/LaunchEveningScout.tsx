@@ -33,6 +33,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import Link from "next/link";
 import clsx from "clsx";
 import { GlitchTitle } from "../ui/GlitchTitle";
@@ -336,7 +337,7 @@ export default function LaunchEveningScout() {
   // research table") is a different statement from a Sonar one ("do not trade today").
   const lists = useTickerLists("launch-evening-scout");
   const [showPresetPanel, setShowPresetPanel] = useState(false);
-  const [corrThresholdInput, setCorrThresholdInput] = useState(String(SECTOR_CORR_DEFAULT));
+  const [corrThresholdInput, setCorrThresholdInput] = usePersistentState("scout.launchevening.corrThresholdInput", String(SECTOR_CORR_DEFAULT));
   const corrThreshold = Number(corrThresholdInput) || SECTOR_CORR_DEFAULT;
   const patch = useCallback((p: Partial<UiState>) => setUi((prev) => ({ ...prev, ...p })), []);
 

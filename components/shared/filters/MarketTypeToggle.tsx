@@ -184,8 +184,20 @@ export function MarketTypeToggle({
   className?: string;
 }) {
   // inc = applied types, exc = rejected types (disjoint). `value` is the EFFECTIVE list the page keeps.
-  const [inc, setInc] = React.useState<Set<string>>(() => new Set(value));
-  const [exc, setExc] = React.useState<Set<string>>(() => new Set());
+  //
+  // Only the effective list is saved, so after a reload the pills are rebuilt from it - as the
+  // SHORTER of the two ways to express it (2026-12-02). Two types rejected used to come back as the
+  // other seven applied: the same filter, but not what the operator had left on screen.
+  const fromValue = (list: readonly MarketTypeKey[]): { inc: Set<string>; exc: Set<string> } => {
+    if (list.length === 0) return { inc: new Set(), exc: new Set() };
+    const keep = new Set<string>(list);
+    const rejected = MARKET_TYPES.filter((t) => !keep.has(t.key)).map((t) => t.key);
+    return rejected.length < list.length
+      ? { inc: new Set(), exc: new Set(rejected) }
+      : { inc: new Set(list), exc: new Set() };
+  };
+  const [inc, setInc] = React.useState<Set<string>>(() => fromValue(value).inc);
+  const [exc, setExc] = React.useState<Set<string>>(() => fromValue(value).exc);
 
   const effective = (a: Set<string>, e: Set<string>): MarketTypeKey[] => {
     const base = MARKET_TYPES.filter((t) => (a.size > 0 ? a.has(t.key) : true) && !e.has(t.key)).map((t) => t.key);
@@ -196,8 +208,9 @@ export function MarketTypeToggle({
   // The page changed the list from outside (a preset, a restore, FULL elsewhere): take it as the new truth.
   React.useEffect(() => {
     if (keyOf(value) !== keyOf(effective(inc, exc))) {
-      setInc(new Set(value));
-      setExc(new Set());
+      const next = fromValue(value);
+      setInc(next.inc);
+      setExc(next.exc);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);

@@ -16,6 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import Link from "next/link";
 import clsx from "clsx";
 import { GlitchTitle } from "../ui/GlitchTitle";
@@ -102,54 +103,54 @@ export default function OPGRideSpectr() {
   useEffect(() => { load(false); }, [load]);
 
   const [search, setSearch] = useState("");
-  const [excludeEtf, setExcludeEtf] = useState(false);
-  const [countryMode, setCountryMode] = useState<TriMode>("off");
-  const [countries, setCountries] = useState<Set<string>>(new Set());
-  const [sectorMode, setSectorMode] = useState<TriMode>("off");
-  const [sectors, setSectors] = useState<Set<string>>(new Set());
-  const [sortKey, setSortKey] = useState<SortKey>("ticker");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [excludeEtf, setExcludeEtf] = usePersistentState("spectr.opgride.excludeEtf", false);
+  const [countryMode, setCountryMode] = usePersistentState<TriMode>("spectr.opgride.countryMode", "off");
+  const [countries, setCountries] = usePersistentState<Set<string>>("spectr.opgride.countries", new Set());
+  const [sectorMode, setSectorMode] = usePersistentState<TriMode>("spectr.opgride.sectorMode", "off");
+  const [sectors, setSectors] = usePersistentState<Set<string>>("spectr.opgride.sectors", new Set());
+  const [sortKey, setSortKey] = usePersistentState<SortKey>("spectr.opgride.sortKey", "ticker");
+  const [sortDir, setSortDir] = usePersistentState<SortDir>("spectr.opgride.sortDir", "asc");
   const [shown, setShown] = useState(PAGE_ROWS);
   const lists = useTickerLists("opgride-spectr");
   // The toggle row's own state. Spectr reads the same scout/meta the Scout does, so every one of
   // these is backed by a real published field except Div and ANOM, which say so in their tooltips.
-  const [excludeItb, setExcludeItb] = useState(false);
-  const [excludeHard, setExcludeHard] = useState(false);
-  const [excludeDividend, setExcludeDividend] = useState(false);
-  const [excludeNews, setExcludeNews] = useState(false);
-  const [excludePtp, setExcludePtp] = useState(false);
-  const [excludeSsr, setExcludeSsr] = useState(false);
-  const [excludeCrap, setExcludeCrap] = useState(false);
-  const [excludeAnom, setExcludeAnom] = useState(false);
-  const [excludeReport, setExcludeReport] = useState(false);
-  const [includeUsa, setIncludeUsa] = useState(false);
-  const [includeChina, setIncludeChina] = useState(false);
-  const [exchangeMode, setExchangeMode] = useState<TriMode>("off");
-  const [exchanges, setExchanges] = useState<Set<string>>(new Set());
-  const [corrThresholdInput, setCorrThresholdInput] = useState(String(SECTOR_CORR_DEFAULT));
+  const [excludeItb, setExcludeItb] = usePersistentState("spectr.opgride.excludeItb", false);
+  const [excludeHard, setExcludeHard] = usePersistentState("spectr.opgride.excludeHard", false);
+  const [excludeDividend, setExcludeDividend] = usePersistentState("spectr.opgride.excludeDividend", false);
+  const [excludeNews, setExcludeNews] = usePersistentState("spectr.opgride.excludeNews", false);
+  const [excludePtp, setExcludePtp] = usePersistentState("spectr.opgride.excludePtp", false);
+  const [excludeSsr, setExcludeSsr] = usePersistentState("spectr.opgride.excludeSsr", false);
+  const [excludeCrap, setExcludeCrap] = usePersistentState("spectr.opgride.excludeCrap", false);
+  const [excludeAnom, setExcludeAnom] = usePersistentState("spectr.opgride.excludeAnom", false);
+  const [excludeReport, setExcludeReport] = usePersistentState("spectr.opgride.excludeReport", false);
+  const [includeUsa, setIncludeUsa] = usePersistentState("spectr.opgride.includeUsa", false);
+  const [includeChina, setIncludeChina] = usePersistentState("spectr.opgride.includeChina", false);
+  const [exchangeMode, setExchangeMode] = usePersistentState<TriMode>("spectr.opgride.exchangeMode", "off");
+  const [exchanges, setExchanges] = usePersistentState<Set<string>>("spectr.opgride.exchanges", new Set());
+  const [corrThresholdInput, setCorrThresholdInput] = usePersistentState("spectr.opgride.corrThresholdInput", String(SECTOR_CORR_DEFAULT));
   const corrThreshold = Number(corrThresholdInput) || SECTOR_CORR_DEFAULT;
 
   // ---- The SCOUT header's own state.
   // Every control is the one Scout has. Where this strategy publishes nothing behind a control it
   // still renders and says so in its tooltip (the `*Inert` flags below), exactly as on Scout - the
   // header is meant to be the same row, control for control, not a shorter version of it.
-  const [ratingsIgnored, setRatingsIgnored] = useState(false);
-  const [tableMode, setTableMode] = useState<"asof" | "asofew" | "live">("asof");
-  const [frozen, setFrozen] = useState(false);
-  const [coreOnly, setCoreOnly] = useState(false);
-  const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
-  const [minRate, setMinRate] = useState(0);
-  const [minTotal, setMinTotal] = useState(0);
+  const [ratingsIgnored, setRatingsIgnored] = usePersistentState("spectr.opgride.ratingsIgnored", false);
+  const [tableMode, setTableMode] = usePersistentState<"asof" | "asofew" | "live">("spectr.opgride.tableMode", "asof");
+  const [frozen, setFrozen] = usePersistentState("spectr.opgride.frozen", false);
+  const [coreOnly, setCoreOnly] = usePersistentState("spectr.opgride.coreOnly", false);
+  const [outcomeRule, setOutcomeRule] = usePersistentState<"norm" | "narrow">("spectr.opgride.outcomeRule", "norm");
+  const [minRate, setMinRate] = usePersistentState("spectr.opgride.minRate", 0);
+  const [minTotal, setMinTotal] = usePersistentState("spectr.opgride.minTotal", 0);
   // The MEAN floor. Signed, so 0 is only the off switch - see the filter below.
-  const [minAvgPnl, setMinAvgPnl] = useState(0);
-  const [ratingClass, setRatingClass] = useState<OPGRideClass>(CLASSES[0].key);
-  const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
-  const [outcomeType, setOutcomeType] = useState<"any" | "hard" | "soft">("any");
+  const [minAvgPnl, setMinAvgPnl] = usePersistentState("spectr.opgride.minAvgPnl", 0);
+  const [ratingClass, setRatingClass] = usePersistentState<OPGRideClass>("spectr.opgride.ratingClass", CLASSES[0].key);
+  const [scopeMode, setScopeMode] = usePersistentState<"ALL" | "TOP">("spectr.opgride.scopeMode", "ALL");
+  const [outcomeType, setOutcomeType] = usePersistentState<"any" | "hard" | "soft">("spectr.opgride.outcomeType", "any");
   const [showPresetPanel, setShowPresetPanel] = useState(false);
-  const [minSigma, setMinSigma] = useState("");
-  const [maxSigma, setMaxSigma] = useState("");
-  const [minAlpha, setMinAlpha] = useState("");
-  const [maxAlpha, setMaxAlpha] = useState("");
+  const [minSigma, setMinSigma] = usePersistentState("spectr.opgride.minSigma", "");
+  const [maxSigma, setMaxSigma] = usePersistentState("spectr.opgride.maxSigma", "");
+  const [minAlpha, setMinAlpha] = usePersistentState("spectr.opgride.minAlpha", "");
+  const [maxAlpha, setMaxAlpha] = usePersistentState("spectr.opgride.maxAlpha", "");
 
   const RATING_RANGE_FIELDS = useMemo(() => ([
     { label: "\u03c3", title: "Sigma - the ticker's published static dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },

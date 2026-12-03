@@ -398,7 +398,8 @@ export function buildFallbackBinRatingOptimizerParameter(
   for (const row of rows) {
     let value: number | null;
     if (source === "episode") {
-      value = key === "minrate" ? row.rating ?? null : row.ratingTotal ?? null;
+      // The admitted rating cell first (see PaperArbClosedDto.cellRate); `rating` is GAMMA for most strategies.
+      value = key === "minrate" ? row.cellRate ?? row.rating ?? null : row.cellTotal ?? row.ratingTotal ?? null;
     } else {
       const snapshot = scannerBinRatingSnapshot({
         row,
@@ -430,6 +431,8 @@ export function optimizerKeyToScopeResearchParameterKey(key: string): ScopeResea
       return "beta";
     case "sigma":
       return "sigma";
+    case "minmean":
+      return "ratingMean";
     case "startabs":
       return "startMetricAbs";
     case "endabs":

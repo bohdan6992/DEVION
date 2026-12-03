@@ -140,6 +140,12 @@ export type PaperArbActiveRow = {
 
   rating?: number | null;
   ratingTotal?: number | null;
+  // The rating cell the trade was admitted on, from the same LIVE/EXPO table the request gated
+  // with (bridge CellRate/CellTotal/CellMean, 2026-12-02). `rating`/`ratingTotal` hold GAMMA for
+  // most strategies, so SCOPE reads these first. Null where a strategy does not send them yet.
+  cellRate?: number | null;
+  cellTotal?: number | null;
+  cellMean?: number | null;
 
   // config echoed back (optional but we show if present)
   closeMode?: PaperArbCloseMode;
@@ -204,6 +210,12 @@ export type PaperArbClosedDto = {
   totalPnlUsd?: number | null; // depends on pnlMode on server, but server returns it already
   rating?: number | null;
   ratingTotal?: number | null;
+  // The rating cell the trade was admitted on, from the same LIVE/EXPO table the request gated
+  // with (bridge CellRate/CellTotal/CellMean, 2026-12-02). `rating`/`ratingTotal` hold GAMMA for
+  // most strategies, so SCOPE reads these first. Null where a strategy does not send them yet.
+  cellRate?: number | null;
+  cellTotal?: number | null;
+  cellMean?: number | null;
   corr?: number | null;
   beta?: number | null;
   sigma?: number | null;
@@ -834,6 +846,7 @@ export type ScopeResearchParameterKey =
   | "entryDevPct"
   | "rating"
   | "ratingTotal"
+  | "ratingMean"
   | "corr"
   | "beta"
   | "sigma"

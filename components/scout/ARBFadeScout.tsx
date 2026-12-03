@@ -21,6 +21,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import Link from "next/link";
 import clsx from "clsx";
 import { GlitchTitle } from "../ui/GlitchTitle";
@@ -367,7 +368,7 @@ export default function ARBFadeScout() {
   const [showPresetPanel, setShowPresetPanel] = useState(false);
   // The CORR box keeps its own text so a half-typed value is not clamped mid-edit - the same
   // shape every other surface uses for it.
-  const [corrThresholdInput, setCorrThresholdInput] = useState(String(SECTOR_CORR_DEFAULT));
+  const [corrThresholdInput, setCorrThresholdInput] = usePersistentState("scout.arbfade.corrThresholdInput", String(SECTOR_CORR_DEFAULT));
   const corrThreshold = Number(corrThresholdInput) || SECTOR_CORR_DEFAULT;
   const patch = useCallback((p: Partial<UiState>) => setUi((prev) => ({ ...prev, ...p })), []);
 

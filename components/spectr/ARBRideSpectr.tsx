@@ -22,6 +22,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import Link from "next/link";
 import clsx from "clsx";
 import { GlitchTitle } from "../ui/GlitchTitle";
@@ -159,82 +160,82 @@ export default function ARBRideSpectr() {
   useEffect(() => { load(false); }, [load]);
 
   const [search, setSearch] = useState("");
-  const [excludeEtf, setExcludeEtf] = useState(false);
-  const [countryMode, setCountryMode] = useState<TriMode>("off");
-  const [countries, setCountries] = useState<Set<string>>(new Set());
-  const [sectorMode, setSectorMode] = useState<TriMode>("off");
-  const [sectors, setSectors] = useState<Set<string>>(new Set());
-  const [sortKey, setSortKey] = useState<SortKey>("ticker");
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [excludeEtf, setExcludeEtf] = usePersistentState("spectr.arbride.excludeEtf", false);
+  const [countryMode, setCountryMode] = usePersistentState<TriMode>("spectr.arbride.countryMode", "off");
+  const [countries, setCountries] = usePersistentState<Set<string>>("spectr.arbride.countries", new Set());
+  const [sectorMode, setSectorMode] = usePersistentState<TriMode>("spectr.arbride.sectorMode", "off");
+  const [sectors, setSectors] = usePersistentState<Set<string>>("spectr.arbride.sectors", new Set());
+  const [sortKey, setSortKey] = usePersistentState<SortKey>("spectr.arbride.sortKey", "ticker");
+  const [sortDir, setSortDir] = usePersistentState<SortDir>("spectr.arbride.sortDir", "asc");
   const [shown, setShown] = useState(PAGE_ROWS);
   const lists = useTickerLists("arbitrageride-spectr");
-  const [excludeExchange, setExcludeExchange] = useState<Set<string>>(new Set());
-  const [exchangeMode, setExchangeMode] = useState<TriMode>("off");
+  const [excludeExchange, setExcludeExchange] = usePersistentState<Set<string>>("spectr.arbride.excludeExchange", new Set());
+  const [exchangeMode, setExchangeMode] = usePersistentState<TriMode>("spectr.arbride.exchangeMode", "off");
 
   // Rating/ρ/β/σ filter row — same fields, same Spinner Input Standard markup as
   // ARBRideScanner's own MINRATE/MINTOTAL/ρ/β/σ strip (AGENTS.md), reused 1-to-1. A row passes
   // the rating gate if ANY of its 8 class×side published ratings clears both floors — Spectr shows
   // every class/side at once, unlike the Scanner which judges one replayed situation at a time, so
   // there is no single "the" rating to gate on here.
-  const [minRate, setMinRate] = useState(0);
-  const [minTotal, setMinTotal] = useState(0);
+  const [minRate, setMinRate] = usePersistentState("spectr.arbride.minRate", 0);
+  const [minTotal, setMinTotal] = usePersistentState("spectr.arbride.minTotal", 0);
   /** Floor on the cell's avg_pnl - the money question MINRATE/MINTOTAL do not ask. 0 = off. */
-  const [minAvgPnl, setMinAvgPnl] = useState(0);
-  const [minCorr, setMinCorr] = useState("");
-  const [maxCorr, setMaxCorr] = useState("");
-  const [minBeta, setMinBeta] = useState("");
-  const [maxBeta, setMaxBeta] = useState("");
-  const [minSigma, setMinSigma] = useState("");
-  const [maxSigma, setMaxSigma] = useState("");
+  const [minAvgPnl, setMinAvgPnl] = usePersistentState("spectr.arbride.minAvgPnl", 0);
+  const [minCorr, setMinCorr] = usePersistentState("spectr.arbride.minCorr", "");
+  const [maxCorr, setMaxCorr] = usePersistentState("spectr.arbride.maxCorr", "");
+  const [minBeta, setMinBeta] = usePersistentState("spectr.arbride.minBeta", "");
+  const [maxBeta, setMaxBeta] = usePersistentState("spectr.arbride.maxBeta", "");
+  const [minSigma, setMinSigma] = usePersistentState("spectr.arbride.minSigma", "");
+  const [maxSigma, setMaxSigma] = usePersistentState("spectr.arbride.maxSigma", "");
   // RATE/UNIVERSE — real: drops the MINRATE/MINTOTAL gate entirely, same meaning as on the Scanner.
-  const [ratingsIgnored, setRatingsIgnored] = useState(false);
+  const [ratingsIgnored, setRatingsIgnored] = usePersistentState("spectr.arbride.ratingsIgnored", false);
   // ASOF/EXPO/LIVE — real (operator's own request, 2026-11-13): picks which of `rating`/`ratingAsOf`/
   // `ratingExpo` the table and the MINRATE/MINTOTAL gate read (see `pickRatingTable` below). ❄/CORE/
   // NORM stay inert — FROZEN/CORE are about per-day replay, which a flat table has none of, and
   // NORM/NRRW is a different success RULE that would need the trade log recomputed under Narrowed,
   // not just a different cutoff.
-  const [tableMode, setTableMode] = useState<"asof" | "asofew" | "live">("asof");
-  const [frozen, setFrozen] = useState(false);
-  const [coreOnly, setCoreOnly] = useState(false);
-  const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
+  const [tableMode, setTableMode] = usePersistentState<"asof" | "asofew" | "live">("spectr.arbride.tableMode", "asof");
+  const [frozen, setFrozen] = usePersistentState("spectr.arbride.frozen", false);
+  const [coreOnly, setCoreOnly] = usePersistentState("spectr.arbride.coreOnly", false);
+  const [outcomeRule, setOutcomeRule] = usePersistentState<"norm" | "narrow">("spectr.arbride.outcomeRule", "norm");
 
   // The class pills — single-select, exactly like ARBRideScanner's own `ruleBand`:
   // exactly one class is always active, and the MINRATE/MINTOTAL gate checks ONLY that class
   // (operator's own correction, 2026-11-13, checked against the real Scanner). Every class's
   // columns still always render — this picks the GATE's class, not which columns show.
-  const [ratingClass, setRatingClass] = useState<ScoutClass>("pre_act");
+  const [ratingClass, setRatingClass] = usePersistentState<ScoutClass>("spectr.arbride.ratingClass", "pre_act");
   // ALL/TOP — Scanner-only episode ranking concept; inert.
-  const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
+  const [scopeMode, setScopeMode] = usePersistentState<"ALL" | "TOP">("spectr.arbride.scopeMode", "ALL");
   // ANY/HARD/SOFT — real, see `effectiveTotal`.
-  const [outcomeType, setOutcomeType] = useState<OutcomeType>("any");
-  const [ratingOutcome, setRatingOutcome] = useState<RatingOutcome>("active");
+  const [outcomeType, setOutcomeType] = usePersistentState<OutcomeType>("spectr.arbride.outcomeType", "any");
+  const [ratingOutcome, setRatingOutcome] = usePersistentState<RatingOutcome>("spectr.arbride.ratingOutcome", "active");
 
   // The ITB/HARD/DIV/NEWS/PTP/SSR/CRAP/ANOM pills + REP/CORR — no matching field on `ScoutTicker`
   // (no borrow status, dividend flag, news count, PTP/SSR flag, today's-report marker). State-only
   // until that data is published; ETF below is the one real exclusion in this group.
-  const [excludeItb, setExcludeItb] = useState(false);
-  const [excludeHard, setExcludeHard] = useState(false);
-  const [excludeDividend, setExcludeDividend] = useState(false);
-  const [excludeHasNews, setExcludeHasNews] = useState(false);
-  const [excludePTP, setExcludePTP] = useState(false);
-  const [excludeSSR, setExcludeSSR] = useState(false);
-  const [excludeCrap, setExcludeCrap] = useState(false);
-  const [excludeAnom, setExcludeAnom] = useState(false);
-  const [excludeHasReport, setExcludeHasReport] = useState(false);
-  const [excludeCorr, setExcludeCorr] = useState(false);
-  const [corrThresholdInput, setCorrThresholdInput] = useState(String(SECTOR_CORR_DEFAULT));
+  const [excludeItb, setExcludeItb] = usePersistentState("spectr.arbride.excludeItb", false);
+  const [excludeHard, setExcludeHard] = usePersistentState("spectr.arbride.excludeHard", false);
+  const [excludeDividend, setExcludeDividend] = usePersistentState("spectr.arbride.excludeDividend", false);
+  const [excludeHasNews, setExcludeHasNews] = usePersistentState("spectr.arbride.excludeHasNews", false);
+  const [excludePTP, setExcludePTP] = usePersistentState("spectr.arbride.excludePTP", false);
+  const [excludeSSR, setExcludeSSR] = usePersistentState("spectr.arbride.excludeSSR", false);
+  const [excludeCrap, setExcludeCrap] = usePersistentState("spectr.arbride.excludeCrap", false);
+  const [excludeAnom, setExcludeAnom] = usePersistentState("spectr.arbride.excludeAnom", false);
+  const [excludeHasReport, setExcludeHasReport] = usePersistentState("spectr.arbride.excludeHasReport", false);
+  const [excludeCorr, setExcludeCorr] = usePersistentState("spectr.arbride.excludeCorr", false);
+  const [corrThresholdInput, setCorrThresholdInput] = usePersistentState("spectr.arbride.corrThresholdInput", String(SECTOR_CORR_DEFAULT));
   const corrThreshold = Number(corrThresholdInput) || SECTOR_CORR_DEFAULT;
   // USA/CHINA — real: narrows to tickers whose published `country` matches.
-  const [includeUSA, setIncludeUSA] = useState(false);
-  const [includeChina, setIncludeChina] = useState(false);
+  const [includeUSA, setIncludeUSA] = usePersistentState("spectr.arbride.includeUSA", false);
+  const [includeChina, setIncludeChina] = usePersistentState("spectr.arbride.includeChina", false);
 
   // %/σ/Δ/γ/α unit group + its 4 coloured spinners — Scanner's live threshold-scan controls. Spectr
   // has no scan to threshold; kept purely as a visual match, local state only.
-  const [zapMode, setZapMode] = useState<"off" | "zap" | "sigma" | "delta" | "gamma" | "alpha">("off");
-  const [startAbs, setStartAbs] = useState(0.5);
-  const [startAbsNeg, setStartAbsNeg] = useState("");
-  const [startAbsMax, setStartAbsMax] = useState("");
-  const [endAbs, setEndAbs] = useState(0.03);
+  const [zapMode, setZapMode] = usePersistentState<"off" | "zap" | "sigma" | "delta" | "gamma" | "alpha">("spectr.arbride.zapMode", "off");
+  const [startAbs, setStartAbs] = usePersistentState("spectr.arbride.startAbs", 0.5);
+  const [startAbsNeg, setStartAbsNeg] = usePersistentState("spectr.arbride.startAbsNeg", "");
+  const [startAbsMax, setStartAbsMax] = usePersistentState("spectr.arbride.startAbsMax", "");
+  const [endAbs, setEndAbs] = usePersistentState("spectr.arbride.endAbs", 0.03);
 
   // PRESET — real, page-scoped (see the storage helpers above).
   // The ρ/β/σ boxes, as the field list the shared renderer takes - the same three the Scanner

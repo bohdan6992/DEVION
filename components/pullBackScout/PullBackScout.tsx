@@ -18,6 +18,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { usePersistentState } from "@/lib/usePersistentState";
 import clsx from "clsx";
 import ScannerHeader from "../scanner/shell/panels/ScannerHeader";
 import { useUi } from "../UiProvider";
@@ -65,23 +66,23 @@ export default function PullBackScout() {
   }, []);
   useEffect(() => { load(false); }, [load]);
 
-  const [cls, setCls] = useState<PullBackClass>("T0430");
-  const [sign, setSign] = useState<PullBackSign>("pos");
-  const [minRate, setMinRate] = useState(0.6);
-  const [minTotal, setMinTotal] = useState(10);
+  const [cls, setCls] = usePersistentState<PullBackClass>("scout.pullback.cls", "T0430");
+  const [sign, setSign] = usePersistentState<PullBackSign>("scout.pullback.sign", "pos");
+  const [minRate, setMinRate] = usePersistentState("scout.pullback.minRate", 0.6);
+  const [minTotal, setMinTotal] = usePersistentState("scout.pullback.minTotal", 10);
   // ---- The rest of the Scanner's header, the same two rows every other Scout mounts. PullBack
   // publishes no ASOF/EXPO rebuild and no hard/soft split, so those pills hold their state and say
   // so in their tooltips; RATE/UNIVERSE and MINRATE/MINTOTAL are real.
-  const [ratingsIgnored, setRatingsIgnored] = useState(false);
-  const [tableMode, setTableMode] = useState<"asof" | "asofew" | "live">("asof");
-  const [frozen, setFrozen] = useState(false);
-  const [coreOnly, setCoreOnly] = useState(false);
-  const [outcomeRule, setOutcomeRule] = useState<"norm" | "narrow">("norm");
-  const [scopeMode, setScopeMode] = useState<"ALL" | "TOP">("ALL");
-  const [outcomeType, setOutcomeType] = useState<"any" | "hard" | "soft">("any");
+  const [ratingsIgnored, setRatingsIgnored] = usePersistentState("scout.pullback.ratingsIgnored", false);
+  const [tableMode, setTableMode] = usePersistentState<"asof" | "asofew" | "live">("scout.pullback.tableMode", "asof");
+  const [frozen, setFrozen] = usePersistentState("scout.pullback.frozen", false);
+  const [coreOnly, setCoreOnly] = usePersistentState("scout.pullback.coreOnly", false);
+  const [outcomeRule, setOutcomeRule] = usePersistentState<"norm" | "narrow">("scout.pullback.outcomeRule", "norm");
+  const [scopeMode, setScopeMode] = usePersistentState<"ALL" | "TOP">("scout.pullback.scopeMode", "ALL");
+  const [outcomeType, setOutcomeType] = usePersistentState<"any" | "hard" | "soft">("scout.pullback.outcomeType", "any");
   const [showPresetPanel, setShowPresetPanel] = useState(false);
-  const [minSigma, setMinSigma] = useState("");
-  const [maxSigma, setMaxSigma] = useState("");
+  const [minSigma, setMinSigma] = usePersistentState("scout.pullback.minSigma", "");
+  const [maxSigma, setMaxSigma] = usePersistentState("scout.pullback.maxSigma", "");
   const RATING_RANGE_FIELDS = useMemo(() => ([
     { label: "\u03c3", title: "Sigma - the ticker's published static dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
   ]), [minSigma, maxSigma]);
