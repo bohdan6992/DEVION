@@ -34,6 +34,12 @@ export type OPGReversalStreamLiveParams = {
   ignoreRatings: boolean;
   thresholdUnit: OPGReversalThresholdUnit;
   priceMode: OPGReversalPriceMode;
+  /** The Stream toolbar's dilution toggle (Diluted = true): at 09:30:05 the bridge re-pastes the
+   * tickers it sent 09:20-09:25 into the Basket Window and fires the add hotkeys (shorts
+   * Ctrl+F10/Shift+F10, longs Ctrl+F9/Shift+F9) - see OPGScaleInBasketService.
+   * OMITTED (undefined) = the bridge keeps what it has: only the Stream page may set it, never the
+   * OPG•Reversal SCANNER page, whose dilution toggle is a backtest setting. */
+  scaleIn?: boolean;
   filters: OpenDoorLiveFilters | null;
   source: string;
 };
@@ -52,6 +58,7 @@ export function toOPGReversalStreamLiveParams(args: {
   ignoreRatings: boolean;
   thresholdUnit: OPGReversalThresholdUnit;
   priceMode: OPGReversalPriceMode;
+  scaleIn?: boolean;
   filters: ArbitrageFilterConfigV1;
   multiModes: MultiTriModes;
   source: string;
@@ -68,6 +75,7 @@ export function toOPGReversalStreamLiveParams(args: {
     ignoreRatings: args.ignoreRatings,
     thresholdUnit: args.thresholdUnit,
     priceMode: args.priceMode,
+    scaleIn: args.scaleIn,
     filters: toOpenDoorLiveFilters(args.filters, args.multiModes),
     source: args.source,
   };
@@ -78,6 +86,9 @@ export async function pushOPGReversalStreamLiveParams(params: OPGReversalStreamL
     const response = await fetch(bridgeUrl("/api/stream/opgreversal/params"), {
       method: "PUT",
       cache: "no-store",
+      // keepalive: the last push (the dilution toggle, then straight to another page or a closed
+      // tab) must still reach the bridge.
+      keepalive: true,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     });

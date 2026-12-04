@@ -17,7 +17,7 @@ import { SHARED_FILTER_PRESET_API_KIND, SHARED_FILTER_PRESET_FIELDS, isSharedFil
 import { SHARED_FILTER_PRESETS_CHANGED_EVENT, deleteSharedFilterLocalPreset, getSharedFilterLocalPreset, listSharedFilterLocalPresets, saveSharedFilterLocalPreset } from "../../lib/presets/sharedFilterLocalPresets";
 import type { PresetDto } from "../../types/presets";
 import type { ArbitrageFilterConfigV1 } from "../../lib/filters/arbitrageFilterConfigV1";
-import { pushOPGRideStreamLiveParams, toOPGRideStreamLiveParams } from "../../lib/opgRide/liveParamsClient";
+import { fetchOPGRideStreamLiveParams, pushOPGRideStreamLiveParams, toOPGRideStreamLiveParams } from "../../lib/opgRide/liveParamsClient";
 import OpenDoorStreamView from "../stream/OpenDoorStream";
 import { useStreamExecutionSnapshot } from "../stream/streamExecutionStore";
 import { useStreamPositionMeta } from "../stream/streamPositionStore";
@@ -910,12 +910,38 @@ export default function OPGRideScanner({
   // Every dilution/scale-in control must push its value into the stream automation engine, not
   // just local state — otherwise the engine keeps running on streamAutomationConfigOverride's own
   // defaults while the toolbar shows something else.
+  // The bridge owns the 09:30:05 basket scale-in flag (OPGRideStreamLiveParams.ScaleIn). Only an
+  // operator CLICK on this toggle, on the Stream page, sends it; a reload, a browser with nothing
+  // stored (whose default is Diluted) or a second device never does - see the bridge read below.
+  const scaleInUserChoiceRef = useRef<boolean | null>(null);
+  // Bumped on EVERY click, so clicking the button that already looks active still pushes (the page
+  // may be showing this browser's stored value because the bridge did not answer on load).
+  const [scaleInClickNonce, setScaleInClickNonce] = useState(0);
   const applyDilutionMode = useCallback((nextMode: PaperArbDilutionMode) => {
+    if (isStreamOnlyShell) {
+      scaleInUserChoiceRef.current = nextMode === "Diluted";
+      setScaleInClickNonce((n) => n + 1);
+    }
     setDilutionMode(nextMode);
     onStreamAutomationConfigChange?.({
       scaleMode: nextMode === "Diluted" ? "scale_in" : "single",
     });
-  }, [onStreamAutomationConfigChange]);
+  }, [onStreamAutomationConfigChange, isStreamOnlyShell]);
+
+  // On the Stream page the toggle SHOWS what the bridge has, not what this browser last stored.
+  useEffect(() => {
+    if (!isStreamOnlyShell) return;
+    let cancelled = false;
+    void fetchOPGRideStreamLiveParams().then((saved) => {
+      if (cancelled || typeof saved?.scaleIn !== "boolean") return;
+      if (scaleInUserChoiceRef.current !== null) return; // clicked meanwhile: the click wins
+      const mode: PaperArbDilutionMode = saved.scaleIn ? "Diluted" : "Undiluted";
+      setDilutionMode(mode);
+      onStreamAutomationConfigChange?.({ scaleMode: saved.scaleIn ? "scale_in" : "single" });
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStreamOnlyShell]);
 
   const applyDilutionStep = useCallback((nextValue: number) => {
     const normalized = normalizeDilutionStepValue(nextValue);
@@ -2559,9 +2585,16 @@ export default function OPGRideScanner({
   // and Hotkeys.OPGRideBuy/Sell default to Ctrl+F7/Ctrl+F8 (bound 2026-10-02) — but AutoEnabled
   // still defaults false, so saving this toolbar alone cannot send a real order until the strategy
   // is explicitly enabled. Same debounce/hydration-guard shape as ARBFadeScanner's own push effect.
+  // The pending push, so leaving the page inside the 600ms debounce (click the dilution toggle, jump
+  // straight to Caesar) still sends it - see the unmount flush right below this effect.
+  const opgPendingPushRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!filtersHydratedRef.current) return;
-    const timer = window.setTimeout(() => {
+    const run = () => {
+      opgPendingPushRef.current = null;
+      // Sent once, on the push that follows a click; every other push omits it (= bridge keeps).
+      const scaleInChoice = scaleInUserChoiceRef.current;
+      scaleInUserChoiceRef.current = null;
       void pushOPGRideStreamLiveParams(toOPGRideStreamLiveParams({
         exitClass: opgRideExitClass,
         minDevAbsShort: opgRideMinDevAbsShort,
@@ -2583,17 +2616,25 @@ export default function OPGRideScanner({
         // but this push never carried it at all, so the live engine always judged the plain print
         // regardless of what the toolbar showed — see OPGRideLiveParams.PriceMode's own doc comment.
         priceMode,
+        // The dilution toggle drives the bridge's 09:30:05 basket scale-in (2026-12-04): only an
+        // operator click on the STREAM page sends it; otherwise omitted, so a reload, the Scanner
+        // page or another device never changes what the bridge has.
+        scaleIn: isStreamOnlyShell ? (scaleInChoice ?? undefined) : undefined,
         filters: streamFilterConfig,
         multiModes: { countries: countryEnabled, exchanges: exchangeEnabled, sectors: sectorEnabled },
         source: "opgRide-scanner",
       }));
-    }, 600);
+    };
+    opgPendingPushRef.current = run;
+    const timer = window.setTimeout(run, 600);
     return () => window.clearTimeout(timer);
   }, [
     opgRideExitClass, opgRideMinDevAbsShort, opgRideMinDevAbsLong, opgRideMinDevAbsMax,
     opgRideMinGammaTotal, opgRideMinRate, opgRideMinTotal, opgRideMinAvgPnl, opgRideUnitMode, opgRideIgnoreRatings,
-    priceMode, streamFilterConfig, countryEnabled, exchangeEnabled, sectorEnabled,
+    priceMode, isStreamOnlyShell, streamFilterConfig, countryEnabled, exchangeEnabled, sectorEnabled,
+    scaleInClickNonce,
   ]);
+  useEffect(() => () => { opgPendingPushRef.current?.(); }, []);
 
   // Which session a row's report marker is judged against. The marker carries only day/month, so
   // it only means anything relative to a date: for the Scanner that is the tape day the row came

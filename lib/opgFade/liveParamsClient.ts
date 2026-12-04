@@ -34,6 +34,10 @@ export type OPGFadeStreamLiveParams = {
   ignoreRatings: boolean;
   thresholdUnit: OPGFadeThresholdUnit;
   priceMode: OPGFadePriceMode;
+  /** The Stream toolbar's dilution toggle: at 09:30:05 the bridge re-pastes the tickers it sent
+   * 09:20-09:25 into the Basket Window and fires the add hotkeys - see OPGScaleInBasketService.
+   * OMITTED = the bridge keeps what it has (only a click on the Stream page sends it). */
+  scaleIn?: boolean;
   filters: OpenDoorLiveFilters | null;
   source: string;
 };
@@ -52,6 +56,7 @@ export function toOPGFadeStreamLiveParams(args: {
   ignoreRatings: boolean;
   thresholdUnit: OPGFadeThresholdUnit;
   priceMode: OPGFadePriceMode;
+  scaleIn?: boolean;
   filters: ArbitrageFilterConfigV1;
   multiModes: MultiTriModes;
   source: string;
@@ -68,6 +73,7 @@ export function toOPGFadeStreamLiveParams(args: {
     ignoreRatings: args.ignoreRatings,
     thresholdUnit: args.thresholdUnit,
     priceMode: args.priceMode,
+    scaleIn: args.scaleIn,
     filters: toOpenDoorLiveFilters(args.filters, args.multiModes),
     source: args.source,
   };
@@ -78,6 +84,8 @@ export async function pushOPGFadeStreamLiveParams(params: OPGFadeStreamLiveParam
     const response = await fetch(bridgeUrl("/api/stream/opgfade/params"), {
       method: "PUT",
       cache: "no-store",
+      // keepalive: the last push (dilution toggle, then straight to Caesar or a closed tab) must land.
+      keepalive: true,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(params),
     });

@@ -2517,6 +2517,8 @@ export default function OPGReversalScanner({
         // but this push never carried it at all, so the live engine always judged the plain print
         // regardless of what the toolbar showed — see OPGReversalLiveParams.PriceMode's own doc comment.
         priceMode,
+        // Dead file (imported nowhere); never turn the OPG•Reversal basket scale-in on from here.
+        scaleIn: false,
         filters: streamFilterConfig,
         multiModes: { countries: countryEnabled, exchanges: exchangeEnabled, sectors: sectorEnabled },
         source: "opgReversal-scanner",
