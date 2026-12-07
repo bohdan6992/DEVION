@@ -112,6 +112,13 @@ function createCluster(width: number, height: number): StarCluster {
   return { stars };
 }
 
+/**
+ * GPU budget: the canvas is drawn at 0.75 of the viewport's pixels (CSS stretches it back to full size).
+ * Everything is still drawn in CSS-pixel coordinates - only the backing store is smaller - so the animation,
+ * its speed and its layout are unchanged. Kept higher than the soft themes: the stars are about one pixel wide.
+ */
+const RENDER_SCALE = 0.75;
+
 export default function SpaceThemeBackground() {
   const spaceCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const fxCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -136,10 +143,13 @@ export default function SpaceThemeBackground() {
     const resize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
-      spaceCanvas.width = width;
-      spaceCanvas.height = height;
-      fxCanvas.width = width;
-      fxCanvas.height = height;
+      spaceCanvas.width = Math.floor(width * RENDER_SCALE);
+      spaceCanvas.height = Math.floor(height * RENDER_SCALE);
+      fxCanvas.width = Math.floor(width * RENDER_SCALE);
+      fxCanvas.height = Math.floor(height * RENDER_SCALE);
+      // Setting width/height resets the transform: draw in CSS pixels, let the scale do the rest.
+      sCtx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+      fCtx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
       spaceCanvas.style.width = `${width}px`;
       spaceCanvas.style.height = `${height}px`;
       fxCanvas.style.width = `${width}px`;
@@ -164,7 +174,7 @@ export default function SpaceThemeBackground() {
       sCtx.fill();
 
       if (star.z > 0.8 && star.opacity > 0.8) {
-        sCtx.shadowBlur = 5;
+        sCtx.shadowBlur = 5 * RENDER_SCALE;
         sCtx.shadowColor = star.color;
         sCtx.fill();
         sCtx.shadowBlur = 0;
@@ -216,7 +226,7 @@ export default function SpaceThemeBackground() {
       fCtx.strokeStyle = grad;
       fCtx.lineWidth = 2;
       fCtx.lineCap = "round";
-      fCtx.shadowBlur = 10;
+      fCtx.shadowBlur = 10 * RENDER_SCALE;
       fCtx.shadowColor = "rgba(0, 150, 255, 0.5)";
       fCtx.beginPath();
       fCtx.moveTo(comet.x, comet.y);
@@ -228,7 +238,14 @@ export default function SpaceThemeBackground() {
       fCtx.restore();
     };
 
-    const render = () => {
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
+    const render = (time = performance.now()) => {
+      if (time - lastFrame < frameInterval) {
+        animationId = window.requestAnimationFrame(render);
+        return;
+      }
+      lastFrame = time;
       sCtx.fillStyle = BG_COLOR;
       sCtx.globalAlpha = 1;
       sCtx.fillRect(0, 0, width, height);

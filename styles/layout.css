@@ -114,7 +114,7 @@ svg, text, tspan{ font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto
   border: 1px solid var(--card-ring);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(4px);
 }
 
 .tt-title{

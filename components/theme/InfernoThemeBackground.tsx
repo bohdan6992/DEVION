@@ -196,7 +196,8 @@ class SparkParticle {
     const b = Math.floor(this.life * 80);
     ctx.fillStyle = `rgba(255,${g},${b},${this.life})`;
     ctx.shadowColor = "rgba(255,110,0,0.75)";
-    ctx.shadowBlur = 5;
+    // shadowBlur/shadowOffset are NOT transformed by the canvas scale: scale them by hand or the glow doubles in size.
+    ctx.shadowBlur = 5 * RENDER_SCALE;
     ctx.fillRect(this.x, this.y, this.size, this.size);
   }
 }
@@ -236,6 +237,13 @@ class AshParticle {
   }
 }
 
+/**
+ * GPU budget: the canvas is drawn at 0.5 of the viewport's pixels (CSS stretches it back to full size).
+ * Everything is still drawn in CSS-pixel coordinates - only the backing store is smaller - so the animation,
+ * its speed and its layout are unchanged. Soft additive flames and smoke lose nothing at half size.
+ */
+const RENDER_SCALE = 0.5;
+
 export default function InfernoThemeBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -254,7 +262,7 @@ export default function InfernoThemeBackground() {
     let raf = 0;
 
     const init = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = RENDER_SCALE;
       canvas.width  = window.innerWidth  * dpr;
       canvas.height = window.innerHeight * dpr;
       ctx.scale(dpr, dpr);
@@ -274,7 +282,14 @@ export default function InfernoThemeBackground() {
       ashes  = Array.from({ length: numAsh    }, () => new AshParticle(true));
     };
 
-    const loop = () => {
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
+    const loop = (now = performance.now()) => {
+      if (now - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastFrame = now;
       time += 0.5;
       const W = window.innerWidth, H = window.innerHeight;
 

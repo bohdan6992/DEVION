@@ -27,6 +27,10 @@ const AssetCards     = dynamic(() => import("@/components/mainPage/AssetCards"),
 const BenchmarkStrip = dynamic(() => import("@/components/mainPage/BenchmarksStrip"), { ssr: false });
 const GlitchArtPanel  = dynamic(() => import("@/components/mainPage/GlitchArtPanel"),   { ssr: false });
 
+/** The decorative canvases on this page are drawn at 30 fps, not at every display tick (60+). The `- 3` keeps
+ *  the interval just under two 60 Hz ticks so timer jitter cannot skip a tick and drop the rate to 20. */
+const OVERLAY_FRAME_MS = 1000 / 30 - 3;
+
 /* ─────────────────────────────────────────────────────────
    THEME ACCENT PALETTE
 ───────────────────────────────────────────────────────── */
@@ -184,6 +188,7 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
       raf = 0;
       if (!active || !inViewport) return;
       raf = requestAnimationFrame(draw);
+      if (ts - lastTs < OVERLAY_FRAME_MS) return;
       const dt = Math.min((ts - lastTs) / 1000, 0.05); // cap at 50ms
       lastTs = ts;
 
@@ -384,29 +389,39 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
     let active = !document.hidden && !motionQuery.matches;
     let inViewport = true;
     let t = 0;
+    let lastTs = 0;
 
-    const draw = () => {
+    const draw = (ts: number = performance.now()) => {
       raf = 0;
       if (!active || !inViewport) return;
       raf = requestAnimationFrame(draw);
+      if (ts - lastTs < OVERLAY_FRAME_MS) return;
+      // The motion is written per 60 Hz frame: advance as many whole steps as were skipped, so the speed is unchanged.
+      const steps = lastTs === 0 ? 1 : Math.max(1, Math.min(4, Math.round((ts - lastTs) / 16.667)));
+      lastTs = ts;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      t += 0.012;
 
-      // respawn when below screen
-      particles = particles.map(p => {
-        if (p.y > canvas.height + 30) return spawn();
-        return p;
-      });
+      for (let s = 0; s < steps; s++) {
+        t += 0.012;
+
+        // respawn when below screen
+        particles = particles.map(p => {
+          if (p.y > canvas.height + 30) return spawn();
+          return p;
+        });
+
+        for (const p of particles) {
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (p.alpha < p.targetAlpha) p.alpha = Math.min(p.alpha + p.fadeSpeed, p.targetAlpha);
+          else p.alpha = Math.max(p.alpha - p.fadeSpeed * 0.3, 0);
+        }
+      }
 
       ctx.textBaseline = "middle";
 
       for (const p of particles) {
-        p.x += p.vx;
-        p.y += p.vy;
-
-        if (p.alpha < p.targetAlpha) p.alpha = Math.min(p.alpha + p.fadeSpeed, p.targetAlpha);
-        else p.alpha = Math.max(p.alpha - p.fadeSpeed * 0.3, 0);
-
         const pulse = 0.9 + 0.1 * Math.sin(t * 1.4 + p.phase);
 
         ctx.font = `700 ${p.fontSize}px "JetBrains Mono", monospace`;
@@ -715,6 +730,28 @@ function OnThisDayWidget({ accent }: { accent: ThemeAccent }) {
 /* ─────────────────────────────────────────────────────────
    HERO GLITCH OVERLAY  (canvas screen-tear + noise bands)
 ───────────────────────────────────────────────────────── */
+/**
+ * The slow horizontal sweep over the hero. It used to animate `top` (a layout property: every frame re-ran
+ * layout and repaint under the blurred panels); it now animates `transform`, which the compositor does
+ * alone. A transform cannot take a percentage of the PARENT's height, so the parent's height is handed to the
+ * keyframes as --scan-h (kept current by a ResizeObserver) - the path is the same -20% .. 110% as before.
+ */
+function ScanBeam() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const host = (el?.offsetParent as HTMLElement | null) ?? el?.parentElement ?? null;
+    if (!el || !host) return;
+    const apply = () => el.style.setProperty("--scan-h", `${host.clientHeight}px`);
+    apply();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(apply);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, []);
+  return <div ref={ref} className="absolute left-0 right-0 top-0 pointer-events-none main-scan-beam" style={{ height: 140 }} />;
+}
+
 function HeroGlitchOverlay({ accent }: { accent: ThemeAccent }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
@@ -988,13 +1025,24 @@ function QuickNavButtons({ accent }: { accent: ThemeAccent }) {
    SCROLLING TICKER STRIP
 ───────────────────────────────────────────────────────── */
 function TickerStrip({ quotes, accent }: { quotes: Quote[]; accent: ThemeAccent }) {
+  // The marquee is a compositor animation under a blurred strip: paused whenever the strip is scrolled out of view.
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [quotes.length]);
+
   if (!quotes.length) return null;
   /* 4 copies → animate -25% for perfect seamless loop */
   const quad = [...quotes, ...quotes, ...quotes, ...quotes];
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      <div style={{ display: "flex", alignItems: "center", height: "100%", width: "max-content", animation: "main-ticker-scroll-anim 55s linear infinite", willChange: "transform" }}>
+    <div ref={rootRef} className="relative w-full h-full overflow-hidden">
+      <div style={{ display: "flex", alignItems: "center", height: "100%", width: "max-content", animation: "main-ticker-scroll-anim 55s linear infinite", animationPlayState: onScreen ? "running" : "paused", willChange: "transform" }}>
         {quad.map((q, i) => {
           const up  = q.chgPct >= 0;
           const col = up ? "#34d399" : "#fb7185";
@@ -1570,8 +1618,7 @@ export default function MainPage() {
         }} />
 
         {/* Scan beam */}
-        <div className="absolute left-0 right-0 pointer-events-none main-scan-beam"
-          style={{ height: 140 }} />
+        <ScanBeam />
 
         {/* Glitch overlay */}
         <HeroGlitchOverlay accent={accent} />

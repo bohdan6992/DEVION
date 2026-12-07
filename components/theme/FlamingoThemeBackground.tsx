@@ -139,13 +139,21 @@ class FallingFeather {
     ctx.rotate(this.angle);
     ctx.scale(this.scale * Math.cos(this.flutterAngle), this.scale);
     ctx.shadowColor = SHADOW;
-    ctx.shadowBlur = 12 * this.scale;
-    ctx.shadowOffsetX = 4 * this.scale * (Math.cos(this.flutterAngle) >= 0 ? 1 : -1);
-    ctx.shadowOffsetY = 8 * this.scale;
+    // shadowBlur/shadowOffset are NOT transformed by the canvas scale: scale them by hand or the glow doubles in size.
+    ctx.shadowBlur = 12 * this.scale * RENDER_SCALE;
+    ctx.shadowOffsetX = 4 * this.scale * RENDER_SCALE * (Math.cos(this.flutterAngle) >= 0 ? 1 : -1);
+    ctx.shadowOffsetY = 8 * this.scale * RENDER_SCALE;
     ctx.drawImage(this.texture, -120, -240, 240, 480);
     ctx.restore();
   }
 }
+
+/**
+ * GPU budget: the canvas is drawn at 0.5 of the viewport's pixels (CSS stretches it back to full size).
+ * Everything is still drawn in CSS-pixel coordinates - only the backing store is smaller - so the animation,
+ * its speed and its layout are unchanged. Soft feather sprites lose nothing at half size.
+ */
+const RENDER_SCALE = 0.5;
 
 export default function FlamingoThemeBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -161,7 +169,7 @@ export default function FlamingoThemeBackground() {
     let raf = 0;
 
     const init = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = RENDER_SCALE;
       canvas.width  = window.innerWidth  * dpr;
       canvas.height = window.innerHeight * dpr;
       ctx.scale(dpr, dpr);
@@ -173,7 +181,14 @@ export default function FlamingoThemeBackground() {
       feathers = Array.from({ length: count }, () => new FallingFeather(textures, true));
     };
 
-    const loop = () => {
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
+    const loop = (now = performance.now()) => {
+      if (now - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastFrame = now;
       time += 0.5;
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);

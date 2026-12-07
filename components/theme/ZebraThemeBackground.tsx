@@ -132,7 +132,7 @@ export default function ZebraThemeBackground() {
     let raf = 0;
 
     const init = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1);
       canvas.width  = window.innerWidth  * dpr;
       canvas.height = window.innerHeight * dpr;
       ctx.scale(dpr, dpr);
@@ -146,7 +146,14 @@ export default function ZebraThemeBackground() {
       }
     };
 
-    const loop = () => {
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
+    const loop = (now = performance.now()) => {
+      if (now - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastFrame = now;
       time += 0.5;
       const w = window.innerWidth, h = window.innerHeight;
       ctx.fillStyle = BG;

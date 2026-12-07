@@ -282,16 +282,19 @@ body.zoom-mode {
 }
 
 /* ── Scan beam ── */
+/* transform, not `top`: the compositor animates it without layout or repaint. --scan-h is the host's height. */
 @keyframes main-scan-move {
-  0%   { top: -20%; opacity: 0; }
+  0%   { transform: translateY(calc(var(--scan-h, 400px) * -0.2)); opacity: 0; }
   8%   { opacity: 1; }
   92%  { opacity: 1; }
-  100% { top: 110%; opacity: 0; }
+  100% { transform: translateY(calc(var(--scan-h, 400px) * 1.1)); opacity: 0; }
 }
 
 .main-scan-beam {
   position: absolute;
   left: 0; right: 0;
+  top: 0;
+  will-change: transform, opacity;
   background: linear-gradient(
     180deg,
     transparent 0%,

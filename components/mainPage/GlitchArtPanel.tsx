@@ -185,64 +185,77 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
     let inViewport = true;
     let globalT = 0;
 
-    const draw = () => {
+    let lastTs = 0;
+    const draw = (ts: number = performance.now()) => {
       raf = 0;
       if (!active || !inViewport) return;
       raf = requestAnimationFrame(draw);
+      if (ts - lastTs < 1000 / 30 - 3) return; // 30 fps, not every display tick
+      // The timers, easing and friction below are written per 60 Hz frame: run the update as many whole
+      // times as frames were skipped and draw once, so durations and speeds stay exactly as they were.
+      const steps = lastTs === 0 ? 1 : Math.max(1, Math.min(4, Math.round((ts - lastTs) / 16.667)));
+      lastTs = ts;
       globalT = Date.now() * 0.1;
-      timer++;
-
-      // cycle
-      if (state === "stable"    && timer >= 100) { state = "exploding"; timer = 0; }
-      if (state === "exploding" && timer >= 10)  { state = "dispersed"; timer = 0; }
-      if (state === "dispersed" && timer >= 90)  {
-        shape = shape === "dollar" ? "skull" : shape === "skull" ? "helmet" : "dollar";
-        state = "assembling"; timer = 0;
-      }
-      if (state === "assembling" && timer >= 40) { state = "stable"; timer = 0; }
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const cx = canvas.width  >> 1;
       const cy = canvas.height >> 1;
       const sc = Math.min(canvas.width, canvas.height) * 0.35;
-      const targets = shape === "dollar" ? dollar : shape === "skull" ? skull : helmet;
+
+      for (let step = 0; step < steps; step++) {
+        timer++;
+
+        // cycle
+        if (state === "stable"    && timer >= 100) { state = "exploding"; timer = 0; }
+        if (state === "exploding" && timer >= 10)  { state = "dispersed"; timer = 0; }
+        if (state === "dispersed" && timer >= 90)  {
+          shape = shape === "dollar" ? "skull" : shape === "skull" ? "helmet" : "dollar";
+          state = "assembling"; timer = 0;
+        }
+        if (state === "assembling" && timer >= 40) { state = "stable"; timer = 0; }
+
+        const targets = shape === "dollar" ? dollar : shape === "skull" ? skull : helmet;
+
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          if (Math.random() < 0.02) p.char = CHARS[Math.floor(Math.random() * CHARS.length)];
+
+          const tgt = targets[i] || { x: 0, y: 0 };
+          const tx  = cx + tgt.x * sc;
+          const ty  = cy + tgt.y * sc;
+
+          if (state === "stable") {
+            const ang = globalT * p.glitchSpeed * 15;
+            p.x += (tx + Math.sin(ang) * 1.5 - p.x) * 0.2;
+            p.y += (ty + Math.cos(ang) * 1.5 - p.y) * 0.2;
+            p.vx = p.vy = 0;
+          } else if (state === "exploding") {
+            if (p.vx === 0 && p.vy === 0) {
+              const dx = p.x - cx, dy = p.y - cy;
+              const d = Math.sqrt(dx*dx + dy*dy) || 1;
+              const f = 320 / d + Math.random() * 25;
+              p.vx = dx/d*f + (Math.random()-.5)*12;
+              p.vy = dy/d*f + (Math.random()-.5)*12;
+            }
+            p.x += p.vx; p.y += p.vy; p.vx *= 0.86; p.vy *= 0.86;
+          } else if (state === "dispersed") {
+            p.vx += (Math.random()-.5)*.4; p.vy += (Math.random()-.5)*.4;
+            p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94;
+          } else {
+            const dx = tx - p.x, dy = ty - p.y;
+            const d = Math.sqrt(dx*dx + dy*dy);
+            const sp = Math.min(0.45, 25/(d+1)) + 0.09;
+            p.vx = dx*sp; p.vy = dy*sp;
+            p.x += p.vx; p.y += p.vy;
+          }
+        }
+      }
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
       const ac = hexToRgb(accentRef.current.hex);
 
       for (let i = 0; i < particles.length; i++) {
         const p = particles[i];
-        if (Math.random() < 0.02) p.char = CHARS[Math.floor(Math.random() * CHARS.length)];
-
-        const tgt = targets[i] || { x: 0, y: 0 };
-        const tx  = cx + tgt.x * sc;
-        const ty  = cy + tgt.y * sc;
-
-        if (state === "stable") {
-          const ang = globalT * p.glitchSpeed * 15;
-          p.x += (tx + Math.sin(ang) * 1.5 - p.x) * 0.2;
-          p.y += (ty + Math.cos(ang) * 1.5 - p.y) * 0.2;
-          p.vx = p.vy = 0;
-        } else if (state === "exploding") {
-          if (p.vx === 0 && p.vy === 0) {
-            const dx = p.x - cx, dy = p.y - cy;
-            const d = Math.sqrt(dx*dx + dy*dy) || 1;
-            const f = 320 / d + Math.random() * 25;
-            p.vx = dx/d*f + (Math.random()-.5)*12;
-            p.vy = dy/d*f + (Math.random()-.5)*12;
-          }
-          p.x += p.vx; p.y += p.vy; p.vx *= 0.86; p.vy *= 0.86;
-        } else if (state === "dispersed") {
-          p.vx += (Math.random()-.5)*.4; p.vy += (Math.random()-.5)*.4;
-          p.x += p.vx; p.y += p.vy; p.vx *= 0.94; p.vy *= 0.94;
-        } else {
-          const dx = tx - p.x, dy = ty - p.y;
-          const d = Math.sqrt(dx*dx + dy*dy);
-          const sp = Math.min(0.45, 25/(d+1)) + 0.09;
-          p.vx = dx*sp; p.vy = dy*sp;
-          p.x += p.vx; p.y += p.vy;
-        }
-
         let fa = state === "stable"
           ? p.alpha * (0.75 + Math.sin(globalT * 0.05 + i * 0.1) * 0.25)
           : p.alpha;

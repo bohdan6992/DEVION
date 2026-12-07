@@ -105,7 +105,14 @@ export default function MatrixThemeBackground() {
       sweeps = Array.from({ length: Math.floor(cols * 0.25) }, () => new Sweep(cols, rows, true));
     };
 
-    const loop = () => {
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
+    const loop = (time = performance.now()) => {
+      if (time - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastFrame = time;
       ctx.fillStyle = BG;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 

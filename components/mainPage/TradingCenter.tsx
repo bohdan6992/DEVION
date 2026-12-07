@@ -64,7 +64,7 @@ function TVAdvanced({ symbol, interval = "5" }: { symbol: string; interval?: str
       src={`https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=en#${encodeURIComponent(JSON.stringify(cfg))}`}
       title={`tv-${symbol}`}
       className="w-full h-full border-0 block"
-      loading="eager"
+        loading="lazy"
       scrolling="no"
     />
   );

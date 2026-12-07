@@ -112,15 +112,19 @@ export default function KhakiThemeBackground() {
     let raf = 0;
 
     const setup = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1);
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.scale(dpr, dpr);
     };
 
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
     const draw = (time: number) => {
       raf = requestAnimationFrame(draw);
+      if (time - lastFrame < frameInterval) return;
+      lastFrame = time;
       const t = time * 0.0011;
 
       ctx.fillStyle = "#0a0b08";

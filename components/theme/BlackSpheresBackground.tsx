@@ -75,15 +75,18 @@ export default function BlackSpheresBackground() {
     let particles: Particle[] = [];
     let raf = 0;
     let w = 0, h = 0;
+    const frameInterval = 1000 / 24;
+    let lastFrame = 0;
+    let visible = !document.hidden;
 
     const lightSource = { x: 0, y: 0, radius: 0 };
 
     const setup = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = 1;
       w = window.innerWidth; h = window.innerHeight;
       canvas.width  = w * dpr;
       canvas.height = h * dpr;
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       lightSource.x = w * 0.5;
       lightSource.y = -h * 0.15;
@@ -95,7 +98,13 @@ export default function BlackSpheresBackground() {
     };
 
     const loop = (time: number) => {
-      raf = requestAnimationFrame(loop);
+      raf = 0;
+      if (!visible) return;
+      if (time - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastFrame = time;
 
       // deep dark background with light cone from above
       const bg = ctx.createRadialGradient(
@@ -163,12 +172,24 @@ export default function BlackSpheresBackground() {
     let resizeTimer = 0;
     const onResize = () => { clearTimeout(resizeTimer); resizeTimer = window.setTimeout(setup, 200); };
     window.addEventListener("resize", onResize);
+    const onVisibilityChange = () => {
+      visible = !document.hidden;
+      if (!visible && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else if (visible && !raf) {
+        lastFrame = 0;
+        raf = requestAnimationFrame(loop);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     setup();
     raf = requestAnimationFrame(loop);
 
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 

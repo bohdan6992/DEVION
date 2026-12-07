@@ -158,6 +158,7 @@ function TVEmbed({ endpoint, payload, theme, style, title, minHeight, icon: Icon
             title="TradingView Chart"
             src={iframeSrc}
             style={{ width: "100%", height: "100%", border: "0", display: "block" }}
+              loading="lazy"
             allowFullScreen
           />
         )}

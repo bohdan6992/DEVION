@@ -340,7 +340,9 @@ html, body {
   border: 1px solid var(--card-border);
   border-radius: 24px;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(14px) saturate(118%);
+  /* Keep translucent cards, but avoid re-blurring a full-screen animated
+     canvas at high quality on every compositor frame. */
+  backdrop-filter: blur(6px) saturate(110%);
   transition:
     transform 0.25s ease,
     border-color 0.25s ease,
@@ -762,7 +764,7 @@ html[data-theme] {
   background: var(--chart-tooltip-bg) !important;
   border: 1px solid var(--card-border) !important;
   border-radius: 16px !important;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(4px);
 }
 
 /* Dashboard utilities */
@@ -796,7 +798,17 @@ html[data-theme] {
   border: 1px solid var(--dash-panel-border);
   background: var(--dash-panel-bg);
   box-shadow: var(--dash-panel-shadow);
-  backdrop-filter: blur(10px) saturate(115%);
+  backdrop-filter: blur(6px) saturate(110%);
+}
+
+/* NO BACKDROP BLUR ANYWHERE (the operator's own instruction, 2026-12-07). A backdrop-filter re-samples and
+   re-blurs whatever is behind the element on EVERY frame the background changes; with an animated background
+   and ~70 such elements on the main page that was most of the GPU load (measured: 26% -> 11% on Mercury).
+   Panels keep their translucent fills - only the blur is gone. One rule instead of editing every `backdrop-blur-*`
+   class and inline `backdropFilter` in the app; it also wins over inline styles because of !important. */
+*, *::before, *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .dashboard-topline {

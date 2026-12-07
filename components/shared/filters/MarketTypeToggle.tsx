@@ -154,7 +154,7 @@ function TipCard({ tip }: { tip: Tip }) {
   return (
     <div
       role="tooltip"
-      className={clsx("pointer-events-none rounded-2xl border bg-[#0a0a0a]/70 px-3.5 py-2.5 backdrop-blur-xl", tip.glow)}
+      className={clsx("pointer-events-none rounded-2xl border bg-[#0a0a0a]/92 px-3.5 py-2.5", tip.glow)}
       // position/z-index INLINE: themes.css forces `position: relative; z-index: 1` on every direct child
       // of <body>, which beats the `fixed` / `z-*` classes (see GlobalTooltip).
       style={{ position: "fixed", zIndex: 2147483000, left: tip.left, top: tip.top, width: TIP_W }}

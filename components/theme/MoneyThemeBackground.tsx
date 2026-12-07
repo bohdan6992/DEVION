@@ -113,7 +113,7 @@ export default function MoneyThemeBackground() {
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     container.appendChild(renderer.domElement);
@@ -202,8 +202,15 @@ export default function MoneyThemeBackground() {
     // Animation loop
     const clock = new THREE.Clock();
     let raf = 0;
+    const frameInterval = 1000 / 24;
+    let lastFrame = 0;
 
-    const loop = () => {
+    const loop = (frameTime = performance.now()) => {
+      if (frameTime - lastFrame < frameInterval) {
+        raf = requestAnimationFrame(loop);
+        return;
+      }
+      lastFrame = frameTime;
       raf = requestAnimationFrame(loop);
       const time = clock.getElapsedTime();
 
@@ -257,7 +264,7 @@ export default function MoneyThemeBackground() {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(1);
     };
     window.addEventListener("resize", onResize);
 

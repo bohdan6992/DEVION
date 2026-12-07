@@ -59,6 +59,13 @@ function createWindowDrop(width: number, height: number): WindowDrop {
   };
 }
 
+/**
+ * GPU budget: the canvas is drawn at 0.5 of the viewport's pixels (CSS stretches it back to full size).
+ * Everything is still drawn in CSS-pixel coordinates - only the backing store is smaller - so the animation,
+ * its speed and its layout are unchanged. The rain canvas is blurred by CSS anyway, so half size is invisible there.
+ */
+const RENDER_SCALE = 0.5;
+
 export default function RainThemeBackground() {
   const rainCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const windowCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -83,10 +90,13 @@ export default function RainThemeBackground() {
       width = window.innerWidth;
       height = window.innerHeight;
 
-      rainCanvas.width = width;
-      rainCanvas.height = height;
-      windowCanvas.width = width;
-      windowCanvas.height = height;
+      rainCanvas.width = Math.floor(width * RENDER_SCALE);
+      rainCanvas.height = Math.floor(height * RENDER_SCALE);
+      windowCanvas.width = Math.floor(width * RENDER_SCALE);
+      windowCanvas.height = Math.floor(height * RENDER_SCALE);
+      // Setting width/height resets the transform: draw in CSS pixels, let the scale do the rest.
+      rCtx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
+      wCtx.setTransform(RENDER_SCALE, 0, 0, RENDER_SCALE, 0, 0);
 
       rainCanvas.style.width = `${width}px`;
       rainCanvas.style.height = `${height}px`;
@@ -197,7 +207,14 @@ export default function RainThemeBackground() {
       wCtx.restore();
     };
 
-    const render = () => {
+    const frameInterval = 1000 / 30;
+    let lastFrame = 0;
+    const render = (time = performance.now()) => {
+      if (time - lastFrame < frameInterval) {
+        animationId = window.requestAnimationFrame(render);
+        return;
+      }
+      lastFrame = time;
       rCtx.fillStyle = "rgba(4, 4, 6, 0.4)";
       rCtx.fillRect(0, 0, width, height);
 
