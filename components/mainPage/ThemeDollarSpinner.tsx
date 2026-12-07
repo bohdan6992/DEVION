@@ -195,6 +195,7 @@ export default function ThemeDollarSpinner() {
           perspective: 1400px;
           perspective-origin: center;
           overflow: hidden;
+          background: radial-gradient(circle at 50% 50%, ${glowShadow} 0%, transparent 38%);
         }
 
         .dollar-3d-rotor {
@@ -225,7 +226,8 @@ export default function ThemeDollarSpinner() {
           top: 50%;
           width: min(88%, 650px);
           height: min(88%, 650px);
-          filter: drop-shadow(0 0 10px ${glowShadow});
+          /* No per-slice filter: 18-28 filtered layers inside preserve-3d are re-rasterised every frame.
+             The glow is one static gradient on the stage instead. */
         }
 
         .wire-cube {
@@ -440,10 +442,6 @@ export default function ThemeDollarSpinner() {
           opacity: 0.42;
         }
 
-        .dollar-3d-shell.space-model .dollar-slice {
-          animation: moonGlow 4.2s ease-in-out infinite;
-        }
-
         .dollar-3d-shell.sparkle-model .dollar-3d-rotor {
           animation: rotateBitcoin 17s cubic-bezier(0.42, 0, 0.2, 1) infinite;
         }
@@ -451,10 +449,6 @@ export default function ThemeDollarSpinner() {
         .dollar-3d-shell.sparkle-model .rotor-counter {
           animation: rotateBitcoinCounter 13.8s linear infinite;
           opacity: 0.48;
-        }
-
-        .dollar-3d-shell.sparkle-model .dollar-slice {
-          animation: bitcoinPulse 3.2s ease-in-out infinite;
         }
 
         .dollar-3d-shell.asher-model .dollar-3d-rotor {
@@ -466,10 +460,6 @@ export default function ThemeDollarSpinner() {
           opacity: 0.58;
         }
 
-        .dollar-3d-shell.asher-model .dollar-slice {
-          animation: robotPulse 3.6s ease-in-out infinite;
-        }
-
         .dollar-3d-shell.dark-model .dollar-3d-rotor {
           animation: rotateRobot 18s cubic-bezier(0.42, 0, 0.2, 1) infinite;
         }
@@ -477,10 +467,6 @@ export default function ThemeDollarSpinner() {
         .dollar-3d-shell.dark-model .rotor-counter {
           animation: rotateRobotCounter 14.5s linear infinite;
           opacity: 0.66;
-        }
-
-        .dollar-3d-shell.dark-model .dollar-slice {
-          animation: robotPulse 3.6s ease-in-out infinite;
         }
 
         .face-front { transform: translateZ(40px); }
@@ -544,24 +530,6 @@ export default function ThemeDollarSpinner() {
           0% { transform: rotateX(12deg) rotateY(360deg) rotateZ(0deg); }
           50% { transform: rotateX(18deg) rotateY(180deg) rotateZ(0deg); }
           100% { transform: rotateX(12deg) rotateY(0deg) rotateZ(0deg); }
-        }
-
-        @keyframes robotPulse {
-          0% { filter: drop-shadow(0 0 7px rgba(209, 250, 229, 0.36)); }
-          50% { filter: drop-shadow(0 0 14px rgba(209, 250, 229, 0.52)); }
-          100% { filter: drop-shadow(0 0 7px rgba(209, 250, 229, 0.36)); }
-        }
-
-        @keyframes moonGlow {
-          0% { filter: drop-shadow(0 0 8px var(--dash-accent-shadow)); }
-          50% { filter: drop-shadow(0 0 16px var(--dash-accent-shadow)); }
-          100% { filter: drop-shadow(0 0 8px var(--dash-accent-shadow)); }
-        }
-
-        @keyframes bitcoinPulse {
-          0% { filter: drop-shadow(0 0 8px var(--dash-accent-shadow)); }
-          50% { filter: drop-shadow(0 0 14px var(--dash-accent-shadow)); }
-          100% { filter: drop-shadow(0 0 8px var(--dash-accent-shadow)); }
         }
 
         @media (max-width: 980px) {

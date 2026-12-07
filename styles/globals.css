@@ -233,7 +233,8 @@ body.zoom-mode {
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
-  filter: blur(80px);
+  /* No filter: blur(80px) - the radial gradients below already fade to transparent, and a blur on a
+     scaled/faded layer is re-run by the GPU every frame. */
 }
 
 .main-aurora-1 {

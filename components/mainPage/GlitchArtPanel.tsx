@@ -181,7 +181,7 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
 
     let raf = 0;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let active = !document.hidden && !motionQuery.matches;
+    let active = !document.hidden; // reduced motion still draws ONE still frame (see draw), it only stops the loop
     let inViewport = true;
     let globalT = 0;
 
@@ -189,7 +189,7 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
     const draw = (ts: number = performance.now()) => {
       raf = 0;
       if (!active || !inViewport) return;
-      raf = requestAnimationFrame(draw);
+      if (!motionQuery.matches) raf = requestAnimationFrame(draw);
       if (ts - lastTs < 1000 / 30 - 3) return; // 30 fps, not every display tick
       // The timers, easing and friction below are written per 60 Hz frame: run the update as many whole
       // times as frames were skipped and draw once, so durations and speeds stay exactly as they were.
@@ -287,7 +287,7 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
       if (active && inViewport && !raf) raf = requestAnimationFrame(draw);
     };
     const onVisibility = () => {
-      active = !document.hidden && !motionQuery.matches;
+      active = !document.hidden;
       if (active) start();
       else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     };
@@ -299,6 +299,9 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
     observer.observe(canvas);
     document.addEventListener("visibilitychange", onVisibility);
     motionQuery.addEventListener("change", onVisibility);
+    // With reduced motion nothing re-draws on its own, so a resize (which clears the canvas) must redraw the still frame.
+    const onStillResize = () => { if (motionQuery.matches) start(); };
+    window.addEventListener("resize", onStillResize);
     start();
 
     const onResize = () => resize();
@@ -308,6 +311,7 @@ export default function GlitchArtPanel({ accent }: { accent: ThemeAccent }) {
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       motionQuery.removeEventListener("change", onVisibility);
+      window.removeEventListener("resize", onStillResize);
       window.removeEventListener("resize", onResize);
     };
   // accent changes are handled via accentRef, no need to restart

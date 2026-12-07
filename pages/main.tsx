@@ -180,14 +180,14 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
 
     let raf = 0;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let active = !document.hidden && !motionQuery.matches;
+    let active = !document.hidden; // reduced motion still draws ONE still frame (see draw), it only stops the loop
     let inViewport = true;
     let lastTs = 0;
 
     const draw = (ts: number) => {
       raf = 0;
       if (!active || !inViewport) return;
-      raf = requestAnimationFrame(draw);
+      if (!motionQuery.matches) raf = requestAnimationFrame(draw);
       if (ts - lastTs < OVERLAY_FRAME_MS) return;
       const dt = Math.min((ts - lastTs) / 1000, 0.05); // cap at 50ms
       lastTs = ts;
@@ -273,7 +273,7 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
       if (active && inViewport && !raf) raf = requestAnimationFrame(draw);
     };
     const onVisibility = () => {
-      active = !document.hidden && !motionQuery.matches;
+      active = !document.hidden;
       if (active) start();
       else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     };
@@ -285,6 +285,9 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
     observer.observe(canvas);
     document.addEventListener("visibilitychange", onVisibility);
     motionQuery.addEventListener("change", onVisibility);
+    // With reduced motion nothing re-draws on its own, so a resize (which clears the canvas) must redraw the still frame.
+    const onStillResize = () => { if (motionQuery.matches) start(); };
+    window.addEventListener("resize", onStillResize);
     start();
 
     return () => {
@@ -292,6 +295,7 @@ function ChartLinesField({ accent }: { accent: ThemeAccent }) {
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       motionQuery.removeEventListener("change", onVisibility);
+      window.removeEventListener("resize", onStillResize);
       window.removeEventListener("resize", resize);
       window.removeEventListener("resize", initLines);
     };
@@ -386,7 +390,7 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
 
     let raf = 0;
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let active = !document.hidden && !motionQuery.matches;
+    let active = !document.hidden; // reduced motion still draws ONE still frame (see draw), it only stops the loop
     let inViewport = true;
     let t = 0;
     let lastTs = 0;
@@ -394,7 +398,7 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
     const draw = (ts: number = performance.now()) => {
       raf = 0;
       if (!active || !inViewport) return;
-      raf = requestAnimationFrame(draw);
+      if (!motionQuery.matches) raf = requestAnimationFrame(draw);
       if (ts - lastTs < OVERLAY_FRAME_MS) return;
       // The motion is written per 60 Hz frame: advance as many whole steps as were skipped, so the speed is unchanged.
       const steps = lastTs === 0 ? 1 : Math.max(1, Math.min(4, Math.round((ts - lastTs) / 16.667)));
@@ -433,7 +437,7 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
       if (active && inViewport && !raf) raf = requestAnimationFrame(draw);
     };
     const onVisibility = () => {
-      active = !document.hidden && !motionQuery.matches;
+      active = !document.hidden;
       if (active) start();
       else if (raf) { cancelAnimationFrame(raf); raf = 0; }
     };
@@ -445,6 +449,9 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
     observer.observe(canvas);
     document.addEventListener("visibilitychange", onVisibility);
     motionQuery.addEventListener("change", onVisibility);
+    // With reduced motion nothing re-draws on its own, so a resize (which clears the canvas) must redraw the still frame.
+    const onStillResize = () => { if (motionQuery.matches) start(); };
+    window.addEventListener("resize", onStillResize);
     start();
 
     return () => {
@@ -452,6 +459,7 @@ function TickerField({ accent, quotes }: { accent: ThemeAccent; quotes: Quote[] 
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       motionQuery.removeEventListener("change", onVisibility);
+      window.removeEventListener("resize", onStillResize);
       window.removeEventListener("resize", resize);
       window.removeEventListener("resize", seed);
     };
