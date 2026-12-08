@@ -637,7 +637,7 @@ export default function OpenDoorScanner({
     streamWindowCaptureBusy,
     setStreamWindowCaptureBusy,
   } = scannerFilters;
-  const { statsOn, toggleStats } = useStatsToggle({ minSigma, maxSigma }, { minSigma: setMinSigma, maxSigma: setMaxSigma });
+  const { statsOn, toggleStats } = useStatsToggle({ minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr }, { minBeta: setMinBeta, maxBeta: setMaxBeta, minSigma: setMinSigma, maxSigma: setMaxSigma, minCorr: setMinCorr, maxCorr: setMaxCorr });
   const { marketTypes, setMarketTypes, marketOn, setMarketOn } = useMarketFilter();
 
   // The ticker box drives a full re-filter of every row. Deferring it keeps the input responsive:
@@ -5697,9 +5697,9 @@ export default function OpenDoorScanner({
             streamGate={{ strategyKey: "opendoor", active: primaryPanel === "stream" || isStreamOnlyShell }} />
           <ScannerStatsButton on={statsOn} onToggle={toggleStats} />
           {statsOn && [
-            { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
             { label: "β", title: "Beta", minValue: minBeta, maxValue: maxBeta, setMin: setMinBeta, setMax: setMaxBeta, step: 0.1 },
             { label: "σ", title: "Sigma", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
+            { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
           ].map((field) => (
             <div key={field.title} className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title={field.title}>
               <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">

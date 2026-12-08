@@ -832,7 +832,7 @@ export default function LimiterScanner({
   // which PairFlux/every strategy's tape row already carry).
   const [minGamma, setMinGamma] = useState("");
   const [maxGamma, setMaxGamma] = useState("");
-  const { statsOn, toggleStats } = useStatsToggle({ minSigma, maxSigma, minAlpha, maxAlpha, minGamma, maxGamma }, { minSigma: setMinSigma, maxSigma: setMaxSigma, minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minGamma: setMinGamma, maxGamma: setMaxGamma });
+  const { statsOn, toggleStats } = useStatsToggle({ minAlpha, maxAlpha, minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr, minGamma, maxGamma }, { minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minBeta: setMinBeta, maxBeta: setMaxBeta, minSigma: setMinSigma, maxSigma: setMaxSigma, minCorr: setMinCorr, maxCorr: setMaxCorr, minGamma: setMinGamma, maxGamma: setMaxGamma });
   const { marketTypes, setMarketTypes, marketOn, setMarketOn } = useMarketFilter();
   // Mirrors ARBFadeScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
   // be empty = no cap), but its arrow buttons still need a numeric base to bump from, falling back to
@@ -6335,9 +6335,10 @@ export default function LimiterScanner({
               threshold on the trade's own win_rate. */}
           <ScannerStatsButton on={statsOn} onToggle={toggleStats} />
           {statsOn && [
-            { label: "σ", title: "Sigma — the ticker's published static Stack% dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
             { label: "α", title: "Alpha — the ticker's own published alpha, sign-matched to the row's side", minValue: minAlpha, maxValue: maxAlpha, setMin: setMinAlpha, setMax: setMaxAlpha, step: 0.1 },
-            { label: "γ", title: "Gamma — the (class, sign) limiter-entry level this row actually cleared", minValue: minGamma, maxValue: maxGamma, setMin: setMinGamma, setMax: setMaxGamma, step: 0.1 },
+            { label: "β", title: "Beta", minValue: minBeta, maxValue: maxBeta, setMin: setMinBeta, setMax: setMaxBeta, step: 0.1 },
+            { label: "σ", title: "Sigma — the ticker's published static Stack% dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
+            { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
           ].map((field) => (
             <div key={field.title} className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title={field.title}>
               <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">

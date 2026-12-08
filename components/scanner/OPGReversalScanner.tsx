@@ -849,10 +849,10 @@ export default function OPGReversalScanner({
   // back. A hidden box can therefore never be rejecting rows. If something sets a value while the group
   // is off (a preset, an optimizer result), the group switches itself back ON - the filter that just
   // arrived is shown, not applied in the dark.
-  const STAT_KEYS = ["minSigma", "maxSigma", "minAlpha", "maxAlpha", "minGamma", "maxGamma"] as const;
-  const statValues: Record<(typeof STAT_KEYS)[number], string> = { minSigma, maxSigma, minAlpha, maxAlpha, minGamma, maxGamma };
+  const STAT_KEYS = ["minAlpha", "maxAlpha", "minBeta", "maxBeta", "minSigma", "maxSigma", "minCorr", "maxCorr", "minGamma", "maxGamma"] as const;
+  const statValues: Record<(typeof STAT_KEYS)[number], string> = { minAlpha, maxAlpha, minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr, minGamma, maxGamma };
   const statSetters: Record<(typeof STAT_KEYS)[number], (v: string) => void> = {
-    minSigma: setMinSigma, maxSigma: setMaxSigma, minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minGamma: setMinGamma, maxGamma: setMaxGamma,
+    minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minBeta: setMinBeta, maxBeta: setMaxBeta, minSigma: setMinSigma, maxSigma: setMaxSigma, minCorr: setMinCorr, maxCorr: setMaxCorr, minGamma: setMinGamma, maxGamma: setMaxGamma,
   };
   const [statsOn, setStatsOn] = useState(true);
   const [statsStash, setStatsStash] = useState<Record<string, string>>({});
@@ -870,7 +870,7 @@ export default function OPGReversalScanner({
   useEffect(() => {
     if (!statsOn && STAT_KEYS.some((k) => String(statValues[k] ?? "").trim() !== "")) setStatsOn(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [statsOn, minSigma, maxSigma, minAlpha, maxAlpha, minGamma, maxGamma]);
+  }, [statsOn, minAlpha, maxAlpha, minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr, minGamma, maxGamma]);
   // Mirrors ARBFadeScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
   // be empty = no cap), but its arrow buttons still need a numeric base to bump from, falling back to
   // the short-side floor when the field is empty.
@@ -6294,8 +6294,8 @@ export default function OPGReversalScanner({
             onClick={toggleStats}
             aria-pressed={statsOn}
             title={statsOn
-              ? "STATS on — the σ / α / γ min-max boxes are shown and applied: floors/ceilings on the ticker's published static sigma, alpha, and the gamma level a row cleared. Click to hide them: the boxes disappear AND stop filtering (your values are kept and come back)."
-              : "STATS off — the σ / α / γ boxes are hidden and nothing is filtered by them. Click to bring them back with your last values."}
+              ? "STATS on — the α / β / σ / ρ min-max boxes are shown and applied: floors/ceilings on the ticker's published alpha, beta, sigma and correlation. Click to hide them: the boxes disappear AND stop filtering (your values are kept and come back)."
+              : "STATS off — the α / β / σ / ρ boxes are hidden and nothing is filtered by them. Click to bring them back with your last values."}
             className={clsx(
               "flex h-7 items-center justify-center rounded-lg px-3 text-[10px] font-mono font-bold uppercase tracking-wide leading-none transition-all",
               statsOn
@@ -6306,9 +6306,10 @@ export default function OPGReversalScanner({
             STATS
           </button>
           {statsOn && [
-            { label: "σ", title: "Sigma — the ticker's published static Stack% dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
             { label: "α", title: "Alpha — the ticker's own modal |9:20-9:25 reading|, sign-matched to the row's side", minValue: minAlpha, maxValue: maxAlpha, setMin: setMinAlpha, setMax: setMaxAlpha, step: 0.1 },
-            { label: "γ", title: "Gamma — the (class, sign) opgReversal-entry level this row actually cleared", minValue: minGamma, maxValue: maxGamma, setMin: setMinGamma, setMax: setMaxGamma, step: 0.1 },
+            { label: "β", title: "Beta", minValue: minBeta, maxValue: maxBeta, setMin: setMinBeta, setMax: setMaxBeta, step: 0.1 },
+            { label: "σ", title: "Sigma — the ticker's published static Stack% dispersion", minValue: minSigma, maxValue: maxSigma, setMin: setMinSigma, setMax: setMaxSigma, step: 0.1 },
+            { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
           ].map((field) => (
             <div key={field.title} className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title={field.title}>
               <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">

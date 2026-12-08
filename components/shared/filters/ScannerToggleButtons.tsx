@@ -11,7 +11,7 @@ import clsx from "clsx";
  * RATE off = "UNIVERSE": the ratings are dropped and the flat floor/cap alone gates (the same
  * `ignoreRatings` escape hatch the Sonars drive). The prop is therefore `ignoreRatings`, not `on`.
  *
- * STATS hides the sigma / alpha / gamma min-max boxes AND stops them filtering - see useStatsToggle.
+ * STATS hides the alpha / beta / sigma / rho min-max boxes AND stops them filtering - see useStatsToggle.
  */
 const BASE =
   "flex h-7 items-center justify-center rounded-lg px-3 text-[10px] font-mono font-bold uppercase tracking-wide leading-none transition-all";
@@ -49,8 +49,8 @@ export function ScannerStatsButton({ on, onToggle }: { on: boolean; onToggle: ()
       aria-pressed={on}
       title={
         on
-          ? "STATS on — the σ / α / γ min-max boxes are shown and applied: floors/ceilings on the ticker's published static sigma, alpha, and the gamma level a row cleared. Click to hide them: the boxes disappear AND stop filtering (your values are kept and come back)."
-          : "STATS off — the σ / α / γ boxes are hidden and nothing is filtered by them. Click to bring them back with your last values."
+          ? "STATS on — the α / β / σ / ρ min-max boxes are shown and applied: floors/ceilings on the ticker's published alpha, beta, sigma and correlation. Click to hide them: the boxes disappear AND stop filtering (your values are kept and come back)."
+          : "STATS off — the α / β / σ / ρ boxes are hidden and nothing is filtered by them. Click to bring them back with your last values."
       }
       className={clsx(BASE, on ? "bg-sky-500 text-black shadow-[0_0_16px_rgba(14,165,233,0.36)]" : OFF)}
     >
