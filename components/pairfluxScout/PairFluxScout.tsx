@@ -48,8 +48,10 @@ import {
 } from "../../lib/pairfluxScout/compute";
 import type { SortDir } from "../../lib/pairfluxScout/compute";
 import { loadPfScoutMeta, loadPfScoutSlice } from "../../lib/pairfluxScout/client";
+import { migratePfScoutClass } from "../../lib/pairfluxScout/types";
 import type {
   PfScoutClass,
+  PfScoutWindowKey,
   PfScoutCurveMode,
   PfScoutMeta,
   PfScoutMode,
@@ -76,14 +78,25 @@ import { boundText, findBestSettings, type OptConfig, type OptObjective, type Op
 import { pfCurrentConfig, pfOptTable } from "../../lib/pairfluxScout/optimize";
 import { EMPTY_RANGE_TEXT, loadRangeText, parseRanges, type RangeText } from "../../lib/scout/ranges";
 
-const CLASSES: Array<{ key: PfScoutClass; label: string; window: string; from: number; to: number }> = [
-  // from/to: NY session-minute, PRE-wrapped exactly like the notebook's _to_smin (a prior-day
-  // evening minute is negative) - taken straight from PairFlux.ipynb's CLASS_WINDOWS_DEFAULT,
-  // NOT reused from Arbitrage's sessionTimeChartRange, whose bounds are different minutes.
-  { key: "pre", label: "PRE", window: "21:00 → 09:30", from: -180, to: 570 },
-  { key: "open", label: "OPEN", window: "09:00 → 10:00", from: 540, to: 600 },
-  { key: "intra", label: "INTRA", window: "09:45 → 16:00", from: 585, to: 960 },
+// Five BIRTH windows x two event models = ten keys (the ARBITRAGE contract - see PfScoutClass).
+// from/to: the chart's X range, NY session-minute, PRE-wrapped exactly like the notebook's _to_smin (a
+// prior-day evening minute is negative). An event runs to its model's close, so BLUE and ARK chart to 09:30
+// like PRE; only the START of the axis moves (ARK births from 04:00).
+const PF_WINDOWS: Array<{ key: PfScoutWindowKey; label: string; births: string; from: number; to: number }> = [
+  { key: "pre", label: "PRE", births: "21:00 → 09:00", from: -180, to: 570 },
+  { key: "blue", label: "BLUE", births: "21:00 → 03:59", from: -180, to: 570 },
+  { key: "ark", label: "ARK", births: "04:00 → 09:00", from: 240, to: 570 },
+  { key: "open", label: "OPEN", births: "09:00 → 09:25", from: 540, to: 600 },
+  { key: "intra", label: "INTRA", births: "09:45 → 16:00", from: 585, to: 960 },
 ];
+const CLASSES: Array<{ key: PfScoutClass; label: string; window: string; from: number; to: number }> =
+  PF_WINDOWS.flatMap((w) => (["act", "pas"] as const).map((m) => ({
+    key: `${w.key}_${m}` as PfScoutClass,
+    label: `${w.label} ${m === "act" ? "ACTIVE" : "PASSIVE"}`,
+    window: w.births,
+    from: w.from,
+    to: w.to,
+  })));
 const SIDES: Array<{ key: PfScoutSide; label: string; hint: string }> = [
   { key: "pos", label: "POS", hint: "leg A ran ahead of its B-implied value at entry — converges SHORT A / LONG B" },
   { key: "neg", label: "NEG", hint: "leg A lagged its B-implied value at entry — converges LONG A / SHORT B" },
@@ -147,7 +160,7 @@ type UiState = {
 };
 
 const DEFAULT_UI: UiState = {
-  cls: "intra",
+  cls: "intra_act",
   side: "both",
   window: 20,
   regime: "all",
@@ -193,7 +206,7 @@ function loadUi(): UiState {
       if (b) bounds[m] = { start: numOr(b.start, 0), to: numOr(b.to, 0) };
     }
     return {
-      cls: pick(j.cls, CLASSES.map((c) => c.key), DEFAULT_UI.cls),
+      cls: pick(migratePfScoutClass(j.cls), CLASSES.map((c) => c.key), DEFAULT_UI.cls),
       side: pick(j.side, SIDES.map((s) => s.key), DEFAULT_UI.side),
       window: pick(j.window, WINDOWS, DEFAULT_UI.window),
       regime: pick(j.regime, REGIMES.map((r) => r.key), DEFAULT_UI.regime),
@@ -452,7 +465,7 @@ export default function PairFluxScout() {
   const winTo = meta ? meta.recentDates[D - 1] : null;
   const busy = metaBusy || sliceLoading;
   const behind = meta ? daysBehind(meta.mostRecentSession) : null;
-  const model0402Ready = !!meta?.model0402 && ui.cls === "pre";
+  const model0402Ready = !!meta?.model0402 && ui.cls === "pre_act";
   const selectedPair = meta && selected !== null ? meta.pairs[selected] : null;
   const selectedLabel = selectedPair ? `${selectedPair.a}/${selectedPair.b}` : null;
 
@@ -558,15 +571,21 @@ export default function PairFluxScout() {
             ten Scouts and every Spectr mount. SIDE / WINDOW / REGIME / SORT / DAILY-TRADE are this
             page's own and have moved to the line below, which is what lets this row be shared. */}
         <SharedClassRow
-          classes={CLASSES.map((c) => ({ key: c.key, label: c.label, title: `${c.label} ${c.window}` }))}
+          classes={PF_WINDOWS.map((w) => ({
+            key: `${w.key}${ui.cls.endsWith("_pas") ? "_pas" : "_act"}` as PfScoutClass,
+            label: w.label,
+            title: `${w.label}: births ${w.births}`,
+          }))}
           cls={ui.cls}
           setCls={(k) => { patch({ cls: k }); setSelected(null); }}
           scopeMode={ui.scopeMode}
           setScopeMode={(m2) => patch({ scopeMode: m2 })}
           topN={ui.topN}
-          outcomeType={ui.outcomeType}
-          setOutcomeType={(rt) => patch({ outcomeType: rt })}
-          outcomeInert
+          ratingOutcome={ui.cls.endsWith("_pas") ? "passive" : "active"}
+          setRatingOutcome={(ro) => {
+            patch({ cls: `${ui.cls.split("_")[0]}${ro === "passive" ? "_pas" : "_act"}` as PfScoutClass });
+            setSelected(null);
+          }}
           rightSlot={
             <SharedFilterPresetBar
               getConfigJson={() => JSON.stringify({
@@ -693,8 +712,8 @@ export default function PairFluxScout() {
             title={
               !meta?.model0402
                 ? "Not in the published file yet - re-run PairFlux.ipynb (it now also writes the 04:02 set)."
-                : ui.cls !== "pre"
-                  ? "The 04:02 model only exists for PRE - switch the class to PRE."
+                : ui.cls !== "pre_act"
+                  ? "The 04:02 model only exists for PRE ACTIVE - switch the class to PRE ACTIVE."
                   : "MODEL: trading only STARTS at 04:02. PRE then shows the second set of episodes from the notebook - a divergence can only BEGIN from 04:02, so one already open then is taken at its 04:02 level (entry deviation measured there), and a pair whose overnight divergence had converged can start a new one later; exits are the ordinary PairFlux ones (convergence or forced end of session) - and every table, chart and total is recomputed on it. The MINRATE/MINTOTAL ratings stay the published ones."
             }
           >

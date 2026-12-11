@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-08T12:35:07.416Z",
+  "updatedAt": "2026-12-11T16:14:38.841Z",
   "source": "nasdaq",
   "items": [
     {
@@ -8,7 +8,7 @@
       "company": "Accenture plc",
       "sector": "",
       "time": "",
-      "marketCap": 171614339000,
+      "marketCap": 161047544000,
       "epsForecast": "$3.19"
     },
     {
@@ -17,7 +17,7 @@
       "company": "Nike, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 51599630000,
+      "marketCap": 50634179000,
       "epsForecast": "$0.43"
     },
     {
@@ -26,7 +26,7 @@
       "company": "Pepsico, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 189744497000,
+      "marketCap": 184947458000,
       "epsForecast": "$2.29"
     },
     {
@@ -35,7 +35,7 @@
       "company": "Delta Air Lines, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 54856733000,
+      "marketCap": 52738257000,
       "epsForecast": "$1.80"
     },
     {
@@ -44,7 +44,7 @@
       "company": "J P Morgan Chase & Co",
       "sector": "",
       "time": "",
-      "marketCap": 844085460000,
+      "marketCap": 805127720000,
       "epsForecast": "$5.94"
     },
     {
@@ -53,7 +53,7 @@
       "company": "Johnson & Johnson",
       "sector": "",
       "time": "",
-      "marketCap": 645857280000,
+      "marketCap": 619136160000,
       "epsForecast": "$2.53"
     },
     {
@@ -62,7 +62,7 @@
       "company": "UnitedHealth Group Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 324503536000,
+      "marketCap": 310041739000,
       "epsForecast": "$4.12"
     },
     {
@@ -71,7 +71,7 @@
       "company": "Wells Fargo & Company",
       "sector": "",
       "time": "",
-      "marketCap": 241919115000,
+      "marketCap": 230572130000,
       "epsForecast": "$1.85"
     },
     {
@@ -80,7 +80,7 @@
       "company": "The Goldman Sachs Group, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 236372148000,
+      "marketCap": 228047913000,
       "epsForecast": "$12.90"
     },
     {
@@ -89,7 +89,7 @@
       "company": "Citigroup Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 192979763000,
+      "marketCap": 180400243000,
       "epsForecast": "$2.66"
     },
     {
@@ -98,7 +98,7 @@
       "company": "ASML Holding N.V.",
       "sector": "",
       "time": "",
-      "marketCap": 510042472000,
+      "marketCap": 480619692000,
       "epsForecast": "$12.47"
     },
     {
@@ -107,7 +107,7 @@
       "company": "Bank of America Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 322929787000,
+      "marketCap": 312717476000,
       "epsForecast": "$1.11"
     },
     {
@@ -116,7 +116,7 @@
       "company": "Morgan Stanley",
       "sector": "",
       "time": "",
-      "marketCap": 265893495000,
+      "marketCap": 254109057000,
       "epsForecast": "$2.83"
     },
     {
@@ -125,7 +125,7 @@
       "company": "BlackRock, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 176768483000,
+      "marketCap": 168485224000,
       "epsForecast": "$14.01"
     },
     {
@@ -134,7 +134,7 @@
       "company": "Progressive Corporation (The)",
       "sector": "",
       "time": "",
-      "marketCap": 132766638000,
+      "marketCap": 131706405000,
       "epsForecast": "$4.46"
     },
     {
@@ -143,7 +143,7 @@
       "company": "Fastenal Company",
       "sector": "",
       "time": "",
-      "marketCap": 62332891000,
+      "marketCap": 59304014000,
       "epsForecast": "$0.34"
     },
     {
@@ -152,7 +152,7 @@
       "company": "Taiwan Semiconductor Manufacturing Company Ltd.",
       "sector": "",
       "time": "",
-      "marketCap": 1858895220000,
+      "marketCap": 1681776050000,
       "epsForecast": "$4.45"
     },
     {
@@ -161,7 +161,7 @@
       "company": "The Charles Schwab Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 155150828000,
+      "marketCap": 159586664000,
       "epsForecast": "$1.66"
     },
     {
@@ -170,7 +170,7 @@
       "company": "Prologis, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 122017358000,
+      "marketCap": 118376890000,
       "epsForecast": "$1.58"
     },
     {
@@ -179,7 +179,7 @@
       "company": "Marsh",
       "sector": "",
       "time": "",
-      "marketCap": 102368723000,
+      "marketCap": 99263619000,
       "epsForecast": "$1.96"
     },
     {
@@ -188,7 +188,7 @@
       "company": "The Bank Of New York Mellon Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 98337382000,
+      "marketCap": 94104855000,
       "epsForecast": "$2.26"
     },
     {
@@ -197,7 +197,7 @@
       "company": "U.S. Bancorp",
       "sector": "",
       "time": "",
-      "marketCap": 88381604000,
+      "marketCap": 83239518000,
       "epsForecast": "$1.32"
     },
     {
@@ -206,7 +206,7 @@
       "company": "PNC Financial Services Group, Inc. (The)",
       "sector": "",
       "time": "",
-      "marketCap": 84442292000,
+      "marketCap": 79653183000,
       "epsForecast": "$4.97"
     },
     {
@@ -215,7 +215,7 @@
       "company": "The Travelers Companies, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 83560727000,
+      "marketCap": 80093028000,
       "epsForecast": "$7.07"
     },
     {
@@ -224,7 +224,7 @@
       "company": "Truist Financial Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 55250317000,
+      "marketCap": 51451109000,
       "epsForecast": "$1.17"
     },
     {
@@ -233,7 +233,7 @@
       "company": "Space Exploration Technologies Corp.",
       "sector": "",
       "time": "",
-      "marketCap": 1792836240000,
+      "marketCap": 1890755670000,
       "epsForecast": "$0.10"
     },
     {
@@ -242,7 +242,7 @@
       "company": "GE Aerospace",
       "sector": "",
       "time": "",
-      "marketCap": 348053602000,
+      "marketCap": 346172883000,
       "epsForecast": "$2.02"
     },
     {
@@ -251,7 +251,7 @@
       "company": "RTX Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 278335619000,
+      "marketCap": 276257473000,
       "epsForecast": "$1.78"
     },
     {
@@ -260,17 +260,8 @@
       "company": "Netflix, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 238084768000,
+      "marketCap": 246338486000,
       "epsForecast": "$0.82"
-    },
-    {
-      "date": "2026-10-20",
-      "ticker": "ISRG",
-      "company": "Intuitive Surgical, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 146155389000,
-      "epsForecast": "$2.13"
     },
     {
       "date": "2026-10-20",
@@ -278,8 +269,17 @@
       "company": "Chubb Limited",
       "sector": "",
       "time": "",
-      "marketCap": 144154673000,
+      "marketCap": 139581178000,
       "epsForecast": "$6.53"
+    },
+    {
+      "date": "2026-10-20",
+      "ticker": "ISRG",
+      "company": "Intuitive Surgical, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 137146122000,
+      "epsForecast": "$2.13"
     },
     {
       "date": "2026-10-20",
@@ -287,7 +287,7 @@
       "company": "Capital One Financial Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 106525508000,
+      "marketCap": 102260638000,
       "epsForecast": "$5.45"
     },
     {
@@ -296,7 +296,7 @@
       "company": "3M Company",
       "sector": "",
       "time": "",
-      "marketCap": 99232743000,
+      "marketCap": 95315935000,
       "epsForecast": "$2.40"
     },
     {
@@ -305,7 +305,7 @@
       "company": "Northrop Grumman Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 83363439000,
+      "marketCap": 81540751000,
       "epsForecast": "$7.22"
     },
     {
@@ -314,7 +314,7 @@
       "company": "America Movil, S.A.B. de C.V.",
       "sector": "",
       "time": "",
-      "marketCap": 73829171000,
+      "marketCap": 73558286000,
       "epsForecast": "$0.46"
     },
     {
@@ -323,17 +323,8 @@
       "company": "General Motors Company",
       "sector": "",
       "time": "",
-      "marketCap": 71187137000,
+      "marketCap": 68943290000,
       "epsForecast": "$3.55"
-    },
-    {
-      "date": "2026-10-21",
-      "ticker": "TSLA",
-      "company": "Tesla, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 1623200100000,
-      "epsForecast": "$0.22"
     },
     {
       "date": "2026-10-21",
@@ -341,8 +332,17 @@
       "company": "Meta Platforms, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 1599440160000,
+      "marketCap": 1659869720000,
       "epsForecast": "$6.52"
+    },
+    {
+      "date": "2026-10-21",
+      "ticker": "TSLA",
+      "company": "Tesla, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 1375045940000,
+      "epsForecast": "$0.22"
     },
     {
       "date": "2026-10-21",
@@ -350,8 +350,17 @@
       "company": "Philip Morris International Inc",
       "sector": "",
       "time": "",
-      "marketCap": 297110929000,
+      "marketCap": 283535049000,
       "epsForecast": "$2.30"
+    },
+    {
+      "date": "2026-10-21",
+      "ticker": "IBM",
+      "company": "International Business Machines Corporation",
+      "sector": "",
+      "time": "",
+      "marketCap": 263102726000,
+      "epsForecast": "$2.88"
     },
     {
       "date": "2026-10-21",
@@ -359,7 +368,7 @@
       "company": "Thermo Fisher Scientific Inc",
       "sector": "",
       "time": "",
-      "marketCap": 261554569000,
+      "marketCap": 249683231000,
       "epsForecast": "$6.40"
     },
     {
@@ -368,17 +377,8 @@
       "company": "Texas Instruments Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 257856848000,
+      "marketCap": 246526099000,
       "epsForecast": "$2.40"
-    },
-    {
-      "date": "2026-10-21",
-      "ticker": "IBM",
-      "company": "International Business Machines Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 255759139000,
-      "epsForecast": "$2.88"
     },
     {
       "date": "2026-10-21",
@@ -386,7 +386,7 @@
       "company": "SAP SE",
       "sector": "",
       "time": "",
-      "marketCap": 251179975000,
+      "marketCap": 244816331000,
       "epsForecast": "$2.03"
     },
     {
@@ -395,17 +395,8 @@
       "company": "Lam Research Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 245462106000,
+      "marketCap": 222190043000,
       "epsForecast": "$2.17"
-    },
-    {
-      "date": "2026-10-21",
-      "ticker": "NEE",
-      "company": "NextEra Energy, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 183388439000,
-      "epsForecast": "$1.20"
     },
     {
       "date": "2026-10-21",
@@ -413,8 +404,17 @@
       "company": "Abbott Laboratories",
       "sector": "",
       "time": "",
-      "marketCap": 179792855000,
+      "marketCap": 178701730000,
       "epsForecast": "$1.43"
+    },
+    {
+      "date": "2026-10-21",
+      "ticker": "NEE",
+      "company": "NextEra Energy, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 172880937000,
+      "epsForecast": "$1.20"
     },
     {
       "date": "2026-10-21",
@@ -422,7 +422,7 @@
       "company": "Danaher Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 163641262000,
+      "marketCap": 156289368000,
       "epsForecast": "$1.92"
     },
     {
@@ -431,7 +431,7 @@
       "company": "AT&T Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 154265240000,
+      "marketCap": 151368565000,
       "epsForecast": "$0.61"
     },
     {
@@ -440,7 +440,7 @@
       "company": "Southern Copper Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 128939663000,
+      "marketCap": 121796518000,
       "epsForecast": "$2.04"
     },
     {
@@ -449,7 +449,7 @@
       "company": "CME Group Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 114334015000,
+      "marketCap": 114691949000,
       "epsForecast": "$2.98"
     },
     {
@@ -458,7 +458,7 @@
       "company": "CSX Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 96520331000,
+      "marketCap": 88870224000,
       "epsForecast": "$0.52"
     },
     {
@@ -467,7 +467,7 @@
       "company": "Moody's Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 84746666000,
+      "marketCap": 82084815000,
       "epsForecast": "$4.25"
     },
     {
@@ -476,7 +476,7 @@
       "company": "Elevance Health, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 84037100000,
+      "marketCap": 81589182000,
       "epsForecast": "$4.66"
     },
     {
@@ -485,7 +485,7 @@
       "company": "Kinder Morgan, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 74026975000,
+      "marketCap": 71353721000,
       "epsForecast": "$0.33"
     },
     {
@@ -494,17 +494,8 @@
       "company": "United Rentals, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 70444360000,
+      "marketCap": 64939356000,
       "epsForecast": "$13.83"
-    },
-    {
-      "date": "2026-10-21",
-      "ticker": "WAB",
-      "company": "Westinghouse Air Brake Technologies Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 50115858000,
-      "epsForecast": "$2.72"
     },
     {
       "date": "2026-10-22",
@@ -512,7 +503,7 @@
       "company": "Procter & Gamble Company (The)",
       "sector": "",
       "time": "",
-      "marketCap": 407651713000,
+      "marketCap": 402668454000,
       "epsForecast": "$1.89"
     },
     {
@@ -521,7 +512,7 @@
       "company": "Union Pacific Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 179606241000,
+      "marketCap": 169111781000,
       "epsForecast": "$3.47"
     },
     {
@@ -530,7 +521,7 @@
       "company": "Lockheed Martin Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 144865313000,
+      "marketCap": 142841725000,
       "epsForecast": "$7.49"
     },
     {
@@ -539,7 +530,7 @@
       "company": "Spotify Technology S.A.",
       "sector": "",
       "time": "",
-      "marketCap": 132876583000,
+      "marketCap": 133982978000,
       "epsForecast": "$3.10"
     },
     {
@@ -548,7 +539,7 @@
       "company": "Newmont Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 118914875000,
+      "marketCap": 111744442000,
       "epsForecast": "$1.94"
     },
     {
@@ -557,7 +548,7 @@
       "company": "Western Digital Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 118151397000,
+      "marketCap": 111076688000,
       "epsForecast": "$3.99"
     },
     {
@@ -566,17 +557,8 @@
       "company": "Valero Energy Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 99388826000,
+      "marketCap": 96229065000,
       "epsForecast": "$21.28"
-    },
-    {
-      "date": "2026-10-22",
-      "ticker": "BX",
-      "company": "Blackstone Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 91545936000,
-      "epsForecast": "$1.26"
     },
     {
       "date": "2026-10-22",
@@ -584,8 +566,17 @@
       "company": "Comcast Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 86822101000,
+      "marketCap": 93320446000,
       "epsForecast": "$0.98"
+    },
+    {
+      "date": "2026-10-22",
+      "ticker": "BX",
+      "company": "Blackstone Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 84455408000,
+      "epsForecast": "$1.26"
     },
     {
       "date": "2026-10-22",
@@ -593,7 +584,7 @@
       "company": "Norfolk Southern Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 76124840000,
+      "marketCap": 72171586000,
       "epsForecast": "$3.48"
     },
     {
@@ -602,7 +593,7 @@
       "company": "Honeywell International Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 73862021000,
+      "marketCap": 72091165000,
       "epsForecast": "$2.17"
     },
     {
@@ -611,7 +602,7 @@
       "company": "argenx SE",
       "sector": "",
       "time": "",
-      "marketCap": 73713336000,
+      "marketCap": 71091175000,
       "epsForecast": "$7.44"
     },
     {
@@ -620,17 +611,8 @@
       "company": "Barclays PLC",
       "sector": "",
       "time": "",
-      "marketCap": 72104059000,
+      "marketCap": 71050076000,
       "epsForecast": "$0.67"
-    },
-    {
-      "date": "2026-10-22",
-      "ticker": "BE",
-      "company": "Bloom Energy Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 63716975000,
-      "epsForecast": "$0.56"
     },
     {
       "date": "2026-10-22",
@@ -638,8 +620,17 @@
       "company": "Nasdaq, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 61734056000,
+      "marketCap": 62250172000,
       "epsForecast": "$1.02"
+    },
+    {
+      "date": "2026-10-22",
+      "ticker": "BE",
+      "company": "Bloom Energy Corporation",
+      "sector": "",
+      "time": "",
+      "marketCap": 53309858000,
+      "epsForecast": "$0.56"
     },
     {
       "date": "2026-10-23",
@@ -647,7 +638,7 @@
       "company": "American Express Company",
       "sector": "",
       "time": "",
-      "marketCap": 207227388000,
+      "marketCap": 202627416000,
       "epsForecast": "$4.47"
     },
     {
@@ -656,7 +647,7 @@
       "company": "ENI S.p.A.",
       "sector": "",
       "time": "",
-      "marketCap": 84805321000,
+      "marketCap": 83373539000,
       "epsForecast": "$1.92"
     },
     {
@@ -665,7 +656,7 @@
       "company": "SLB Limited",
       "sector": "",
       "time": "",
-      "marketCap": 71484113000,
+      "marketCap": 68753457000,
       "epsForecast": "$0.62"
     },
     {
@@ -674,7 +665,7 @@
       "company": "Infosys Limited",
       "sector": "",
       "time": "",
-      "marketCap": 52529865000,
+      "marketCap": 52813808000,
       "epsForecast": "$0.21"
     },
     {
@@ -683,7 +674,7 @@
       "company": "Verizon Communications Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 200805794000,
+      "marketCap": 198982173000,
       "epsForecast": "$1.27"
     },
     {
@@ -692,7 +683,7 @@
       "company": "Coca Cola Femsa S.A.B. de C.V.",
       "sector": "",
       "time": "",
-      "marketCap": 196234543000,
+      "marketCap": 186217775000,
       "epsForecast": "$1.89"
     },
     {
@@ -701,7 +692,7 @@
       "company": "Welltower Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 186417594000,
+      "marketCap": 183960011000,
       "epsForecast": "$1.64"
     },
     {
@@ -710,7 +701,7 @@
       "company": "Cadence Design Systems, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 80288784000,
+      "marketCap": 81581105000,
       "epsForecast": "$1.61"
     },
     {
@@ -719,7 +710,7 @@
       "company": "Public Storage",
       "sector": "",
       "time": "",
-      "marketCap": 63190454000,
+      "marketCap": 61757366000,
       "epsForecast": "$4.27"
     },
     {
@@ -728,7 +719,7 @@
       "company": "Nucor Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 61670695000,
+      "marketCap": 56895132000,
       "epsForecast": "$5.71"
     },
     {
@@ -737,7 +728,7 @@
       "company": "Visa Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 777053210000,
+      "marketCap": 776223780000,
       "epsForecast": "$3.43"
     },
     {
@@ -746,7 +737,7 @@
       "company": "Coca-Cola Company (The)",
       "sector": "",
       "time": "",
-      "marketCap": 411778089000,
+      "marketCap": 409455067000,
       "epsForecast": "$0.87"
     },
     {
@@ -755,7 +746,7 @@
       "company": "Novartis AG",
       "sector": "",
       "time": "",
-      "marketCap": 298453991000,
+      "marketCap": 290210775000,
       "epsForecast": "$2.25"
     },
     {
@@ -764,7 +755,7 @@
       "company": "HSBC Holdings plc",
       "sector": "",
       "time": "",
-      "marketCap": 285010690000,
+      "marketCap": 275854197000,
       "epsForecast": "$2.13"
     },
     {
@@ -773,7 +764,7 @@
       "company": "S&P Global Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 136009482000,
+      "marketCap": 133530837000,
       "epsForecast": "$4.43"
     },
     {
@@ -782,7 +773,7 @@
       "company": "Boeing Company (The)",
       "sector": "",
       "time": "",
-      "marketCap": 134312337000,
+      "marketCap": 125238788000,
       "epsForecast": "($0.21)"
     },
     {
@@ -791,17 +782,8 @@
       "company": "Seagate Technology Holdings PLC",
       "sector": "",
       "time": "",
-      "marketCap": 124679234000,
+      "marketCap": 115829645000,
       "epsForecast": "$7.17"
-    },
-    {
-      "date": "2026-10-27",
-      "ticker": "UPS",
-      "company": "United Parcel Service, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 101410005000,
-      "epsForecast": "$1.63"
     },
     {
       "date": "2026-10-27",
@@ -809,17 +791,8 @@
       "company": "HCA Healthcare, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 98311078000,
+      "marketCap": 99668877000,
       "epsForecast": "$6.74"
-    },
-    {
-      "date": "2026-10-27",
-      "ticker": "GLW",
-      "company": "Corning Incorporated",
-      "sector": "",
-      "time": "",
-      "marketCap": 97278026000,
-      "epsForecast": "$0.89"
     },
     {
       "date": "2026-10-27",
@@ -827,8 +800,17 @@
       "company": "Waste Management, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 97189929000,
+      "marketCap": 96406585000,
       "epsForecast": "$2.18"
+    },
+    {
+      "date": "2026-10-27",
+      "ticker": "UPS",
+      "company": "United Parcel Service, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 93005996000,
+      "epsForecast": "$1.63"
     },
     {
       "date": "2026-10-27",
@@ -836,8 +818,26 @@
       "company": "Royal Caribbean Cruises Ltd.",
       "sector": "",
       "time": "",
-      "marketCap": 88163770000,
+      "marketCap": 87321231000,
       "epsForecast": "$6.38"
+    },
+    {
+      "date": "2026-10-27",
+      "ticker": "AMT",
+      "company": "American Tower Corporation (REIT)",
+      "sector": "",
+      "time": "",
+      "marketCap": 87196828000,
+      "epsForecast": "$2.78"
+    },
+    {
+      "date": "2026-10-27",
+      "ticker": "GLW",
+      "company": "Corning Incorporated",
+      "sector": "",
+      "time": "",
+      "marketCap": 87035970000,
+      "epsForecast": "$0.89"
     },
     {
       "date": "2026-10-27",
@@ -845,7 +845,7 @@
       "company": "Ecolab Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 87878967000,
+      "marketCap": 84140335000,
       "epsForecast": "$2.18"
     },
     {
@@ -854,26 +854,8 @@
       "company": "Sherwin-Williams Company (The)",
       "sector": "",
       "time": "",
-      "marketCap": 87575675000,
+      "marketCap": 83275407000,
       "epsForecast": "$3.65"
-    },
-    {
-      "date": "2026-10-27",
-      "ticker": "AMT",
-      "company": "American Tower Corporation (REIT)",
-      "sector": "",
-      "time": "",
-      "marketCap": 87085523000,
-      "epsForecast": "$2.78"
-    },
-    {
-      "date": "2026-10-27",
-      "ticker": "JCI",
-      "company": "Johnson Controls International plc",
-      "sector": "",
-      "time": "",
-      "marketCap": 86602818000,
-      "epsForecast": "$1.58"
     },
     {
       "date": "2026-10-27",
@@ -881,8 +863,17 @@
       "company": "Hilton Worldwide Holdings Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 82291007000,
+      "marketCap": 81356489000,
       "epsForecast": "$2.36"
+    },
+    {
+      "date": "2026-10-27",
+      "ticker": "JCI",
+      "company": "Johnson Controls International plc",
+      "sector": "",
+      "time": "",
+      "marketCap": 80210690000,
+      "epsForecast": "$1.58"
     },
     {
       "date": "2026-10-27",
@@ -890,7 +881,7 @@
       "company": "Illinois Tool Works Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 81914962000,
+      "marketCap": 78427832000,
       "epsForecast": "$2.99"
     },
     {
@@ -899,7 +890,7 @@
       "company": "Freeport-McMoran, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 77572645000,
+      "marketCap": 73698312000,
       "epsForecast": "$0.80"
     },
     {
@@ -908,7 +899,7 @@
       "company": "NXP Semiconductors N.V.",
       "sector": "",
       "time": "",
-      "marketCap": 67701432000,
+      "marketCap": 63330832000,
       "epsForecast": "$3.78"
     },
     {
@@ -917,17 +908,8 @@
       "company": "Robinhood Markets, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 62187930000,
+      "marketCap": 62313996000,
       "epsForecast": "$0.56"
-    },
-    {
-      "date": "2026-10-27",
-      "ticker": "PCAR",
-      "company": "PACCAR Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 59858391000,
-      "epsForecast": "$1.61"
     },
     {
       "date": "2026-10-27",
@@ -935,8 +917,26 @@
       "company": "ONEOK, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 58102313000,
+      "marketCap": 58096009000,
       "epsForecast": "$1.46"
+    },
+    {
+      "date": "2026-10-27",
+      "ticker": "PCAR",
+      "company": "PACCAR Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 56204444000,
+      "epsForecast": "$1.61"
+    },
+    {
+      "date": "2026-10-28",
+      "ticker": "GSK",
+      "company": "GSK plc",
+      "sector": "",
+      "time": "",
+      "marketCap": 10265257100000,
+      "epsForecast": "$1.40"
     },
     {
       "date": "2026-10-28",
@@ -944,7 +944,7 @@
       "company": "Alphabet Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 3508584580000,
+      "marketCap": 3343722220000,
       "epsForecast": "$2.94"
     },
     {
@@ -953,7 +953,7 @@
       "company": "Alphabet Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 3508584580000,
+      "marketCap": 3343722220000,
       "epsForecast": "$2.94"
     },
     {
@@ -962,7 +962,7 @@
       "company": "Microsoft Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 3341787590000,
+      "marketCap": 3279407550000,
       "epsForecast": "$4.71"
     },
     {
@@ -971,7 +971,7 @@
       "company": "SK hynix Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 964434850000,
+      "marketCap": 908312180000,
       "epsForecast": "$5.96"
     },
     {
@@ -980,7 +980,7 @@
       "company": "GE Vernova Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 207816491000,
+      "marketCap": 183093002000,
       "epsForecast": "$4.03"
     },
     {
@@ -989,7 +989,7 @@
       "company": "Amphenol Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 195886498000,
+      "marketCap": 180898071000,
       "epsForecast": "$0.73"
     },
     {
@@ -998,7 +998,7 @@
       "company": "KLA Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 189776478000,
+      "marketCap": 177528635000,
       "epsForecast": "$1.18"
     },
     {
@@ -1007,7 +1007,7 @@
       "company": "T-Mobile US, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 178137874000,
+      "marketCap": 170998366000,
       "epsForecast": "$2.86"
     },
     {
@@ -1016,7 +1016,7 @@
       "company": "Banco Santander, S.A.",
       "sector": "",
       "time": "",
-      "marketCap": 167330677000,
+      "marketCap": 163097641000,
       "epsForecast": "$0.26"
     },
     {
@@ -1025,7 +1025,7 @@
       "company": "UBS AG",
       "sector": "",
       "time": "",
-      "marketCap": 137761489000,
+      "marketCap": 133416681000,
       "epsForecast": "$0.91"
     },
     {
@@ -1034,7 +1034,7 @@
       "company": "Fortinet, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 130962014000,
+      "marketCap": 125921903000,
       "epsForecast": "$0.77"
     },
     {
@@ -1043,26 +1043,8 @@
       "company": "Automatic Data Processing, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 126346707000,
+      "marketCap": 124893987000,
       "epsForecast": "$2.78"
-    },
-    {
-      "date": "2026-10-28",
-      "ticker": "GSK",
-      "company": "GSK plc",
-      "sector": "",
-      "time": "",
-      "marketCap": 105459515000,
-      "epsForecast": "$1.40"
-    },
-    {
-      "date": "2026-10-28",
-      "ticker": "EQIX",
-      "company": "Equinix, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 100425630000,
-      "epsForecast": "$9.28"
     },
     {
       "date": "2026-10-28",
@@ -1070,8 +1052,17 @@
       "company": "Equinor ASA",
       "sector": "",
       "time": "",
-      "marketCap": 99185754000,
+      "marketCap": 98535678000,
       "epsForecast": "$1.38"
+    },
+    {
+      "date": "2026-10-28",
+      "ticker": "EQIX",
+      "company": "Equinix, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 96848191000,
+      "epsForecast": "$9.28"
     },
     {
       "date": "2026-10-28",
@@ -1079,7 +1070,7 @@
       "company": "Phillips 66",
       "sector": "",
       "time": "",
-      "marketCap": 98231927000,
+      "marketCap": 95969501000,
       "epsForecast": "$11.97"
     },
     {
@@ -1088,7 +1079,7 @@
       "company": "Agnico Eagle Mines Limited",
       "sector": "",
       "time": "",
-      "marketCap": 92316107000,
+      "marketCap": 87298261000,
       "epsForecast": "$2.47"
     },
     {
@@ -1097,17 +1088,8 @@
       "company": "ServiceNow, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 87669481000,
+      "marketCap": 82988098000,
       "epsForecast": "$0.56"
-    },
-    {
-      "date": "2026-10-28",
-      "ticker": "CP",
-      "company": "Canadian Pacific Kansas City Limited",
-      "sector": "",
-      "time": "",
-      "marketCap": 83414000000,
-      "epsForecast": "$0.94"
     },
     {
       "date": "2026-10-28",
@@ -1115,26 +1097,17 @@
       "company": "Carvana Co.",
       "sector": "",
       "time": "",
-      "marketCap": 80736649000,
+      "marketCap": 81939202000,
       "epsForecast": "$0.47"
     },
     {
       "date": "2026-10-28",
-      "ticker": "FDX",
-      "company": "FedEx Corporation",
+      "ticker": "CP",
+      "company": "Canadian Pacific Kansas City Limited",
       "sector": "",
       "time": "",
-      "marketCap": 75946164000,
-      "epsForecast": "$3.24"
-    },
-    {
-      "date": "2026-10-28",
-      "ticker": "VRT",
-      "company": "Vertiv Holdings, LLC",
-      "sector": "",
-      "time": "",
-      "marketCap": 73754477000,
-      "epsForecast": "$1.82"
+      "marketCap": 77959471000,
+      "epsForecast": "$0.94"
     },
     {
       "date": "2026-10-28",
@@ -1142,8 +1115,17 @@
       "company": "O'Reilly Automotive, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 73042575000,
+      "marketCap": 72946336000,
       "epsForecast": "$0.92"
+    },
+    {
+      "date": "2026-10-28",
+      "ticker": "FDX",
+      "company": "FedEx Corporation",
+      "sector": "",
+      "time": "",
+      "marketCap": 70264488000,
+      "epsForecast": "$3.24"
     },
     {
       "date": "2026-10-28",
@@ -1151,7 +1133,7 @@
       "company": "Aon plc",
       "sector": "",
       "time": "",
-      "marketCap": 70726836000,
+      "marketCap": 68208534000,
       "epsForecast": "$3.34"
     },
     {
@@ -1160,8 +1142,17 @@
       "company": "American Electric Power Company, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 70614172000,
+      "marketCap": 67559383000,
       "epsForecast": "$2.04"
+    },
+    {
+      "date": "2026-10-28",
+      "ticker": "VRT",
+      "company": "Vertiv Holdings, LLC",
+      "sector": "",
+      "time": "",
+      "marketCap": 65637401000,
+      "epsForecast": "$1.82"
     },
     {
       "date": "2026-10-28",
@@ -1169,17 +1160,8 @@
       "company": "Boston Scientific Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 65182810000,
+      "marketCap": 61921497000,
       "epsForecast": "$0.73"
-    },
-    {
-      "date": "2026-10-28",
-      "ticker": "TEL",
-      "company": "TE Connectivity plc",
-      "sector": "",
-      "time": "",
-      "marketCap": 62101025000,
-      "epsForecast": "$3.08"
     },
     {
       "date": "2026-10-28",
@@ -1187,8 +1169,17 @@
       "company": "Deutsche Bank AG",
       "sector": "",
       "time": "",
-      "marketCap": 61267681000,
+      "marketCap": 60495241000,
       "epsForecast": "$0.82"
+    },
+    {
+      "date": "2026-10-28",
+      "ticker": "TEL",
+      "company": "TE Connectivity plc",
+      "sector": "",
+      "time": "",
+      "marketCap": 57043722000,
+      "epsForecast": "$3.08"
     },
     {
       "date": "2026-10-28",
@@ -1196,7 +1187,7 @@
       "company": "Garmin Ltd.",
       "sector": "",
       "time": "",
-      "marketCap": 55885492000,
+      "marketCap": 53351547000,
       "epsForecast": "$2.38"
     },
     {
@@ -1205,7 +1196,7 @@
       "company": "Honeywell Aerospace Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 52284891000,
+      "marketCap": 51872748000,
       "epsForecast": "$1.90"
     },
     {
@@ -1214,7 +1205,7 @@
       "company": "Amazon.com, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 2752159940000,
+      "marketCap": 2702095160000,
       "epsForecast": "$2.01"
     },
     {
@@ -1223,7 +1214,7 @@
       "company": "Eli Lilly and Company",
       "sector": "",
       "time": "",
-      "marketCap": 1339686780000,
+      "marketCap": 1288801880000,
       "epsForecast": "$5.38"
     },
     {
@@ -1232,7 +1223,7 @@
       "company": "Mastercard Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 581997890000,
+      "marketCap": 577885960000,
       "epsForecast": "$5.14"
     },
     {
@@ -1241,7 +1232,7 @@
       "company": "Merck & Company, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 356375921000,
+      "marketCap": 343852483000,
       "epsForecast": "$2.12"
     },
     {
@@ -1250,7 +1241,7 @@
       "company": "Intel Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 310980641000,
+      "marketCap": 283183186000,
       "epsForecast": "$0.28"
     },
     {
@@ -1259,7 +1250,7 @@
       "company": "Shell PLC",
       "sector": "",
       "time": "",
-      "marketCap": 275754844000,
+      "marketCap": 275507872000,
       "epsForecast": "$3.54"
     },
     {
@@ -1268,7 +1259,7 @@
       "company": "Caterpillar, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 268351521000,
+      "marketCap": 242616435000,
       "epsForecast": "$7.12"
     },
     {
@@ -1277,7 +1268,7 @@
       "company": "Linde plc",
       "sector": "",
       "time": "",
-      "marketCap": 242818597000,
+      "marketCap": 233205383000,
       "epsForecast": "$4.52"
     },
     {
@@ -1286,7 +1277,7 @@
       "company": "Gilead Sciences, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 216960025000,
+      "marketCap": 210100961000,
       "epsForecast": "$2.17"
     },
     {
@@ -1295,7 +1286,7 @@
       "company": "TotalEnergies SE",
       "sector": "",
       "time": "",
-      "marketCap": 190200414000,
+      "marketCap": 187433845000,
       "epsForecast": "$4.11"
     },
     {
@@ -1304,7 +1295,7 @@
       "company": "Anheuser-Busch Inbev SA",
       "sector": "",
       "time": "",
-      "marketCap": 154023592000,
+      "marketCap": 151657038000,
       "epsForecast": "$1.14"
     },
     {
@@ -1313,17 +1304,8 @@
       "company": "Banco Bilbao Vizcaya Argentaria S.A.",
       "sector": "",
       "time": "",
-      "marketCap": 133329322000,
+      "marketCap": 131005137000,
       "epsForecast": "$0.62"
-    },
-    {
-      "date": "2026-10-29",
-      "ticker": "BMY",
-      "company": "Bristol-Myers Squibb Company",
-      "sector": "",
-      "time": "",
-      "marketCap": 132620288000,
-      "epsForecast": "$1.21"
     },
     {
       "date": "2026-10-29",
@@ -1331,17 +1313,17 @@
       "company": "Altria Group",
       "sector": "",
       "time": "",
-      "marketCap": 131877282000,
+      "marketCap": 128616940000,
       "epsForecast": "$1.51"
     },
     {
       "date": "2026-10-29",
-      "ticker": "SNDK",
-      "company": "Sandisk Corporation",
+      "ticker": "BMY",
+      "company": "Bristol-Myers Squibb Company",
       "sector": "",
       "time": "",
-      "marketCap": 131210846000,
-      "epsForecast": "$46.19"
+      "marketCap": 124689236000,
+      "epsForecast": "$1.21"
     },
     {
       "date": "2026-10-29",
@@ -1349,7 +1331,7 @@
       "company": "Starbucks Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 124692734000,
+      "marketCap": 118787023000,
       "epsForecast": "$0.73"
     },
     {
@@ -1358,17 +1340,17 @@
       "company": "Stryker Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 120408760000,
+      "marketCap": 112292422000,
       "epsForecast": "$3.56"
     },
     {
       "date": "2026-10-29",
-      "ticker": "PWR",
-      "company": "Quanta Services, Inc.",
+      "ticker": "SNDK",
+      "company": "Sandisk Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 98670928000,
-      "epsForecast": "$4.68"
+      "marketCap": 109402137000,
+      "epsForecast": "$46.19"
     },
     {
       "date": "2026-10-29",
@@ -1376,17 +1358,17 @@
       "company": "Intercontinental Exchange Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 98632925000,
+      "marketCap": 101209260000,
       "epsForecast": "$1.97"
     },
     {
       "date": "2026-10-29",
-      "ticker": "TT",
-      "company": "Trane Technologies plc",
+      "ticker": "PWR",
+      "company": "Quanta Services, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 92450447000,
-      "epsForecast": "$4.74"
+      "marketCap": 90190815000,
+      "epsForecast": "$4.68"
     },
     {
       "date": "2026-10-29",
@@ -1394,8 +1376,17 @@
       "company": "Howmet Aerospace Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 90921091000,
+      "marketCap": 88284602000,
       "epsForecast": "$1.37"
+    },
+    {
+      "date": "2026-10-29",
+      "ticker": "TT",
+      "company": "Trane Technologies plc",
+      "sector": "",
+      "time": "",
+      "marketCap": 86448333000,
+      "epsForecast": "$4.74"
     },
     {
       "date": "2026-10-29",
@@ -1403,7 +1394,7 @@
       "company": "ING Group, N.V.",
       "sector": "",
       "time": "",
-      "marketCap": 86318498000,
+      "marketCap": 84867277000,
       "epsForecast": "$0.79"
     },
     {
@@ -1412,7 +1403,7 @@
       "company": "Mondelez International, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 84216226000,
+      "marketCap": 82709881000,
       "epsForecast": "$0.72"
     },
     {
@@ -1421,7 +1412,7 @@
       "company": "Enterprise Products Partners L.P.",
       "sector": "",
       "time": "",
-      "marketCap": 80355099000,
+      "marketCap": 79643419000,
       "epsForecast": "$0.74"
     },
     {
@@ -1430,17 +1421,8 @@
       "company": "Republic Services, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 76555944000,
+      "marketCap": 75118043000,
       "epsForecast": "$1.92"
-    },
-    {
-      "date": "2026-10-29",
-      "ticker": "ASX",
-      "company": "ASE Technology Holding Co., Ltd.",
-      "sector": "",
-      "time": "",
-      "marketCap": 76093129000,
-      "epsForecast": "$0.34"
     },
     {
       "date": "2026-10-29",
@@ -1448,7 +1430,7 @@
       "company": "DoorDash, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 74721985000,
+      "marketCap": 72537743000,
       "epsForecast": "$0.82"
     },
     {
@@ -1457,7 +1439,7 @@
       "company": "Arthur J. Gallagher & Co.",
       "sector": "",
       "time": "",
-      "marketCap": 74553426000,
+      "marketCap": 71445856000,
       "epsForecast": "$3.01"
     },
     {
@@ -1466,8 +1448,17 @@
       "company": "Takeda Pharmaceutical Company Limited",
       "sector": "",
       "time": "",
-      "marketCap": 73055609000,
+      "marketCap": 69800968000,
       "epsForecast": "$0.31"
+    },
+    {
+      "date": "2026-10-29",
+      "ticker": "ASX",
+      "company": "ASE Technology Holding Co., Ltd.",
+      "sector": "",
+      "time": "",
+      "marketCap": 69523784000,
+      "epsForecast": "$0.34"
     },
     {
       "date": "2026-10-29",
@@ -1475,7 +1466,7 @@
       "company": "Lloyds Banking Group Plc",
       "sector": "",
       "time": "",
-      "marketCap": 69981413000,
+      "marketCap": 68527067000,
       "epsForecast": "$0.14"
     },
     {
@@ -1484,7 +1475,7 @@
       "company": "Cheniere Energy, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 66286633000,
+      "marketCap": 65516786000,
       "epsForecast": "$4.20"
     },
     {
@@ -1493,7 +1484,7 @@
       "company": "Monolithic Power Systems, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 65336439000,
+      "marketCap": 62884385000,
       "epsForecast": "$6.80"
     },
     {
@@ -1502,7 +1493,7 @@
       "company": "Digital Realty Trust, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 64095961000,
+      "marketCap": 61213118000,
       "epsForecast": "$1.97"
     },
     {
@@ -1511,7 +1502,7 @@
       "company": "CRH PLC",
       "sector": "",
       "time": "",
-      "marketCap": 63908717000,
+      "marketCap": 59551457000,
       "epsForecast": "$2.14"
     },
     {
@@ -1520,17 +1511,8 @@
       "company": "Xcel Energy Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 52479656000,
+      "marketCap": 50002018000,
       "epsForecast": "$1.39"
-    },
-    {
-      "date": "2026-10-29",
-      "ticker": "LHX",
-      "company": "L3Harris Technologies, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 50302128000,
-      "epsForecast": "$2.99"
     },
     {
       "date": "2026-10-30",
@@ -1538,7 +1520,7 @@
       "company": "ExxonMobil Holdings Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 662057780000,
+      "marketCap": 656795630000,
       "epsForecast": "$3.90"
     },
     {
@@ -1547,7 +1529,7 @@
       "company": "AbbVie Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 511813288000,
+      "marketCap": 517982290000,
       "epsForecast": "$3.74"
     },
     {
@@ -1556,7 +1538,7 @@
       "company": "Chevron Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 417278689000,
+      "marketCap": 412895773000,
       "epsForecast": "$4.78"
     },
     {
@@ -1565,7 +1547,7 @@
       "company": "AstraZeneca PLC",
       "sector": "",
       "time": "",
-      "marketCap": 293498388000,
+      "marketCap": 288274481000,
       "epsForecast": "$2.60"
     },
     {
@@ -1574,7 +1556,7 @@
       "company": "Sanofi",
       "sector": "",
       "time": "",
-      "marketCap": 131137192000,
+      "marketCap": 127356969000,
       "epsForecast": "$1.63"
     },
     {
@@ -1583,7 +1565,7 @@
       "company": "BP p.l.c.",
       "sector": "",
       "time": "",
-      "marketCap": 115580609000,
+      "marketCap": 115580355000,
       "epsForecast": "$2.66"
     },
     {
@@ -1592,7 +1574,7 @@
       "company": "Regeneron Pharmaceuticals, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 105396814000,
+      "marketCap": 107130601000,
       "epsForecast": "$13.76"
     },
     {
@@ -1601,7 +1583,7 @@
       "company": "General Dynamics Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 101904065000,
+      "marketCap": 101895954000,
       "epsForecast": "$4.14"
     },
     {
@@ -1610,7 +1592,7 @@
       "company": "Colgate-Palmolive Company",
       "sector": "",
       "time": "",
-      "marketCap": 78760722000,
+      "marketCap": 78045299000,
       "epsForecast": "$0.92"
     },
     {
@@ -1619,17 +1601,8 @@
       "company": "Canadian National Railway Company",
       "sector": "",
       "time": "",
-      "marketCap": 77231219000,
+      "marketCap": 73019580000,
       "epsForecast": "$1.49"
-    },
-    {
-      "date": "2026-10-30",
-      "ticker": "D",
-      "company": "Dominion Energy, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 60839584000,
-      "epsForecast": "$1.20"
     },
     {
       "date": "2026-10-30",
@@ -1637,8 +1610,17 @@
       "company": "NatWest Group plc",
       "sector": "",
       "time": "",
-      "marketCap": 60116812000,
+      "marketCap": 59879825000,
       "epsForecast": "$0.51"
+    },
+    {
+      "date": "2026-10-30",
+      "ticker": "D",
+      "company": "Dominion Energy, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 57761104000,
+      "epsForecast": "$1.20"
     },
     {
       "date": "2026-10-30",
@@ -1646,7 +1628,7 @@
       "company": "Imperial Oil Limited",
       "sector": "",
       "time": "",
-      "marketCap": 57926762000,
+      "marketCap": 57036550000,
       "epsForecast": "$3.43"
     },
     {
@@ -1655,7 +1637,7 @@
       "company": "Apple Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 5026245800000,
+      "marketCap": 4961722700000,
       "epsForecast": "$1.98"
     },
     {
@@ -1664,7 +1646,7 @@
       "company": "Palantir Technologies Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 428697780000,
+      "marketCap": 435805815000,
       "epsForecast": "$0.32"
     },
     {
@@ -1673,7 +1655,7 @@
       "company": "Williams Companies, Inc. (The)",
       "sector": "",
       "time": "",
-      "marketCap": 185655951000,
+      "marketCap": 179446252000,
       "epsForecast": "$0.55"
     },
     {
@@ -1682,7 +1664,7 @@
       "company": "Vertex Pharmaceuticals Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 138771317000,
+      "marketCap": 133000790000,
       "epsForecast": "$4.36"
     },
     {
@@ -1691,17 +1673,8 @@
       "company": "Marriott International",
       "sector": "",
       "time": "",
-      "marketCap": 108932088000,
+      "marketCap": 108484026000,
       "epsForecast": "$2.86"
-    },
-    {
-      "date": "2026-11-02",
-      "ticker": "O",
-      "company": "Realty Income Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 57297572000,
-      "epsForecast": "$1.11"
     },
     {
       "date": "2026-11-02",
@@ -1709,26 +1682,17 @@
       "company": "IDEXX Laboratories, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 56806474000,
+      "marketCap": 55748375000,
       "epsForecast": "$3.71"
     },
     {
       "date": "2026-11-02",
-      "ticker": "ETR",
-      "company": "Entergy Corporation",
+      "ticker": "O",
+      "company": "Realty Income Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 52546650000,
-      "epsForecast": "$1.71"
-    },
-    {
-      "date": "2026-11-02",
-      "ticker": "LITE",
-      "company": "Lumentum Holdings Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 52412809000,
-      "epsForecast": "$3.82"
+      "marketCap": 55718916000,
+      "epsForecast": "$1.11"
     },
     {
       "date": "2026-11-02",
@@ -1736,8 +1700,17 @@
       "company": "Diamondback Energy, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 50911838000,
+      "marketCap": 50389795000,
       "epsForecast": "$4.92"
+    },
+    {
+      "date": "2026-11-02",
+      "ticker": "LITE",
+      "company": "Lumentum Holdings Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 50120819000,
+      "epsForecast": "$3.82"
     },
     {
       "date": "2026-11-03",
@@ -1745,7 +1718,7 @@
       "company": "Advanced Micro Devices, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 747231050000,
+      "marketCap": 674866590000,
       "epsForecast": "$1.68"
     },
     {
@@ -1754,7 +1727,7 @@
       "company": "Amgen Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 262531400000,
+      "marketCap": 255131730000,
       "epsForecast": "$5.74"
     },
     {
@@ -1763,7 +1736,7 @@
       "company": "Arista Networks, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 247690035000,
+      "marketCap": 237608075000,
       "epsForecast": "$0.99"
     },
     {
@@ -1772,7 +1745,7 @@
       "company": "Shopify Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 182115009000,
+      "marketCap": 188317663000,
       "epsForecast": "$0.33"
     },
     {
@@ -1781,7 +1754,7 @@
       "company": "Pfizer, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 164497785000,
+      "marketCap": 159880905000,
       "epsForecast": "$0.72"
     },
     {
@@ -1790,7 +1763,7 @@
       "company": "Eaton Corporation, PLC",
       "sector": "",
       "time": "",
-      "marketCap": 133170029000,
+      "marketCap": 124292809000,
       "epsForecast": "$3.54"
     },
     {
@@ -1799,7 +1772,7 @@
       "company": "Booking Holdings Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 111927042000,
+      "marketCap": 112730235000,
       "epsForecast": "$4.48"
     },
     {
@@ -1808,7 +1781,7 @@
       "company": "Marathon Petroleum Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 102435316000,
+      "marketCap": 97539678000,
       "epsForecast": "$25.74"
     },
     {
@@ -1817,17 +1790,8 @@
       "company": "Ferrari N.V.",
       "sector": "",
       "time": "",
-      "marketCap": 94799004000,
+      "marketCap": 93521666000,
       "epsForecast": "$2.66"
-    },
-    {
-      "date": "2026-11-03",
-      "ticker": "ITUB",
-      "company": "Itau Unibanco Banco Holding SA",
-      "sector": "",
-      "time": "",
-      "marketCap": 78952382000,
-      "epsForecast": "$0.22"
     },
     {
       "date": "2026-11-03",
@@ -1835,8 +1799,17 @@
       "company": "Suncor Energy  Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 78049788000,
+      "marketCap": 77860725000,
       "epsForecast": "$2.35"
+    },
+    {
+      "date": "2026-11-03",
+      "ticker": "ITUB",
+      "company": "Itau Unibanco Banco Holding SA",
+      "sector": "",
+      "time": "",
+      "marketCap": 73438945000,
+      "epsForecast": "$0.22"
     },
     {
       "date": "2026-11-03",
@@ -1844,7 +1817,7 @@
       "company": "Apollo Global Management, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 71153033000,
+      "marketCap": 66270155000,
       "epsForecast": "$2.04"
     },
     {
@@ -1853,7 +1826,7 @@
       "company": "MPLX LP",
       "sector": "",
       "time": "",
-      "marketCap": 58319966000,
+      "marketCap": 59606512000,
       "epsForecast": "$1.11"
     },
     {
@@ -1862,17 +1835,8 @@
       "company": "AMTEK, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 55384883000,
+      "marketCap": 51463545000,
       "epsForecast": "$2.12"
-    },
-    {
-      "date": "2026-11-03",
-      "ticker": "KDP",
-      "company": "Keurig Dr Pepper Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 50194944000,
-      "epsForecast": "$0.63"
     },
     {
       "date": "2026-11-04",
@@ -1880,7 +1844,7 @@
       "company": "McDonald's Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 200894562000,
+      "marketCap": 199962935000,
       "epsForecast": "$3.36"
     },
     {
@@ -1889,7 +1853,7 @@
       "company": "Novo Nordisk A/S",
       "sector": "",
       "time": "",
-      "marketCap": 182563570000,
+      "marketCap": 179641139000,
       "epsForecast": "$0.81"
     },
     {
@@ -1898,7 +1862,7 @@
       "company": "QUALCOMM Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 173307904000,
+      "marketCap": 162597208000,
       "epsForecast": "$1.46"
     },
     {
@@ -1907,17 +1871,8 @@
       "company": "Arm Holdings plc",
       "sector": "",
       "time": "",
-      "marketCap": 171727880000,
+      "marketCap": 161864090000,
       "epsForecast": "$0.22"
-    },
-    {
-      "date": "2026-11-04",
-      "ticker": "UBER",
-      "company": "Uber Technologies, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 131824943000,
-      "epsForecast": "$0.94"
     },
     {
       "date": "2026-11-04",
@@ -1925,7 +1880,7 @@
       "company": "Applovin Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 128383992000,
+      "marketCap": 145241653000,
       "epsForecast": "$3.94"
     },
     {
@@ -1934,8 +1889,17 @@
       "company": "McKesson Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 123977368000,
+      "marketCap": 124883698000,
       "epsForecast": "$10.69"
+    },
+    {
+      "date": "2026-11-04",
+      "ticker": "UBER",
+      "company": "Uber Technologies, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 123636924000,
+      "epsForecast": "$0.94"
     },
     {
       "date": "2026-11-04",
@@ -1943,7 +1907,7 @@
       "company": "CVS Health Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 110098751000,
+      "marketCap": 104980857000,
       "epsForecast": "$1.62"
     },
     {
@@ -1952,7 +1916,7 @@
       "company": "Motorola Solutions, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 93739385000,
+      "marketCap": 90050781000,
       "epsForecast": "$3.99"
     },
     {
@@ -1961,7 +1925,7 @@
       "company": "Emerson Electric Company",
       "sector": "",
       "time": "",
-      "marketCap": 91605230000,
+      "marketCap": 83848020000,
       "epsForecast": "$1.85"
     },
     {
@@ -1970,26 +1934,8 @@
       "company": "MercadoLibre, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 75007943000,
+      "marketCap": 71989461000,
       "epsForecast": "$9.41"
-    },
-    {
-      "date": "2026-11-04",
-      "ticker": "MFC",
-      "company": "Manulife Financial Corp",
-      "sector": "",
-      "time": "",
-      "marketCap": 69623366000,
-      "epsForecast": "$0.83"
-    },
-    {
-      "date": "2026-11-04",
-      "ticker": "GWW",
-      "company": "W.W. Grainger, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 69314904000,
-      "epsForecast": "$11.64"
     },
     {
       "date": "2026-11-04",
@@ -1997,17 +1943,26 @@
       "company": "Cencora, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 68310168000,
+      "marketCap": 68291129000,
       "epsForecast": "$4.56"
     },
     {
       "date": "2026-11-04",
-      "ticker": "DDOG",
-      "company": "Datadog, Inc.",
+      "ticker": "GWW",
+      "company": "W.W. Grainger, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 67348877000,
-      "epsForecast": "$0.18"
+      "marketCap": 66881032000,
+      "epsForecast": "$11.64"
+    },
+    {
+      "date": "2026-11-04",
+      "ticker": "MFC",
+      "company": "Manulife Financial Corp",
+      "sector": "",
+      "time": "",
+      "marketCap": 66394137000,
+      "epsForecast": "$0.83"
     },
     {
       "date": "2026-11-04",
@@ -2015,17 +1970,17 @@
       "company": "Allstate Corporation (The)",
       "sector": "",
       "time": "",
-      "marketCap": 66165522000,
+      "marketCap": 64468017000,
       "epsForecast": "$7.03"
     },
     {
       "date": "2026-11-04",
-      "ticker": "MET",
-      "company": "MetLife, Inc.",
+      "ticker": "DDOG",
+      "company": "Datadog, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 62548845000,
-      "epsForecast": "$2.71"
+      "marketCap": 62969430000,
+      "epsForecast": "$0.18"
     },
     {
       "date": "2026-11-04",
@@ -2033,7 +1988,7 @@
       "company": "Edwards Lifesciences Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 61910249000,
+      "marketCap": 60409500000,
       "epsForecast": "$0.73"
     },
     {
@@ -2042,8 +1997,17 @@
       "company": "Aflac Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 61281817000,
+      "marketCap": 59239088000,
       "epsForecast": "$1.80"
+    },
+    {
+      "date": "2026-11-04",
+      "ticker": "MET",
+      "company": "MetLife, Inc.",
+      "sector": "",
+      "time": "",
+      "marketCap": 57540162000,
+      "epsForecast": "$2.71"
     },
     {
       "date": "2026-11-04",
@@ -2051,17 +2015,8 @@
       "company": "Medline Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 51521139000,
+      "marketCap": 52323488000,
       "epsForecast": "$0.32"
-    },
-    {
-      "date": "2026-11-04",
-      "ticker": "CVE",
-      "company": "Cenovus Energy Inc",
-      "sector": "",
-      "time": "",
-      "marketCap": 51393221000,
-      "epsForecast": "$1.21"
     },
     {
       "date": "2026-11-05",
@@ -2069,7 +2024,7 @@
       "company": "Toyota Motor Corp Ltd Ord",
       "sector": "",
       "time": "",
-      "marketCap": 283123057000,
+      "marketCap": 269267993000,
       "epsForecast": ""
     },
     {
@@ -2078,7 +2033,7 @@
       "company": "ConocoPhillips",
       "sector": "",
       "time": "",
-      "marketCap": 162370077000,
+      "marketCap": 159851692000,
       "epsForecast": "$3.06"
     },
     {
@@ -2087,7 +2042,7 @@
       "company": "Sony Group Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 154889306000,
+      "marketCap": 149405975000,
       "epsForecast": "$0.38"
     },
     {
@@ -2096,7 +2051,7 @@
       "company": "Cloudflare, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 137626206000,
+      "marketCap": 118581248000,
       "epsForecast": "$0.02"
     },
     {
@@ -2105,7 +2060,7 @@
       "company": "Parker-Hannifin Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 119930659000,
+      "marketCap": 116541178000,
       "epsForecast": "$8.23"
     },
     {
@@ -2114,7 +2069,7 @@
       "company": "Southern Company (The)",
       "sector": "",
       "time": "",
-      "marketCap": 111559492000,
+      "marketCap": 109359038000,
       "epsForecast": "$1.71"
     },
     {
@@ -2123,7 +2078,7 @@
       "company": "Airbnb, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 106027868000,
+      "marketCap": 108148892000,
       "epsForecast": "$2.86"
     },
     {
@@ -2132,7 +2087,7 @@
       "company": "Duke Energy Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 103054049000,
+      "marketCap": 100652548000,
       "epsForecast": "$1.87"
     },
     {
@@ -2141,7 +2096,7 @@
       "company": "Canadian Natural Resources Limited",
       "sector": "",
       "time": "",
-      "marketCap": 96236298000,
+      "marketCap": 95372083000,
       "epsForecast": "$1.05"
     },
     {
@@ -2150,7 +2105,7 @@
       "company": "Monster Beverage Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 88381661000,
+      "marketCap": 83820659000,
       "epsForecast": "$0.30"
     },
     {
@@ -2159,7 +2114,7 @@
       "company": "EOG Resources, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 77725966000,
+      "marketCap": 76699369000,
       "epsForecast": "$4.45"
     },
     {
@@ -2168,7 +2123,7 @@
       "company": "Simon Property Group, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 75003347000,
+      "marketCap": 72929862000,
       "epsForecast": "$3.32"
     },
     {
@@ -2177,7 +2132,7 @@
       "company": "The Cigna Group",
       "sector": "",
       "time": "",
-      "marketCap": 72152269000,
+      "marketCap": 69904597000,
       "epsForecast": "$7.46"
     },
     {
@@ -2186,17 +2141,8 @@
       "company": "Air Products and Chemicals, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 70923395000,
+      "marketCap": 66324779000,
       "epsForecast": "$3.60"
-    },
-    {
-      "date": "2026-11-05",
-      "ticker": "KMB",
-      "company": "Kimberly-Clark Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 67363140000,
-      "epsForecast": "$1.69"
     },
     {
       "date": "2026-11-05",
@@ -2204,7 +2150,7 @@
       "company": "TC Energy Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 67038835000,
+      "marketCap": 66210222000,
       "epsForecast": "$0.64"
     },
     {
@@ -2213,17 +2159,17 @@
       "company": "Targa Resources, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 66960163000,
+      "marketCap": 65996812000,
       "epsForecast": "$2.81"
     },
     {
       "date": "2026-11-05",
-      "ticker": "WPM",
-      "company": "Wheaton Precious Metals Corp.",
+      "ticker": "KMB",
+      "company": "Kimberly-Clark Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 63154627000,
-      "epsForecast": "$0.91"
+      "marketCap": 63681085000,
+      "epsForecast": "$1.69"
     },
     {
       "date": "2026-11-05",
@@ -2231,8 +2177,17 @@
       "company": "Cardinal Health, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 62432322000,
+      "marketCap": 61905330000,
       "epsForecast": "$2.92"
+    },
+    {
+      "date": "2026-11-05",
+      "ticker": "WPM",
+      "company": "Wheaton Precious Metals Corp.",
+      "sector": "",
+      "time": "",
+      "marketCap": 60392931000,
+      "epsForecast": "$0.91"
     },
     {
       "date": "2026-11-05",
@@ -2240,7 +2195,7 @@
       "company": "Cummins Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 60869435000,
+      "marketCap": 57931858000,
       "epsForecast": "$8.38"
     },
     {
@@ -2249,7 +2204,7 @@
       "company": "Becton, Dickinson and Company",
       "sector": "",
       "time": "",
-      "marketCap": 58986557000,
+      "marketCap": 55657415000,
       "epsForecast": "$4.06"
     },
     {
@@ -2258,17 +2213,8 @@
       "company": "Sempra",
       "sector": "",
       "time": "",
-      "marketCap": 53526606000,
+      "marketCap": 51603493000,
       "epsForecast": "$1.20"
-    },
-    {
-      "date": "2026-11-05",
-      "ticker": "ONC",
-      "company": "BeOne Medicines Ltd.",
-      "sector": "",
-      "time": "",
-      "marketCap": 51528528000,
-      "epsForecast": "$2.34"
     },
     {
       "date": "2026-11-05",
@@ -2276,8 +2222,17 @@
       "company": "Vivmark Residential",
       "sector": "",
       "time": "",
-      "marketCap": 51438875000,
+      "marketCap": 50950754000,
       "epsForecast": "$0.97"
+    },
+    {
+      "date": "2026-11-05",
+      "ticker": "ONC",
+      "company": "BeOne Medicines Ltd.",
+      "sector": "",
+      "time": "",
+      "marketCap": 50235486000,
+      "epsForecast": "$2.34"
     },
     {
       "date": "2026-11-06",
@@ -2285,7 +2240,7 @@
       "company": "Enbridge Inc",
       "sector": "",
       "time": "",
-      "marketCap": 108337644000,
+      "marketCap": 106643948000,
       "epsForecast": "$0.36"
     },
     {
@@ -2294,7 +2249,7 @@
       "company": "Moderna, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 102506676000,
+      "marketCap": 96583025000,
       "epsForecast": "($1.10)"
     },
     {
@@ -2303,7 +2258,7 @@
       "company": "Brookfield Asset Management",
       "sector": "",
       "time": "",
-      "marketCap": 86351176000,
+      "marketCap": 81553760000,
       "epsForecast": "$0.44"
     },
     {
@@ -2312,7 +2267,7 @@
       "company": "Humana Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 51597558000,
+      "marketCap": 51073909000,
       "epsForecast": "($1.03)"
     },
     {
@@ -2321,7 +2276,7 @@
       "company": "Constellation Energy Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 87216488000,
+      "marketCap": 81981039000,
       "epsForecast": "$3.90"
     },
     {
@@ -2330,7 +2285,7 @@
       "company": "KKR & Co. Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 84548067000,
+      "marketCap": 78490436000,
       "epsForecast": "$1.41"
     },
     {
@@ -2339,7 +2294,7 @@
       "company": "Barrick Mining Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 61744177000,
+      "marketCap": 56854888000,
       "epsForecast": "$0.74"
     },
     {
@@ -2348,17 +2303,8 @@
       "company": "Occidental Petroleum Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 54554255000,
+      "marketCap": 52574466000,
       "epsForecast": "$1.43"
-    },
-    {
-      "date": "2026-11-09",
-      "ticker": "FERG",
-      "company": "Ferguson Enterprises Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 50122068000,
-      "epsForecast": "$3.28"
     },
     {
       "date": "2026-11-10",
@@ -2366,7 +2312,7 @@
       "company": "Petroleo Brasileiro S.A.- Petrobras",
       "sector": "",
       "time": "",
-      "marketCap": 106267599000,
+      "marketCap": 104656511000,
       "epsForecast": "$1.38"
     },
     {
@@ -2375,7 +2321,7 @@
       "company": "Petroleo Brasileiro S.A.- Petrobras",
       "sector": "",
       "time": "",
-      "marketCap": 106267599000,
+      "marketCap": 104656511000,
       "epsForecast": ""
     },
     {
@@ -2384,17 +2330,8 @@
       "company": "Transdigm Group Incorporated",
       "sector": "",
       "time": "",
-      "marketCap": 66426003000,
+      "marketCap": 68877091000,
       "epsForecast": "$11.43"
-    },
-    {
-      "date": "2026-11-11",
-      "ticker": "FNV",
-      "company": "Franco-Nevada Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 51507294000,
-      "epsForecast": "$1.77"
     },
     {
       "date": "2026-11-12",
@@ -2402,7 +2339,7 @@
       "company": "Cisco Systems, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 431540371000,
+      "marketCap": 457639395000,
       "epsForecast": "$1.15"
     },
     {
@@ -2411,7 +2348,7 @@
       "company": "Applied Materials, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 255220941000,
+      "marketCap": 235619074000,
       "epsForecast": "$4.06"
     },
     {
@@ -2420,7 +2357,7 @@
       "company": "Brookfield Corporation Ltd.",
       "sector": "",
       "time": "",
-      "marketCap": 75926184000,
+      "marketCap": 71722549000,
       "epsForecast": "$0.72"
     },
     {
@@ -2429,7 +2366,7 @@
       "company": "Nu Holdings Ltd.",
       "sector": "",
       "time": "",
-      "marketCap": 58219528000,
+      "marketCap": 59384889000,
       "epsForecast": "$0.22"
     },
     {
@@ -2438,7 +2375,7 @@
       "company": "Mitsubishi UFJ Financial Group Inc",
       "sector": "",
       "time": "",
-      "marketCap": 226026881000,
+      "marketCap": 217680577000,
       "epsForecast": "$0.45"
     },
     {
@@ -2447,7 +2384,7 @@
       "company": "Sumitomo Mitsui Financial Group Inc",
       "sector": "",
       "time": "",
-      "marketCap": 146209456000,
+      "marketCap": 141423034000,
       "epsForecast": "$0.24"
     },
     {
@@ -2456,7 +2393,7 @@
       "company": "Mizuho Financial Group, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 120135197000,
+      "marketCap": 115777962000,
       "epsForecast": ""
     },
     {
@@ -2465,7 +2402,7 @@
       "company": "NVIDIA Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 3345321030000,
+      "marketCap": 3013680040000,
       "epsForecast": "$2.47"
     },
     {
@@ -2474,7 +2411,7 @@
       "company": "Home Depot, Inc. (The)",
       "sector": "",
       "time": "",
-      "marketCap": 356023697000,
+      "marketCap": 344408719000,
       "epsForecast": "$3.86"
     },
     {
@@ -2483,7 +2420,7 @@
       "company": "Walt Disney Company (The)",
       "sector": "",
       "time": "",
-      "marketCap": 222095098000,
+      "marketCap": 226160214000,
       "epsForecast": "$1.67"
     },
     {
@@ -2492,7 +2429,7 @@
       "company": "Palo Alto Networks, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 373669954000,
+      "marketCap": 360517534000,
       "epsForecast": "$0.52"
     },
     {
@@ -2501,7 +2438,7 @@
       "company": "TJX Companies, Inc. (The)",
       "sector": "",
       "time": "",
-      "marketCap": 150193029000,
+      "marketCap": 145531978000,
       "epsForecast": "$1.33"
     },
     {
@@ -2510,7 +2447,7 @@
       "company": "Lowe's Companies, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 130920530000,
+      "marketCap": 128137732000,
       "epsForecast": "$2.86"
     },
     {
@@ -2519,7 +2456,7 @@
       "company": "Target Corporation",
       "sector": "",
       "time": "",
-      "marketCap": 80905019000,
+      "marketCap": 74697925000,
       "epsForecast": "$2.05"
     },
     {
@@ -2528,7 +2465,7 @@
       "company": "Walmart Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 995510060000,
+      "marketCap": 986799730000,
       "epsForecast": "$0.64"
     },
     {
@@ -2537,7 +2474,7 @@
       "company": "Alibaba Group Holding Limited",
       "sector": "",
       "time": "",
-      "marketCap": 209399693000,
+      "marketCap": 206613840000,
       "epsForecast": "$1.56"
     },
     {
@@ -2546,7 +2483,7 @@
       "company": "PDD Holdings Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 123380007000,
+      "marketCap": 124490252000,
       "epsForecast": "$2.61"
     },
     {
@@ -2555,7 +2492,7 @@
       "company": "Intuit Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 72279384000,
+      "marketCap": 73742033000,
       "epsForecast": "$2.47"
     },
     {
@@ -2564,7 +2501,7 @@
       "company": "NetEase, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 66729054000,
+      "marketCap": 68247802000,
       "epsForecast": "$2.37"
     },
     {
@@ -2573,7 +2510,7 @@
       "company": "Ross Stores, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 62716633000,
+      "marketCap": 60415226000,
       "epsForecast": "$1.85"
     },
     {
@@ -2582,7 +2519,7 @@
       "company": "CrowdStrike Holdings, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 275488768000,
+      "marketCap": 241747034000,
       "epsForecast": "$0"
     },
     {
@@ -2591,17 +2528,8 @@
       "company": "Hewlett Packard Enterprise Company",
       "sector": "",
       "time": "",
-      "marketCap": 61355422000,
+      "marketCap": 58089857000,
       "epsForecast": "$1.18"
-    },
-    {
-      "date": "2026-11-23",
-      "ticker": "A",
-      "company": "Agilent Technologies, Inc.",
-      "sector": "",
-      "time": "",
-      "marketCap": 51979223000,
-      "epsForecast": "$1.72"
     },
     {
       "date": "2026-11-24",
@@ -2609,7 +2537,7 @@
       "company": "Dell Technologies Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 212450476000,
+      "marketCap": 205759382000,
       "epsForecast": "$6.55"
     },
     {
@@ -2618,7 +2546,7 @@
       "company": "Analog Devices, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 163752804000,
+      "marketCap": 158264771000,
       "epsForecast": "$3.89"
     },
     {
@@ -2627,7 +2555,7 @@
       "company": "Medtronic plc",
       "sector": "",
       "time": "",
-      "marketCap": 115428327000,
+      "marketCap": 110203888000,
       "epsForecast": "$1.34"
     },
     {
@@ -2636,7 +2564,7 @@
       "company": "Deere & Company",
       "sector": "",
       "time": "",
-      "marketCap": 178281710000,
+      "marketCap": 171082711000,
       "epsForecast": "$4.07"
     },
     {
@@ -2645,7 +2573,7 @@
       "company": "Marvell Technology, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 128839582000,
+      "marketCap": 127487164000,
       "epsForecast": "$0.79"
     },
     {
@@ -2654,7 +2582,7 @@
       "company": "Salesforce, Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 143447163000,
+      "marketCap": 134858318000,
       "epsForecast": "$2.41"
     },
     {
@@ -2663,7 +2591,7 @@
       "company": "Bank Of Montreal",
       "sector": "",
       "time": "",
-      "marketCap": 110004281000,
+      "marketCap": 105655624000,
       "epsForecast": "$2.66"
     },
     {
@@ -2672,7 +2600,7 @@
       "company": "Snowflake Inc.",
       "sector": "",
       "time": "",
-      "marketCap": 100637188000,
+      "marketCap": 99518718000,
       "epsForecast": "($0.32)"
     },
     {
@@ -2681,7 +2609,7 @@
       "company": "Bank of Nova Scotia (The)",
       "sector": "",
       "time": "",
-      "marketCap": 100383580000,
+      "marketCap": 97321574000,
       "epsForecast": "$1.54"
     },
     {
@@ -2690,7 +2618,7 @@
       "company": "Royal Bank Of Canada",
       "sector": "",
       "time": "",
-      "marketCap": 260415111000,
+      "marketCap": 251151974000,
       "epsForecast": "$2.94"
     },
     {
@@ -2699,7 +2627,7 @@
       "company": "Toronto Dominion Bank (The)",
       "sector": "",
       "time": "",
-      "marketCap": 181342978000,
+      "marketCap": 179643711000,
       "epsForecast": "$1.76"
     },
     {
@@ -2708,25 +2636,16 @@
       "company": "Canadian Imperial Bank of Commerce",
       "sector": "",
       "time": "",
-      "marketCap": 98222350000,
+      "marketCap": 94067745000,
       "epsForecast": "$1.73"
-    },
-    {
-      "date": "2026-12-08",
-      "ticker": "BHP",
-      "company": "BHP Group Limited",
-      "sector": "",
-      "time": "",
-      "marketCap": 193096417000,
-      "epsForecast": ""
     },
     {
       "date": "2026-12-08",
       "ticker": "SNPS",
       "company": "Synopsys, Inc.",
       "sector": "",
-      "time": "AMC",
-      "marketCap": 77890716000,
+      "time": "",
+      "marketCap": 84774306000,
       "epsForecast": "$3.09"
     },
     {
@@ -2734,8 +2653,8 @@
       "ticker": "AZO",
       "company": "AutoZone, Inc.",
       "sector": "",
-      "time": "BMO",
-      "marketCap": 50632634000,
+      "time": "",
+      "marketCap": 50891112000,
       "epsForecast": "$36.06"
     },
     {
@@ -2743,8 +2662,8 @@
       "ticker": "AVGO",
       "company": "Broadcom Inc.",
       "sector": "",
-      "time": "AMC",
-      "marketCap": 1514099970000,
+      "time": "",
+      "marketCap": 1540259450000,
       "epsForecast": "$3.45"
     },
     {
@@ -2752,8 +2671,8 @@
       "ticker": "ADBE",
       "company": "Adobe Inc.",
       "sector": "",
-      "time": "AMC",
-      "marketCap": 85079122000,
+      "time": "",
+      "marketCap": 79402639000,
       "epsForecast": "$5.11"
     },
     {
@@ -2761,9 +2680,9 @@
       "ticker": "COST",
       "company": "Costco Wholesale Corporation",
       "sector": "",
-      "time": "AMC",
-      "marketCap": 489675653000,
-      "epsForecast": "$4.90"
+      "time": "",
+      "marketCap": 473245614000,
+      "epsForecast": "$4.92"
     },
     {
       "date": "2026-12-14",
@@ -2771,8 +2690,17 @@
       "company": "Oracle Corporation",
       "sector": "",
       "time": "AMC",
-      "marketCap": 294874743000,
+      "marketCap": 292576690000,
       "epsForecast": "$1.56"
+    },
+    {
+      "date": "2026-12-15",
+      "ticker": "BHP",
+      "company": "BHP Group Limited",
+      "sector": "",
+      "time": "",
+      "marketCap": 190301733000,
+      "epsForecast": ""
     },
     {
       "date": "2026-12-17",
@@ -2780,8 +2708,8 @@
       "company": "Micron Technology, Inc.",
       "sector": "",
       "time": "AMC",
-      "marketCap": 823599100000,
-      "epsForecast": "$37.95"
+      "marketCap": 803991260000,
+      "epsForecast": "$38.01"
     },
     {
       "date": "2026-12-17",
@@ -2789,7 +2717,7 @@
       "company": "Accenture plc",
       "sector": "",
       "time": "BMO",
-      "marketCap": 171614339000,
+      "marketCap": 161047544000,
       "epsForecast": "$3.90"
     },
     {
@@ -2798,7 +2726,7 @@
       "company": "Cintas Corporation",
       "sector": "",
       "time": "BMO",
-      "marketCap": 88301560000,
+      "marketCap": 87475642000,
       "epsForecast": "$1.36"
     },
     {
@@ -2807,26 +2735,8 @@
       "company": "Nike, Inc.",
       "sector": "",
       "time": "AMC",
-      "marketCap": 51599630000,
+      "marketCap": 50634179000,
       "epsForecast": "$0.36"
-    },
-    {
-      "date": "2026-12-17",
-      "ticker": "HEI",
-      "company": "Heico Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 51223884000,
-      "epsForecast": "$1.62"
-    },
-    {
-      "date": "2026-12-17",
-      "ticker": "HEI.A",
-      "company": "Heico Corporation",
-      "sector": "",
-      "time": "",
-      "marketCap": 51223884000,
-      "epsForecast": ""
     }
   ]
 }

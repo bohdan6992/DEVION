@@ -3,7 +3,7 @@
 import React from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
-import { MARKET_TYPES, type MarketTypeKey, type MarketTypeMeta } from "../../../lib/marketType";
+import { marketLabelsOf, type MarketScheme, type MarketTypeInfo, type MarketTypeKey, type MarketTypeMeta } from "../../../lib/marketType";
 
 /**
  * The MARKET TYPE strip: keep only the days of the chosen type(s). One or several at once; FULL (the
@@ -51,7 +51,7 @@ const SVG = {
   strokeLinejoin: "round" as const,
 };
 
-const ICONS: Record<MarketTypeKey, React.ReactNode> = {
+const TYPE_ICONS = {
   // a crash: a jagged line that falls off a cliff, with the arrowhead
   PANIC: (
     <svg {...SVG} className="shrink-0">
@@ -115,6 +115,17 @@ const ICONS: Record<MarketTypeKey, React.ReactNode> = {
       <path d="M12 17.6h.01" />
     </svg>
   ),
+} satisfies Record<string, React.ReactNode>;
+
+/** The five states reuse the pictures that already mean the same thing: crash, slide, flat, climb, spike. */
+const ICONS: Record<MarketTypeKey, React.ReactNode> = {
+  ...TYPE_ICONS,
+  STRONG_DOWN: TYPE_ICONS.PANIC,
+  DOWN: TYPE_ICONS.RISK_OFF,
+  FLAT: TYPE_ICONS.QUIET,
+  UP: TYPE_ICONS.RISK_ON,
+  STRONG_UP: TYPE_ICONS.EUPHORIA,
+  NO_DATA: TYPE_ICONS.UNKNOWN,
 };
 
 /** FULL: every type at once - the "all bars" glyph the ACTIVE / INACTIVE / ALL strip uses. */
@@ -137,7 +148,7 @@ const fmtPct = (v: number | null | undefined) => (v == null || !Number.isFinite(
 type Tip = { title: string; body: string; pct?: string; footer?: string; tone: string; glow: string; left: number; top: number };
 
 /** What one type's tooltip says: its name, what it means (the hint minus its own "NAME - " prefix), the count. */
-function tipFor(t: (typeof MARKET_TYPES)[number], n: number | undefined, total: number, stats?: MarketTypePctStats | null, state: 0 | 1 | 2 = 0): Omit<Tip, "left" | "top"> {
+function tipFor(t: MarketTypeInfo, n: number | undefined, total: number, stats?: MarketTypePctStats | null, state: 0 | 1 | 2 = 0): Omit<Tip, "left" | "top"> {
   const st = stats?.[t.key];
   const stateLine = state === 1 ? "APPLIED - click to reject" : state === 2 ? "REJECTED - click to reset" : "click to apply";
   return {
@@ -164,7 +175,7 @@ function TipCard({ tip }: { tip: Tip }) {
       {tip.pct ? <div className="mt-1.5 text-[10px] font-mono text-zinc-300">{tip.pct}</div> : null}
       {tip.footer ? <div className="mt-1.5 text-[10px] font-mono text-zinc-500">{tip.footer}</div> : null}
       <div className="mt-1.5 border-t border-white/5 pt-1.5 text-[9px] font-mono uppercase tracking-[0.14em] text-zinc-600">
-        09:19 ET &middot; SPY QQQ VXX &middot; size, not direction
+        09:19 ET &middot; SPY QQQ VXX
       </div>
     </div>
   );
@@ -176,13 +187,16 @@ export function MarketTypeToggle({
   meta,
   stats,
   className,
+  scheme = "type",
 }: {
   value: readonly MarketTypeKey[];
   onChange: (next: MarketTypeKey[]) => void;
   meta?: MarketTypeMeta | null;
   stats?: MarketTypePctStats | null;
   className?: string;
+  scheme?: MarketScheme;
 }) {
+  const types = marketLabelsOf(scheme);
   // inc = applied types, exc = rejected types (disjoint). `value` is the EFFECTIVE list the page keeps.
   //
   // Only the effective list is saved, so after a reload the pills are rebuilt from it - as the
@@ -191,7 +205,7 @@ export function MarketTypeToggle({
   const fromValue = (list: readonly MarketTypeKey[]): { inc: Set<string>; exc: Set<string> } => {
     if (list.length === 0) return { inc: new Set(), exc: new Set() };
     const keep = new Set<string>(list);
-    const rejected = MARKET_TYPES.filter((t) => !keep.has(t.key)).map((t) => t.key);
+    const rejected = types.filter((t) => !keep.has(t.key)).map((t) => t.key);
     return rejected.length < list.length
       ? { inc: new Set(), exc: new Set(rejected) }
       : { inc: new Set(list), exc: new Set() };
@@ -200,8 +214,8 @@ export function MarketTypeToggle({
   const [exc, setExc] = React.useState<Set<string>>(() => fromValue(value).exc);
 
   const effective = (a: Set<string>, e: Set<string>): MarketTypeKey[] => {
-    const base = MARKET_TYPES.filter((t) => (a.size > 0 ? a.has(t.key) : true) && !e.has(t.key)).map((t) => t.key);
-    return base.length >= MARKET_TYPES.length ? [] : base; // everything kept = FULL
+    const base = types.filter((t) => (a.size > 0 ? a.has(t.key) : true) && !e.has(t.key)).map((t) => t.key);
+    return base.length >= types.length ? [] : base; // everything kept = FULL
   };
   const keyOf = (list: readonly string[]) => [...list].sort().join("|");
 
@@ -226,7 +240,7 @@ export function MarketTypeToggle({
     else if (cur === 1) { a.delete(key); e.add(key); }
     else e.delete(key);
     // Rejecting the last remaining type would keep no day at all: skip to untouched instead.
-    const kept = MARKET_TYPES.filter((m) => (a.size > 0 ? a.has(m.key) : true) && !e.has(m.key)).length;
+    const kept = types.filter((m) => (a.size > 0 ? a.has(m.key) : true) && !e.has(m.key)).length;
     if (kept === 0) e.delete(key);
     setInc(a);
     setExc(e);
@@ -283,7 +297,7 @@ export function MarketTypeToggle({
       >
         {FULL_ICON}
       </button>
-      {MARKET_TYPES.map((t) => {
+      {types.map((t) => {
         const st = stateOf(t.key);
         const on = st === 1;
         const rejected = st === 2;

@@ -20,7 +20,25 @@
 
 import type { ScoutRanges } from "../scout/types";
 
-export type PfScoutClass = "pre" | "open" | "intra";
+/**
+ * The ten event classes the notebook rates: five BIRTH WINDOWS x two EVENT MODELS, the ARBITRAGE contract.
+ * The wire carries ONE key per pair of them ("blue_pas"); the toolbar shows two groups, never ten buttons.
+ *   ACTIVE   the event ends on its resolution and the track re-arms (several per window)
+ *   PASSIVE  one entry per session day, held to the window's close
+ * PRE/BLUE/ARK read one deviation series; OPEN and INTRA their own.
+ */
+export type PfScoutWindowKey = "pre" | "blue" | "ark" | "open" | "intra";
+export type PfScoutClass =
+  | "pre_act" | "pre_pas" | "blue_act" | "blue_pas" | "ark_act" | "ark_pas"
+  | "open_act" | "open_pas" | "intra_act" | "intra_pas";
+export const PF_SCOUT_WINDOW_KEYS: readonly PfScoutWindowKey[] = ["pre", "blue", "ark", "open", "intra"];
+export const PF_SCOUT_CLASSES: readonly PfScoutClass[] = PF_SCOUT_WINDOW_KEYS.flatMap(
+  (w) => [`${w}_act`, `${w}_pas`] as PfScoutClass[],
+);
+/** A class stored before the rebuild ("pre" | "open" | "intra") is the ACTIVE model of that window. */
+export function migratePfScoutClass(v: unknown): unknown {
+  return v === "pre" || v === "open" || v === "intra" ? `${v}_act` : v;
+}
 export type PfScoutSign = "pos" | "neg";
 
 /** Which direction the user is looking at. pos = leg A ran ahead of its B-implied value at entry. */
@@ -101,7 +119,7 @@ export type PfScoutSliceWire = {
   p: number[];
   /** date index (into meta.recentDates) */
   d: number[];
-  /** 0 none, 1 soft, 2 hard */
+  /** 0 none, 2 resolved (the binary outcome: "conv"; a pre-rebuild file's "hard" files here too) */
   st: number[];
   /** |entry_dev| at the confirmed entry, pp */
   ed: Array<number | null>;

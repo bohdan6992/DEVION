@@ -53,6 +53,18 @@ const isNumericBin = (b: PaperArbOptimizerRangeBucketDto) =>
   typeof b.fromValue === "number" && Number.isFinite(b.fromValue) &&
   typeof b.toValue === "number" && Number.isFinite(b.toValue);
 
+/** The strip of a pair parameter counts LEGS in the bin, each carrying half of its trade's P&L. */
+function stripBin(bin: PaperArbOptimizerRangeBucketDto, cells: PaperArbOptimizerParameterDto["pairCells"], i: number) {
+  if (!cells) return { trades: bin.trades, pnl: bin.totalPnlUsd };
+  let trades = 0, pnl = 0;
+  for (const c of cells) {
+    const legs = (c.low === i ? 1 : 0) + (c.high === i ? 1 : 0);
+    trades += legs * c.trades;
+    pnl += (legs * c.totalPnlUsd) / 2;
+  }
+  return { trades, pnl };
+}
+
 function evaluate(
   param: PaperArbOptimizerParameterDto,
   bins: PaperArbOptimizerRangeBucketDto[],
@@ -61,10 +73,21 @@ function evaluate(
   side: ScopeEdgeRow["side"],
 ): ScopeEdgeRow {
   let trades = 0, wins = 0, pnl = 0;
-  for (let i = lo; i <= hi; i++) {
-    trades += bins[i].trades;
-    wins += bins[i].wins;
-    pnl += bins[i].totalPnlUsd;
+  const cells = param.pairCells;
+  if (cells) {
+    // Both legs must be inside the bounds, so a pair parameter cannot be summed bin by bin.
+    for (const c of cells) {
+      if (c.low < lo || c.high > hi) continue;
+      trades += c.trades;
+      wins += c.wins;
+      pnl += c.totalPnlUsd;
+    }
+  } else {
+    for (let i = lo; i <= hi; i++) {
+      trades += bins[i].trades;
+      wins += bins[i].wins;
+      pnl += bins[i].totalPnlUsd;
+    }
   }
   const baseTrades = param.baseTrades;
   const basePnl = param.baseTotalPnlUsd;
@@ -88,7 +111,7 @@ function evaluate(
     removedPnl: basePnl - pnl,
     deltaPnl: pnl - basePnl,
     deltaAvg: keptAvg - baseAvg,
-    bins: bins.map((b, i) => ({ label: b.label, trades: b.trades, pnl: b.totalPnlUsd, kept: i >= lo && i <= hi })),
+    bins: bins.map((b, i) => ({ label: b.label, ...stripBin(b, cells, i), kept: i >= lo && i <= hi })),
   };
 }
 

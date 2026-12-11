@@ -7,7 +7,7 @@ import { apiGet } from "./api";
  * builders that read it are `useCallback`s built on demand by the run button, and a ref lets them see the
  * newest map without every scanner having to thread it through their dependency lists.
  */
-export function useMarketTypeByDay(rows: ReadonlyArray<{ dateNy?: string | null }>) {
+export function useMarketTypeByDay(rows: ReadonlyArray<{ dateNy?: string | null }>, scheme: "type" | "state" = "type") {
   const ref = useRef<Record<string, string>>({});
   const [, bump] = useState(0);
   const loadedRange = useRef("");
@@ -26,7 +26,7 @@ export function useMarketTypeByDay(rows: ReadonlyArray<{ dateNy?: string | null 
     if (!rangeKey || loadedRange.current === rangeKey) return;
     loadedRange.current = rangeKey;
     let dead = false;
-    apiGet<any>(`/api/market-type/days?dateFrom=${lo}&dateTo=${hi}`)
+    apiGet<any>(`/api/market-type/days?dateFrom=${lo}&dateTo=${hi}${scheme === "state" ? "&scheme=state" : ""}`)
       .then((j) => {
         if (dead || !j?.byDay || typeof j.byDay !== "object") return;
         ref.current = { ...ref.current, ...(j.byDay as Record<string, string>) };

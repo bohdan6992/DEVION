@@ -241,6 +241,8 @@ export type SaveModeControl = {
 };
 
 export type ExecutionSettingsPanelProps = {
+  /** Hours dictated by the strategy's selected window; the three time fields show them and lock. */
+  lockedTimes?: { start: string; entryStop: string; cutoff: string };
   /** What the bridge holds for this strategy's scheduled START; shown beside the START stepper. */
   scheduledStart?: ScheduledStartStatus | null;
   /**
@@ -315,7 +317,7 @@ export type ExecutionSettingsPanelProps = {
  * Same arrow-column pattern as every other spinner here (hover/focus only, flush right).
  */
 function TimePill({
-  title, ariaLabel, color, value, fallbackHour, onChange, effectiveMinutes, caesarOwnsClock,
+  title, ariaLabel, color, value, fallbackHour, onChange, effectiveMinutes, caesarOwnsClock, locked,
 }: {
   title: string;
   ariaLabel: string;
@@ -339,6 +341,8 @@ function TimePill({
    *  marker's own wording (it still reads these same fields, not different ones of its own), never
    *  whether the marker shows. */
   caesarOwnsClock?: boolean;
+  /** The time is set by the selected window: shown grey, not editable. */
+  locked?: boolean;
 }) {
   const [hRaw, mRaw] = value.split(":");
   const h = hRaw ?? fallbackHour;
@@ -356,10 +360,10 @@ function TimePill({
   const effClock = typeof effectiveMinutes === "number"
     ? { h: Math.floor((((effectiveMinutes % 1440) + 1440) % 1440) / 60), m: (((effectiveMinutes % 1440) + 1440) % 1440) % 60 }
     : null;
-  const diverges = effClock !== null && effectiveMinutes !== typedMinutes;
+  const diverges = !locked && effClock !== null && effectiveMinutes !== typedMinutes;
 
   return (
-    <div className="relative flex h-7 items-center gap-0.5 pl-2 pr-0 rounded-lg bg-black/45" title={title}>
+    <div className={clsx("relative flex h-7 items-center gap-0.5 pl-2 pr-0 rounded-lg bg-black/45", locked && "opacity-50")} title={locked ? "Set by the selected window — pick another window to edit." : title}>
       {diverges && effClock && (
         <div
           className="absolute -top-1.5 -right-1 z-10 flex h-3 w-3 items-center justify-center rounded-full bg-amber-500 text-[7px] font-bold text-black"
@@ -381,9 +385,10 @@ function TimePill({
           onChange={(e) => setH(clampInt(e.target.value, 0))}
           aria-label={`${ariaLabel} hour`}
           className={inputClass}
-          style={{ color }}
+          disabled={locked}
+          style={{ color: locked ? "#a1a1aa" : color }}
         />
-        <div className={arrowsClass}>
+        <div className={clsx(arrowsClass, locked && "hidden")}>
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setH(hNum + 1)} className={upClass} aria-label={`Increase ${ariaLabel} hour`}>▲</button>
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setH(hNum - 1)} className={downClass} aria-label={`Decrease ${ariaLabel} hour`}>▼</button>
         </div>
@@ -396,9 +401,10 @@ function TimePill({
           onChange={(e) => setM(clampInt(e.target.value, 0))}
           aria-label={`${ariaLabel} minute`}
           className={inputClass}
-          style={{ color }}
+          disabled={locked}
+          style={{ color: locked ? "#a1a1aa" : color }}
         />
-        <div className={arrowsClass}>
+        <div className={clsx(arrowsClass, locked && "hidden")}>
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setM(mNum + 5)} className={upClass} aria-label={`Increase ${ariaLabel} minute`}>▲</button>
           <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setM(mNum - 5)} className={downClass} aria-label={`Decrease ${ariaLabel} minute`}>▼</button>
         </div>
@@ -466,6 +472,7 @@ export function SaveModeButton({ saveMode }: { saveMode: SaveModeControl }) {
 }
 
 export default function ExecutionSettingsPanel({
+  lockedTimes,
   scheduledStart,
   effectiveStreamRules,
   caesarStrategyId,
@@ -512,6 +519,9 @@ export default function ExecutionSettingsPanel({
     sizingMode,
     startCutoffTime,
   } = filters;
+
+  // What is being typed into STEP, until the field loses focus.
+  const [stepDraft, setStepDraft] = React.useState<string | null>(null);
 
   // ENTRY defaults to CUTOFF when unset — that is the original single-time behaviour, and it keeps
   // the field showing a real value instead of a blank the user has to guess at.
@@ -668,8 +678,15 @@ export default function ExecutionSettingsPanel({
           inputMode="decimal"
           min={0.1}
           step={0.1}
-          value={formatDilutionStepValue(dilutionStep)}
-          onChange={(e) => applyDilutionStep(Number(e.target.value))}
+          value={stepDraft ?? formatDilutionStepValue(dilutionStep)}
+          // The typed text is kept while the field has focus: applying every keystroke turned "0." into the
+          // 0.3 fallback, so a decimal could not be typed at all.
+          onChange={(e) => {
+            setStepDraft(e.target.value);
+            const typed = Number(e.target.value);
+            if (typed > 0) applyDilutionStep(typed);
+          }}
+          onBlur={() => setStepDraft(null)}
           disabled={dilutionFieldsDisabled}
           className={clsx(
             "center-spin h-7 w-full bg-transparent border-0 !pl-2 !pr-4 text-[10px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none transition-all disabled:opacity-40",
@@ -680,7 +697,7 @@ export default function ExecutionSettingsPanel({
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => applyDilutionStep(stepDilutionStepValue(dilutionStep, 1))}
+            onClick={() => { setStepDraft(null); applyDilutionStep(stepDilutionStepValue(dilutionStep, 1)); }}
             disabled={dilutionFieldsDisabled}
             className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
             aria-label="Increase dilution step"
@@ -690,7 +707,7 @@ export default function ExecutionSettingsPanel({
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => applyDilutionStep(stepDilutionStepValue(dilutionStep, -1))}
+            onClick={() => { setStepDraft(null); applyDilutionStep(stepDilutionStepValue(dilutionStep, -1)); }}
             disabled={dilutionFieldsDisabled}
             className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors disabled:opacity-40"
             aria-label="Decrease dilution step"
@@ -971,8 +988,9 @@ export default function ExecutionSettingsPanel({
     <TimePill
       title="START: position-taking begins at this time, for every class (classes only select ratings, they impose no time window of their own). START later than CUTOFF means an overnight session: start tonight, stop tomorrow morning."
       ariaLabel="start"
+      locked={!!lockedTimes}
       color={SCANNER_MINT_HEX}
-      value={preStartTime}
+      value={lockedTimes?.start ?? preStartTime}
       fallbackHour="21"
       effectiveMinutes={effectiveStreamRules?.sessionStartMinutes}
       caesarOwnsClock={effectiveStreamRules?.caesarOwnsClock}
@@ -989,8 +1007,9 @@ export default function ExecutionSettingsPanel({
     <TimePill
       title="ENTRY STOP: after this time no NEW positions are taken, and the bridge print-closes the book. Leave equal to CUTOFF to stop entries at the close; set it earlier (e.g. 09:25 vs a 10:00 close) to give the dispatch queue time to flush."
       ariaLabel="entry stop"
+      locked={!!lockedTimes}
       color={IDENTITY_YELLOW_HEX}
-      value={entryStopValue}
+      value={lockedTimes?.entryStop ?? entryStopValue}
       fallbackHour="09"
       effectiveMinutes={effectiveStreamRules?.entryStopMinutes}
       caesarOwnsClock={effectiveStreamRules?.caesarOwnsClock}
@@ -1007,8 +1026,9 @@ export default function ExecutionSettingsPanel({
     <TimePill
       title="CUTOFF: end of the START..CUTOFF session. It is also the ENTRY STOP whenever ENTRY is left unset; the scheduled start uses it to know when a session is over."
       ariaLabel="cutoff"
+      locked={!!lockedTimes}
       color={SCANNER_CORAL_HEX}
-      value={startCutoffTime}
+      value={lockedTimes?.cutoff ?? startCutoffTime}
       fallbackHour="09"
       // entryStopMinutes is CUTOFF's own effective number ONLY while ENTRY STOP is left unset — the
       // backend's own fallback rule (ArbitrageLiveParamsService.ToStreamRules: "Entries stop at

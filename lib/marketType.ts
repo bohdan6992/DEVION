@@ -20,7 +20,14 @@ export type MarketTypeKey =
   | "VOL_CRUSH"
   | "RISK_ON"
   | "EUPHORIA"
-  | "UNKNOWN";
+  | "UNKNOWN"
+  // the five-state scheme (OPG•reversal) - see MARKET_STATES below
+  | "STRONG_DOWN"
+  | "DOWN"
+  | "FLAT"
+  | "UP"
+  | "STRONG_UP"
+  | "NO_DATA";
 
 export type MarketTypeInfo = {
   key: MarketTypeKey;
@@ -112,18 +119,81 @@ export const MARKET_TYPES: readonly MarketTypeInfo[] = [
   },
 ] as const;
 
-const KEYS: ReadonlySet<string> = new Set(MARKET_TYPES.map((t) => t.key));
+/**
+ * The FIVE-STATE scheme, used by OPG•reversal only (the bridge's MarketStateClassifier.cs owns the
+ * definition): score = (zSPY + zQQQ - zVXX) / 3 at 09:19 ET, cut at -1.5 / -0.5 / +0.5 / +1.5. Unlike the
+ * list above it is a signed scale, and it is the one the strategy's results were measured against: the
+ * state moves which side of the gap pays. Its words share nothing with the nine labels, so a list sent
+ * to the bridge says by itself which scheme it means.
+ */
+export const MARKET_STATES: readonly MarketTypeInfo[] = [
+  {
+    key: "STRONG_DOWN",
+    label: "SDWN",
+    tone: "text-[#f3a6b2]/80 hover:text-[#f3a6b2]",
+    toneOn: "text-[#f3a6b2]",
+    glow: "border-[#f3a6b2]/25 shadow-[0_10px_30px_rgba(243,166,178,0.14)]",
+    hint: "STRONG_DOWN - score at or below -1.5 sigma: SPY and QQQ far under the last close, VXX bid. About 9% of sessions.",
+  },
+  {
+    key: "DOWN",
+    label: "DOWN",
+    tone: "text-orange-300/80 hover:text-orange-200",
+    toneOn: "text-orange-200",
+    glow: "border-orange-400/25 shadow-[0_10px_30px_rgba(251,146,60,0.14)]",
+    hint: "DOWN - score between -1.5 and -0.5 sigma. About 16% of sessions.",
+  },
+  {
+    key: "FLAT",
+    label: "FLAT",
+    tone: "text-zinc-400 hover:text-white",
+    toneOn: "text-zinc-100",
+    glow: "border-zinc-400/25 shadow-[0_10px_30px_rgba(161,161,170,0.14)]",
+    hint: "FLAT - score between -0.5 and +0.5 sigma. The most common state, about 40% of sessions.",
+  },
+  {
+    key: "UP",
+    label: "UP",
+    tone: "text-emerald-300/80 hover:text-emerald-200",
+    toneOn: "text-emerald-200",
+    glow: "border-emerald-400/25 shadow-[0_10px_30px_rgba(52,211,153,0.14)]",
+    hint: "UP - score between +0.5 and +1.5 sigma. About 25% of sessions.",
+  },
+  {
+    key: "STRONG_UP",
+    label: "SUP",
+    tone: "text-yellow-300/80 hover:text-yellow-200",
+    toneOn: "text-yellow-200",
+    glow: "border-yellow-400/25 shadow-[0_10px_30px_rgba(250,204,21,0.14)]",
+    hint: "STRONG_UP - score above +1.5 sigma: SPY and QQQ far over the last close, VXX sold. About 10% of sessions.",
+  },
+  {
+    key: "NO_DATA",
+    label: "NODT",
+    tone: "text-zinc-500 hover:text-zinc-300",
+    toneOn: "text-zinc-200",
+    glow: "border-zinc-500/25 shadow-[0_10px_30px_rgba(113,113,122,0.14)]",
+    hint: "NO_DATA - the tape has no pre-open minute (09:16-09:19) for this session, or SPY/QQQ had no print. Not the same as FLAT: nobody measured it.",
+  },
+] as const;
 
-/** Loose spellings in, canonical keys out; anything unrecognised is dropped. Order follows MARKET_TYPES. */
-export function parseMarketTypes(v: unknown): MarketTypeKey[] {
+export type MarketScheme = "type" | "state";
+
+export const marketLabelsOf = (scheme: MarketScheme): readonly MarketTypeInfo[] =>
+  scheme === "state" ? MARKET_STATES : MARKET_TYPES;
+
+/** Loose spellings in, canonical keys out; anything unrecognised is dropped. Order follows the scheme's list. */
+export function parseMarketTypes(v: unknown, scheme: MarketScheme = "type"): MarketTypeKey[] {
+  const list = marketLabelsOf(scheme);
+  const known = new Set<string>(list.map((t) => t.key));
   if (!Array.isArray(v)) return [];
   const want = new Set<string>();
   for (const x of v) {
     if (typeof x !== "string") continue;
     const k = x.trim().replace(/[\s-]+/g, "_").toUpperCase();
-    if (KEYS.has(k)) want.add(k);
+    if (known.has(k)) want.add(k);
   }
-  return MARKET_TYPES.filter((t) => want.has(t.key)).map((t) => t.key);
+  return list.filter((t) => want.has(t.key)).map((t) => t.key);
 }
 
 /**

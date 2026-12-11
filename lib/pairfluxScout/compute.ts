@@ -8,6 +8,7 @@
  * class-close constant.
  */
 
+import { PF_SCOUT_CLASSES } from "./types";
 import type {
   PfScoutAnalyticsSummary,
   PfScoutClass,
@@ -46,7 +47,7 @@ const num = (v: number | null | undefined): number => (v === null || v === undef
 // decoding
 // ---------------------------------------------------------------------------------------------
 
-const PF_CLASSES: PfScoutClass[] = ["pre", "open", "intra"];
+const PF_CLASSES: readonly PfScoutClass[] = PF_SCOUT_CLASSES;
 
 function ratingCell(a: number[] | undefined): PfScoutRating | null {
   if (!a || a.length < 2 || !(a[1] > 0) || !Number.isFinite(a[0])) return null;
@@ -182,7 +183,7 @@ export function scan(
       if (s.date[i] < minDate) continue;
       if (regimeWanted !== null && meta.regimes[s.date[i]] !== regimeWanted) continue;
       // PRE has two separate sets of episodes: the ordinary model and the 04:02 one; the toggle picks which
-      if (s.cls === "pre" && s.alt[i] !== (p.model0402 ? 1 : 0)) continue;
+      if (s.cls === "pre_act" && s.alt[i] !== (p.model0402 ? 1 : 0)) continue;
       if (!ratingPasses(meta.pairs[s.pair[i]].rating[s.cls][s.sign], p)) continue;
       if (!pairStatsPass(meta.pairs[s.pair[i]].levels[s.cls], p)) continue;
 

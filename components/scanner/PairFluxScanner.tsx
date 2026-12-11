@@ -52,8 +52,8 @@ import { buildRangeValues, clampInt, clampNumber, fmtHms, formatDilutionStepValu
 import { scannerRealtimePnlUsd, scannerTickerAmountUsd } from "../../lib/scanner/pnl";
 import { PAPER_ARB_RATING_BANDS, normalizePaperArbRatingRules, passesScannerBinRatingFilter, ratingBandFromSession, scannerBinFilterEnabled, scannerSigBinSnapshot } from "../../lib/scanner/rating";
 import { buildScopeResearchSelectionFromDraft, computeScopeResearch, getEpisodeDateKey, scopeResearchFormatValue, scopeResearchMetricValue, scopeResearchOptionByValue, scopeResearchParameterValue, scopeResearchSummarize } from "../../lib/scanner/scopeCompute";
-import { buildCategoricalOptimizerParameter, buildFallbackBinRatingOptimizerParameter, buildFallbackOptimizerParameter, buildFallbackScopeOptimizerParameter, getOptimizerFallbackValue, scoreTailDamage, buildMarketTypeOptimizerParameter } from "../../lib/scanner/scopeOptimizer";
-import { DEFAULT_SHARED_RANGE_FILTER_MODES, OPTIMIZER_GROUP_DISPLAY_LABELS, OPTIMIZER_RANK_METRIC_OPTIONS, SCOPE_BIN_MODE_OPTIONS, RANGE_PRESET_OPTIONS, SCOPE_PARAMETER_BY_KEY, SCOPE_PARAMETER_DEFINITIONS, SCOPE_PARAMETER_SELECT_GROUPS, SCOPE_THRESHOLD_MODE_OPTIONS } from "../../lib/scanner/scopeParameters";
+import { buildCategoricalOptimizerParameter, pairCategory, buildFallbackBinRatingOptimizerParameter, buildFallbackOptimizerParameter, buildFallbackScopeOptimizerParameter, getOptimizerFallbackValue, scoreTailDamage, buildMarketTypeOptimizerParameter } from "../../lib/scanner/scopeOptimizer";
+import { DEFAULT_SHARED_RANGE_FILTER_MODES, OPTIMIZER_GROUP_DISPLAY_LABELS, OPTIMIZER_RANK_METRIC_OPTIONS, SCOPE_BIN_MODE_OPTIONS, RANGE_PRESET_OPTIONS, SCOPE_PARAMETER_DEFINITIONS as SCOPE_PARAMETER_DEFINITIONS_ALL, SCOPE_PARAMETER_SELECT_GROUPS as SCOPE_PARAMETER_SELECT_GROUPS_ALL, SCOPE_THRESHOLD_MODE_OPTIONS } from "../../lib/scanner/scopeParameters";
 import { SCOPE_OPTIMIZER_MAX_BINS, SCOPE_OPTIMIZER_MIN_BINS } from "../../lib/scanner/types";
 import type { DateMode, EpisodeScanResult, EpisodeSortKey, GlassSelectOption, OptimizerImpactRow, OptimizerRangeGroupKey, OptimizerRangeGroupStatus, OptimizerRangeRankMetric, OptimizerResultRow, OptimizerScenario, PaperArbActiveRow, PaperArbAnalyticsRequest, PaperArbAnalyticsResponse, PaperArbCloseMode, PaperArbClosedDto, PaperArbDilutionMode, PaperArbEquityPointDto, PaperArbMetric, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, PaperArbOptimizerRangesResponse, PaperArbPnlMode, PaperArbPriceMode, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbRatingType, PaperArbSession, PaperArbSizingMode, PaperListMode, PrimaryPanelKey, ScannerLogContext, ScopeBatchResponse, ScopeBatchScenarioRequest, ScopePanelKey, ScopeOptimizerBinMode, ScopeParameterDefinition, ScopeResearchChartType, ScopeResearchComputed, ScopeResearchDraft, ScopeResearchParameterKey, ScopeResearchResultKey, ScopeResearchSelection, ScopeResearchThresholdMode, SharedRangeFilterKey, SharedRangeFilterMode, SortDir, TabKey, TriMode, ZapMode } from "../../lib/scanner/types";
 import { ScannerAnalyticsLog } from "./shared/AnalyticsLog";
@@ -76,15 +76,26 @@ import { ScannerRateButton, ScannerStatsButton, useStatsToggle } from "../shared
 import { ScannerMarketControl, useMarketFilter } from "../shared/filters/ScannerMarketControl";
 import { parseMarketTypes } from "../../lib/marketType";
 import { useMarketTypeByDay } from "../../lib/scanner/useMarketTypeByDay";
+import { usePersistentState } from "@/lib/usePersistentState";
 // Everything this scanner varies from the shared shell. Adding a strategy means adding one of
 // these (plus its bespoke panels) — not forking the scanner.
 const STRATEGY = defineScannerStrategy({
   key: "pairflux",
-  defaultScopeAxes: { left: "peakMetricAbs", right: "startMetricAbs" },
-  // Unlike Arbitrage, PairFlux DOES have a single entry deviation: the pair spread at the moment
-  // the divergence is confirmed, in percentage points (entry_dev) and in units of the pair's own
-  // sigma (peak_z). Both DEV axes therefore stay — they are the strategy's primary parameter.
+  defaultScopeAxes: { left: "endMetricAbs", right: "startMetricAbs" },
+  // The deviation is read only twice, at entry (Start) and at exit (End), both in the selected unit.
+  excludeScopeParameters: ["peakMetricAbs", "reversionAbs", "reversionPct", "entryDevSig", "entryDevPct"],
 });
+
+// Entries stop at 15:49: live, the print close goes out at ENTRY STOP and has to reach the closing auction.
+const INTRA_TIMES = { start: "09:45", entryStop: "15:49", cutoff: "16:00" };
+
+const HIDDEN_SCOPE_KEYS = new Set(["peakabs", "exitabs", "devsig", "devpct"]);
+const SCOPE_PARAMETER_DEFINITIONS = SCOPE_PARAMETER_DEFINITIONS_ALL.filter((item) => !HIDDEN_SCOPE_KEYS.has(item.key));
+const SCOPE_PARAMETER_BY_KEY = new Map(SCOPE_PARAMETER_DEFINITIONS.map((item) => [item.key, item]));
+const SCOPE_PARAMETER_SELECT_GROUPS = SCOPE_PARAMETER_SELECT_GROUPS_ALL.map((group) => ({
+  ...group,
+  options: group.options.filter((option) => !HIDDEN_SCOPE_KEYS.has(option.value)),
+}));
 
 // =========================
 // MAIN PAGE
@@ -240,11 +251,11 @@ export default function PairFluxScanner({
     setEndAbs,
     minHoldCandles,
     setMinHoldCandles,
-    startCutoffTime,
+    startCutoffTime: savedCutoffTime,
     setStartCutoffTime,
-    preStartTime,
+    preStartTime: savedPreStartTime,
     setPreStartTime,
-    entryStopTime,
+    entryStopTime: savedEntryStopTime,
     setEntryStopTime,
     pnlMode,
     setPnlMode,
@@ -454,6 +465,8 @@ export default function PairFluxScanner({
     setMinAvPostMhVol90NF,
     maxAvPostMhVol90NF,
     setMaxAvPostMhVol90NF,
+    minPreMhVolAnomaly,
+    maxPreMhVolAnomaly,
     minVolRel,
     setMinVolRel,
     maxVolRel,
@@ -671,6 +684,29 @@ export default function PairFluxScanner({
   const tab = controlledTab ?? internalTab;
 
   const session = controlledSession ?? internalSession;
+
+  // THE EVENT CLASS ROW (the ARBITRAGE contract): which BIRTH WINDOW, which EVENT MODEL, which HISTORY.
+  // PRE/BLUE/ARK read one deviation series, so they all replay the PRE window - `session` (the shell's own
+  // band state) stays the MODEL class (PRE | OPEN | INTRA) and the window/model/history ride beside it. The
+  // wire key is their join, e.g. BLUE + PASSIVE + EXPO = "blue_pas:expo"; the bridge replays the model's
+  // window and gates on that key's rating row.
+  const [pfWindowRaw, setPfWindowRaw] = usePersistentState<"pre" | "blue" | "ark" | "open" | "intra">("scanner.pairflux.window", "pre");
+  const [pfVariant, setPfVariant] = usePersistentState<"act" | "pas">("scanner.pairflux.variant", "act");
+  const [pfHistory, setPfHistory] = usePersistentState<"live" | "expo">("scanner.pairflux.history", "live");
+  const sessionModel = String(session).toLowerCase().split("_")[0];
+  // a stored window that disagrees with the restored session (BLUE needs the PRE band) yields to the session
+  const pfWindow = ((pfWindowRaw === "blue" || pfWindowRaw === "ark" ? "pre" : pfWindowRaw) === sessionModel
+    ? pfWindowRaw : sessionModel) as "pre" | "blue" | "ark" | "open" | "intra";
+  const [pfFrozen, setPfFrozen] = usePersistentState<boolean>("scanner.pairflux.frozen", false);
+  const pfRatingKey = `${pfWindow}_${pfVariant}${pfHistory === "expo" ? ":expo" : ""}`;
+  // INTRA has its own fixed hours. They override the typed times only while INTRA is selected, so the
+  // operator's own values come back on any other window.
+  const lockedTimes = pfWindow === "intra" ? INTRA_TIMES : undefined;
+  const preStartTime = lockedTimes?.start ?? savedPreStartTime;
+  const startCutoffTime = lockedTimes?.cutoff ?? savedCutoffTime;
+  const entryStopTime = lockedTimes?.entryStop ?? savedEntryStopTime;
+  // The last minute the REPLAY may enter on. A locked class replays the entry stop it trades live, not the window end.
+  const scanEntryCutoffTime = lockedTimes?.entryStop ?? startCutoffTime;
 
   /**
    * THE PURPLE GROUP: the unit the pair's START deviation is expressed in.
@@ -1110,6 +1146,7 @@ export default function PairFluxScanner({
       `startAbsMax=${startAbsMax || "off"}`,
       `endAbs=${endAbs}`,
       `session=${session}`,
+      `ratingKey=${pfRatingKey}${pfFrozen ? "/frozen" : ""}`,
       `limit=1000`,
       `offset=${offset}`,
       `closeMode=${closeMode}`,
@@ -1128,17 +1165,17 @@ export default function PairFluxScanner({
       `sizingMode=${sizingMode}`,
       `sizeValue=${sizeValue}`,
     ].join(" | ");
-  }, [metric, startAbs, startAbsMax, endAbs, session, offset, closeMode, minHoldCandles,
+  }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
       priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue]);
 
   const variantShort = useMemo(() => {
     // small stable hash-ish label without bringing crypto
-    const s = `${metric}|${devUnit}|${startAbs}|${startAbsMax}|${endAbs}|${session}|1000|${offset}|${closeMode}|${minHoldCandles}|${pnlMode}|${maxAdds}|${priceMode}`
+    const s = `${metric}|${devUnit}|${startAbs}|${startAbsMax}|${endAbs}|${session}|${pfRatingKey}${pfFrozen ? "/frozen" : ""}|1000|${offset}|${closeMode}|${minHoldCandles}|${pnlMode}|${maxAdds}|${priceMode}`
       + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}`;
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return `v${h.toString(16).slice(0, 8)}`;
-  }, [metric, startAbs, startAbsMax, endAbs, session, offset, closeMode, minHoldCandles,
+  }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
       priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue]);
 
   // ========= Preflight validation
@@ -1473,6 +1510,7 @@ export default function PairFluxScanner({
               band: x.band as PaperArbRatingBand,
               minRate: Number(x.minRate) || 0,
               minTotal: Number(x.minTotal) || 0,
+              minAvgPnl: Number(x.minAvgPnl) || 0,
             }))
             .filter((x) => PAPER_ARB_RATING_BANDS.includes(x.band));
           if (rr.length) setRatingRules(normalizePaperArbRatingRules(rr));
@@ -1631,9 +1669,9 @@ export default function PairFluxScanner({
       startAbsMax,
       endAbs,
       minHoldCandles,
-      startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
-      preStartMinuteIdx: preStartToMinuteIdx(),
-      entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime),
+      startCutoffMinuteIdx: parseTimeToMinuteIdx(savedCutoffTime),
+      preStartMinuteIdx: preStartToMinuteIdx(savedPreStartTime),
+      entryStopMinuteIdx: parseTimeToMinuteIdx(savedEntryStopTime),
       pnlMode,
       priceMode,
       sizingMode,
@@ -1805,7 +1843,7 @@ export default function PairFluxScanner({
     }),
     [
       primaryPanel, tab, ruleBand, zapMode, showSharedMinMax, dateMode, dateNy, dateFrom, dateTo,
-      session, metric, closeMode, startAbs, startAbsMax, endAbs, minHoldCandles, startCutoffTime, preStartTime, priceMode, pnlMode,
+      session, metric, closeMode, startAbs, startAbsMax, endAbs, minHoldCandles, savedCutoffTime, savedPreStartTime, savedEntryStopTime, priceMode, pnlMode,
       // Sizing/dilution/TOP/optimizer are read by the object above but were missing here, so
       // changing any of them left persistedFilters identical and the debounced write never fired —
       // they reached localStorage only by accident, whenever some other field changed next. All of
@@ -2098,7 +2136,7 @@ export default function PairFluxScanner({
   // UNIVERSE is applied here: every reader below uses ratingRulesEff, so the scanner, the snapshot and
   // the stream push all see the same zero floor.
   const ratingRulesEff = useMemo(
-    () => (ignoreRatings ? ratingRules.map((r) => ({ ...r, minRate: 0, minTotal: 0 })) : ratingRules),
+    () => (ignoreRatings ? ratingRules.map((r) => ({ ...r, minRate: 0, minTotal: 0, minAvgPnl: 0 })) : ratingRules),
     [ratingRules, ignoreRatings]
   );
 
@@ -2486,7 +2524,7 @@ export default function PairFluxScanner({
     const timer = window.setTimeout(() => {
       void pushPairFluxLiveParams(toPairFluxLiveParams({
         automation: effectiveStreamAutomationConfig,
-        session,
+        session: pfRatingKey,
         unit: devUnit,
         minDeviation: startAbs,
         maxDeviation: startAbsMax,
@@ -2504,7 +2542,7 @@ export default function PairFluxScanner({
     return () => window.clearTimeout(timer);
   }, [
     effectiveStreamAutomationConfig,
-    session,
+    pfRatingKey,
     devUnit,
     startAbs,
     startAbsMax,
@@ -2808,6 +2846,8 @@ export default function PairFluxScanner({
       maxVWAP: rangeValueOrNull("vwap", maxVWAP),
       minSpreadBidPct: rangeValueOrNull("spread", minSpread),
       maxSpreadBidPct: rangeValueOrNull("spread", maxSpread),
+      minPreMhVolAnomaly: rangeValueOrNull("premhvolanomaly", minPreMhVolAnomaly),
+      maxPreMhVolAnomaly: rangeValueOrNull("premhvolanomaly", maxPreMhVolAnomaly),
       minLstPrcL: rangeValueOrNull("lstprcl", minLstPrcL),
       maxLstPrcL: rangeValueOrNull("lstprcl", maxLstPrcL),
       minLstCls: rangeValueOrNull("lstcls", minLstCls),
@@ -2904,8 +2944,8 @@ export default function PairFluxScanner({
   // PRE's START field (position-taking start time, default 21:00) uses the same negative/
   // non-negative relative-minute axis as TapeArbClasses.PreFrom on the backend — see
   // toPreRelativeMinutes in streamEngine.ts for the full convention.
-  function preStartToMinuteIdx(): number {
-    const clock = parseTimeToMinuteIdx(preStartTime);
+  function preStartToMinuteIdx(time: string = preStartTime): number {
+    const clock = parseTimeToMinuteIdx(time);
     return clock == null ? -180 : (toPreRelativeMinutes(clock) ?? -180);
   }
 
@@ -2922,6 +2962,7 @@ export default function PairFluxScanner({
       band: sessionRule.band,
       minRate: Math.max(0, Number(sessionRule.minRate) || 0),
       minTotal: Math.max(0, clampInt(sessionRule.minTotal, 0)),
+      minAvgPnl: Number((sessionRule as PaperArbRatingRule).minAvgPnl) || 0,
     }];
     const req: PaperArbAnalyticsRequest = {
       dateFrom: from,
@@ -2932,10 +2973,11 @@ export default function PairFluxScanner({
       startAbs,
       startAbsMax: startAbsMaxEff,
       endAbs,
-      session,
+      session: pfRatingKey as unknown as PaperArbSession,
+      ratingsFrozen: pfFrozen,
       closeMode,
       minHoldCandles: normalizedMinHoldCandles,
-      startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+      startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
       preStartMinuteIdx: preStartToMinuteIdx(),
       priceMode,
       pnlMode,
@@ -2997,6 +3039,8 @@ export default function PairFluxScanner({
 
       minSpreadBidPct: rangeValueOrNull("spread", minSpread),
       maxSpreadBidPct: rangeValueOrNull("spread", maxSpread),
+      minPreMhVolAnomaly: rangeValueOrNull("premhvolanomaly", minPreMhVolAnomaly),
+      maxPreMhVolAnomaly: rangeValueOrNull("premhvolanomaly", maxPreMhVolAnomaly),
       minSpreadBps: optNumOrNull(minSpreadBps),
       maxSpreadBps: optNumOrNull(maxSpreadBps),
 
@@ -3248,6 +3292,7 @@ export default function PairFluxScanner({
       band: currentRatingRule.band,
       minRate: Math.max(0, Number(patch.minRate ?? currentRatingRule.minRate ?? 0) || 0),
       minTotal: Math.max(0, clampInt(patch.minTotal ?? currentRatingRule.minTotal ?? 0, 0)),
+      minAvgPnl: Number((currentRatingRule as PaperArbRatingRule).minAvgPnl) || 0,
     }];
   };
 
@@ -4632,7 +4677,7 @@ export default function PairFluxScanner({
                 filteredEpisodes, "sector", "SECTOR", definition.group,
                 (row) => {
                   const ticker = String(row.ticker ?? "").trim().toUpperCase();
-                  return arbitrageTickerMetaByTicker[ticker]?.sectorL3 ?? null;
+                  return pairCategory(arbitrageTickerMetaByTicker[ticker]?.sectorL3, row.benchSectorL3);
                 }
               );
             } else if (definition.key === "bench") {
@@ -4692,21 +4737,19 @@ export default function PairFluxScanner({
           catParam = buildCategoricalOptimizerParameter(
             filteredEpisodes, "sector", "SECTOR L3", definition.group,
             (row) => {
-              const direct = row.sectorL3?.trim() || null;
-              if (direct) return direct;
               const ticker = String(row.ticker ?? "").trim().toUpperCase();
-              return arbitrageTickerMetaByTicker[ticker]?.sectorL3 ?? null;
+              return pairCategory(row.sectorL3?.trim() || arbitrageTickerMetaByTicker[ticker]?.sectorL3, row.benchSectorL3);
             }
           );
         } else if (definition.key === "sectorL4") {
           catParam = buildCategoricalOptimizerParameter(
             filteredEpisodes, "sectorL4", "SECTOR L4", definition.group,
-            (row) => row.sectorL4?.trim() || null
+            (row) => pairCategory(row.sectorL4, row.benchSectorL4)
           );
         } else if (definition.key === "sectorL5") {
           catParam = buildCategoricalOptimizerParameter(
             filteredEpisodes, "sectorL5", "SECTOR L5", definition.group,
-            (row) => row.sectorL5?.trim() || null
+            (row) => pairCategory(row.sectorL5, row.benchSectorL5)
           );
         } else if (definition.key === "bench") {
           catParam = buildCategoricalOptimizerParameter(
@@ -5133,7 +5176,7 @@ export default function PairFluxScanner({
       startAbsMax,
       endAbs,
       minHoldCandles,
-      startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+      startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
       preStartMinuteIdx: preStartToMinuteIdx(),
       dilutionMode,
       dilutionStep,
@@ -5142,7 +5185,7 @@ export default function PairFluxScanner({
     }),
     [
       session, ruleBand, metric, closeMode, priceMode, pnlMode, offset,
-      startAbs, startAbsMax, endAbs, minHoldCandles, startCutoffTime, preStartTime,
+      startAbs, startAbsMax, endAbs, minHoldCandles, scanEntryCutoffTime, preStartTime,
       dilutionMode, dilutionStep, maxAdds, zapMode,
     ]
   );
@@ -5270,6 +5313,7 @@ export default function PairFluxScanner({
             band: ruleBand,
             minRate: Number(patch.minRate) || 0,
             minTotal: Number(patch.minTotal) || 0,
+            minAvgPnl: Number(patch.minAvgPnl) || 0,
           },
         ]);
       }
@@ -5613,6 +5657,33 @@ export default function PairFluxScanner({
             </div>
           </div>
           )}
+          {!ignoreRatings && (
+          <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title="Floor on the average trade of the pair's rating cell, pp. 0 = off; negative values are allowed.">
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MEAN</span>
+            <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <input
+                type="number"
+                inputMode="decimal"
+                step={0.1}
+                value={(activeRule as PaperArbRatingRule).minAvgPnl ?? 0}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  setActiveRulePatch({ minAvgPnl: Number.isFinite(n) ? n : 0 });
+                }}
+                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99] text-[#a78bfa]"
+                aria-label="mean floor"
+              />
+              <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
+                <button type="button" onMouseDown={(e) => e.preventDefault()} aria-label="Increase the mean floor"
+                  onClick={() => setActiveRulePatch({ minAvgPnl: +((((activeRule as PaperArbRatingRule).minAvgPnl ?? 0) + 0.1).toFixed(4)) })}
+                  className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors">▲</button>
+                <button type="button" onMouseDown={(e) => e.preventDefault()} aria-label="Decrease the mean floor"
+                  onClick={() => setActiveRulePatch({ minAvgPnl: +((((activeRule as PaperArbRatingRule).minAvgPnl ?? 0) - 0.1).toFixed(4)) })}
+                  className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors border-t border-white/5">▼</button>
+              </div>
+            </div>
+          </div>
+          )}
         </div>
 
           <ScannerStatsButton on={statsOn} onToggle={toggleStats} />
@@ -5759,6 +5830,31 @@ export default function PairFluxScanner({
                 </div>
               </div>
             </div>
+            <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title="Floor on the average trade of the pair's rating cell, pp. 0 = off; negative values are allowed.">
+              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MEAN</span>
+              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step={0.1}
+                  value={(activeRule as PaperArbRatingRule).minAvgPnl ?? 0}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    setActiveRulePatch({ minAvgPnl: Number.isFinite(n) ? n : 0 });
+                  }}
+                  className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99] text-[#a78bfa]"
+                  aria-label="mean floor"
+                />
+                <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} aria-label="Increase the mean floor"
+                    onClick={() => setActiveRulePatch({ minAvgPnl: +((((activeRule as PaperArbRatingRule).minAvgPnl ?? 0) + 0.1).toFixed(4)) })}
+                    className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors">▲</button>
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} aria-label="Decrease the mean floor"
+                    onClick={() => setActiveRulePatch({ minAvgPnl: +((((activeRule as PaperArbRatingRule).minAvgPnl ?? 0) - 0.1).toFixed(4)) })}
+                    className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors border-t border-white/5">▼</button>
+                </div>
+              </div>
+            </div>
 
           {[
               { label: "ρ", title: "Correlation", minValue: minCorr, maxValue: maxCorr, setMin: setMinCorr, setMax: setMaxCorr, step: 0.05 },
@@ -5841,77 +5937,97 @@ export default function PairFluxScanner({
           applyScannerPreset={applyScannerPreset}
           clearScannerSharedFilters={clearScannerSharedFilters}
         >
+          {/* WHICH WINDOW. The window and the event model are two questions, so they are two groups - the
+              wire key is their join (BLUE + PASSIVE = "blue_pas"). Same row as ARB•FADE's scanner. */}
           <div className="flex h-7 items-center gap-2">
-            {/* PairFlux rates THREE classes, and the registry is the authority on which. This row
-                used to render Arbitrage's eight session bands, five of which this strategy has no
-                statistics for at all: picking GLOB or ARK sent a class the replay does not know,
-                and the engine quietly fell back to OPEN. A wrong answer that looks like an answer
-                is worse than a missing button, so the buttons now come from the strategy. */}
-            {STRATEGY.ratingClasses.keys.map((key) => ({
-              key: key.toUpperCase(),
-              label: STRATEGY.ratingClasses.labels?.[key] ?? key.toUpperCase(),
-            })).map((b) => (
+            {([
+              ["pre", "PRE", "Births 21:00 → 09:00, every event runs to 09:30", "PRE"],
+              ["blue", "BLUE", "Births 21:00 → 03:59, every event runs to 09:30", "PRE"],
+              ["ark", "ARK", "Births 04:00 → 09:00, every event runs to 09:30", "PRE"],
+              ["open", "OPEN", "Births 09:00 → 09:25, every event runs to 10:00", "OPEN"],
+              ["intra", "INTRA", "Births 09:45 → 16:00, every event runs to the close", "INTRA"],
+            ] as const).map(([key, label, title, band]) => (
               <button
-                key={b.key}
+                key={key}
                 type="button"
                 onClick={() => {
-                  const nextBand = b.key as PaperArbRatingBand;
-                  if (controlledSession == null) {
-                    setRuleBand(nextBand);
-                  }
+                  const nextBand = band as PaperArbRatingBand;
+                  setPfWindowRaw(key);
+                  if (controlledSession == null) setRuleBand(nextBand);
                   setRatingEnabledBands({
-                    BLUE: nextBand === "BLUE",
-                    ARK: nextBand === "ARK",
+                    BLUE: false, ARK: false,
                     PRE: nextBand === "PRE",
                     OPEN: nextBand === "OPEN",
                     INTRA: nextBand === "INTRA",
-                    PRINT: nextBand === "PRINT",
-                    POST: nextBand === "POST",
-                    GLOBAL: nextBand === "GLOBAL",
+                    PRINT: false, POST: false, GLOBAL: false,
                   });
-                  if (nextBand === "GLOBAL") setSession("GLOB");
-                  if (nextBand === "BLUE") setSession("BLUE");
-                  if (nextBand === "PRE") setSession("PRE");
-                  if (nextBand === "ARK") setSession("ARK");
-                  if (nextBand === "OPEN") setSession("OPEN");
-                  if (nextBand === "INTRA") setSession("INTRA");
-                  if (nextBand === "POST") setSession("POST");
+                  setSession(band as PaperArbSession);
                 }}
-                className={clsx(
-                  TOOLBAR_BUTTON_BASE,
-                  ruleBand === b.key
-                    ? TOOLBAR_BUTTON_ACTIVE
-                    : TOOLBAR_BUTTON_INACTIVE
-                )}
+                title={title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  pfWindow === key ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
               >
-                {b.label}
+                {label}
               </button>
-              ))}
+            ))}
           </div>
 
           <div className="h-7 w-px self-center bg-white/5" />
 
+          {/* WHICH EVENT MODEL. */}
           <div className="flex h-7 items-center gap-2">
-            {[
-              { key: "any", label: "ANY" },
-              { key: "hard", label: "HARD" },
-              { key: "soft", label: "SOFT" },
-            ].map((rt) => (
+            {([
+              ["act", "ACTIVE", "The event ends on its resolution and the track re-arms, so a window can hold several. Success = it resolved."],
+              ["pas", "PASSIVE", "One entry per session day, held to the window's close whatever happens. Success = |dev| at the close is SMALLER than at the entry."],
+            ] as const).map(([key, label, title]) => (
               <button
-                key={rt.key}
+                key={key}
                 type="button"
-                onClick={() => setRatingType(rt.key as PaperArbRatingType)}
-                className={clsx(
-                  TOOLBAR_BUTTON_BASE,
-                  ratingType === rt.key
-                    ? TOOLBAR_BUTTON_ACTIVE
-                    : TOOLBAR_BUTTON_INACTIVE
-                )}
-                title={`RatingType = ${rt.key}`}
+                onClick={() => setPfVariant(key)}
+                title={title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  pfVariant === key ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
               >
-                {rt.label}
+                {label}
               </button>
-              ))}
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* WHICH HISTORY. LIVE reads the whole file; EXPO the last 63 sessions with the freshest fortnight
+              weighted heaviest (the same ArbEwCfg weights the bridge applies to ARB). */}
+          <div className="flex h-7 items-center gap-2">
+            {([
+              ["live", "LIVE", "The whole history in the file"],
+              ["expo", "EXPO", "The last 63 sessions only, in blocks of 5, the freshest 2 weeks weighted heaviest"],
+            ] as const).map(([key, label, title]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPfHistory(key)}
+                title={title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  pfHistory === key ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* WHEN the rating is measured. FROZEN judges each replayed day by the table the bridge froze that
+              morning; a day with no snapshot falls back to today's table and is reported as such. */}
+          <div className="flex h-7 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPfFrozen(!pfFrozen)}
+              title="Judge each replayed day by the rating table frozen that morning (no look-ahead). Days from before PairFlux started freezing fall back to today's table."
+              className={clsx(TOOLBAR_BUTTON_BASE, pfFrozen ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+            >
+              {"❄ FROZEN"}
+            </button>
           </div>
         </ScannerControlCard>
 
@@ -5928,6 +6044,7 @@ export default function PairFluxScanner({
           scheduledStart={scheduledStartStatus}
           effectiveStreamRules={effectiveStreamRules}
           caesarStrategyId="stream.pairflux"
+          lockedTimes={lockedTimes}
           filters={scannerFilters}
           tab={tab}
           isStreamOnlyShell={isStreamOnlyShell}
@@ -6025,7 +6142,7 @@ export default function PairFluxScanner({
                       : "bg-transparent border-transparent text-violet-300/70 hover:bg-violet-500/10 hover:text-violet-200"
                   )}
                 >
-                  <span className="leading-none" style={{ textTransform: "none" }}>% DEV</span>
+                  <span className="leading-none" style={{ textTransform: "none" }}>%</span>
                 </button>
 
                 <button
@@ -6042,7 +6159,7 @@ export default function PairFluxScanner({
                       : "bg-transparent border-transparent text-violet-300/70 hover:bg-violet-500/10 hover:text-violet-200"
                   )}
                 >
-                  <span className="leading-none" style={{ textTransform: "none" }}>σ DEV</span>
+                  <span className="leading-none" style={{ textTransform: "none" }}>σ</span>
                 </button>
 
                 <button
@@ -6059,7 +6176,7 @@ export default function PairFluxScanner({
                   )}
                   title="Start deviation in ALPHAS — the spread divided by this pair's median converged peak"
                 >
-                  <span className="leading-none" style={{ textTransform: "none" }}>α DEV</span>
+                  <span className="leading-none" style={{ textTransform: "none" }}>α</span>
                 </button>
 
                 <button
@@ -6078,7 +6195,7 @@ export default function PairFluxScanner({
                     + "1.00 is that level exactly. Most pairs have no gamma at all (99.6% of INTRA), and they drop out of the "
                     + "list entirely in this mode rather than being measured on a scale they do not have."}
                 >
-                  <span className="leading-none" style={{ textTransform: "none" }}>γ DEV</span>
+                  <span className="leading-none" style={{ textTransform: "none" }}>γ</span>
                 </button>
 
                 <div className={"group relative w-[78px]"}>
@@ -6517,8 +6634,8 @@ export default function PairFluxScanner({
                       <th className="text-center p-2.5 border-l border-white/10" colSpan={3}>
                         Time
                       </th>
-                      <th className="text-center p-2.5 border-l border-white/10" colSpan={3}>
-                        Metric
+                      <th className="text-center p-2.5 border-l border-white/10" colSpan={2}>
+                        Metric ({devUnitLabel})
                       </th>
                       <th className="text-center p-2.5 border-l border-white/10" colSpan={3}>
                         Legs
@@ -6529,7 +6646,6 @@ export default function PairFluxScanner({
                       <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("peakTime")}>PeakTime{sortMark(analyticsSort.key === "peakTime", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("endTime")}>CurrentTime{sortMark(analyticsSort.key === "endTime", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5 border-l border-white/10"><button type="button" onClick={() => toggleAnalyticsSort("startAbs")}>Start{sortMark(analyticsSort.key === "startAbs", analyticsSort.dir)}</button></th>
-                      <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("peakAbs")}>Peak{sortMark(analyticsSort.key === "peakAbs", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("endAbs")}>Current{sortMark(analyticsSort.key === "endAbs", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5 border-l border-white/10"><button type="button" onClick={() => toggleAnalyticsSort("raw")}>Raw{sortMark(analyticsSort.key === "raw", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("benchPnl")}>Pair{sortMark(analyticsSort.key === "benchPnl", analyticsSort.dir)}</button></th>
@@ -6599,7 +6715,6 @@ export default function PairFluxScanner({
                           </td>
 
                           <td className="p-2.5 text-right tabular-nums text-zinc-200 border-l border-white/10">{num(r.startMetric ?? null, 3)}</td>
-                          <td className="p-2.5 text-right tabular-nums text-zinc-200">{num(r.peakMetric ?? null, 3)}</td>
                           <td className="p-2.5 text-right tabular-nums text-zinc-200">{num(r.endMetric ?? null, 3)}</td>
                           <td
                             className={clsx(
@@ -6663,7 +6778,7 @@ export default function PairFluxScanner({
                     })}
                     {!activeRealtimeSorted.length && (
                       <tr>
-                        <td colSpan={13} className="p-8 text-center text-zinc-500">
+                        <td colSpan={12} className="p-8 text-center text-zinc-500">
                           No active open trades yet. Run Scanner for live rows.
                         </td>
                       </tr>
@@ -6818,7 +6933,7 @@ export default function PairFluxScanner({
                     startAbsMax,
                     endAbs,
                     minHoldCandles,
-                    startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+                    startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
                     preStartMinuteIdx: preStartToMinuteIdx(),
                     dilutionMode,
                     dilutionStep,
@@ -7125,7 +7240,8 @@ export default function PairFluxScanner({
 
                 {!optimizerStatsHidden && (
                   <div className="space-y-3">
-                    <ScopeEdgeImpactPanel parameters={optimizerRangeParameters} minTrades={optimizerRangeMinTrades} />
+                    {/* END and HOLD are known only after the trade closed, so no bound on them can be traded. */}
+                    <ScopeEdgeImpactPanel parameters={optimizerRangeParameters.filter((p) => p.key !== "endabs" && p.key !== "hold")} minTrades={optimizerRangeMinTrades} />
                   </div>
                 )}
               </div>
@@ -7609,7 +7725,7 @@ export default function PairFluxScanner({
                                         ...prev[panel.key].extraFilters,
                                         {
                                           id: `${panel.key}-${Date.now()}-${prev[panel.key].extraFilters.length}`,
-                                          parameterKey: "peakMetricAbs",
+                                          parameterKey: "startMetricAbs",
                                           from: "",
                                           to: "",
                                         },
@@ -7741,7 +7857,7 @@ export default function PairFluxScanner({
                                         ...prev[panel.key].parallelFilters,
                                         {
                                           id: `${panel.key}-parallel-${Date.now()}-${prev[panel.key].parallelFilters.length}`,
-                                          parameterKey: "peakMetricAbs",
+                                          parameterKey: "startMetricAbs",
                                           from: "",
                                           to: "",
                                         },
@@ -8407,7 +8523,7 @@ export default function PairFluxScanner({
                         startAbsMax,
                         endAbs,
                         minHoldCandles,
-                        startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+                        startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
                         preStartMinuteIdx: preStartToMinuteIdx(),
                         dilutionMode,
                         dilutionStep,
@@ -8453,7 +8569,7 @@ export default function PairFluxScanner({
                       </th>
                       <th
                         className="text-center p-2.5 border-l border-white/10"
-                        colSpan={4}
+                        colSpan={2}
                         title={`Відхилення у поточній одиниці (${devUnitLabel}). Один дільник обслуговує вхід, вихід і крок доборів, тож вони не можуть опинитись на різних шкалах.`}
                       >
                         Metric ({devUnitLabel})
@@ -8480,7 +8596,7 @@ export default function PairFluxScanner({
                         className="text-center p-2.5 border-l border-white/10 text-violet-400/70"
                         rowSpan={2}
                         title={terminalIsClose
-                          ? "ClsToClsPct — the 16:00 close this class unwinds an unconverged pair at. Empty means the day's close never landed in the tape, and those episodes close as Forced."
+                          ? "ClsToClsPct — the 16:00 close this class unwinds an unconverged pair at. A finished day with no recorded close takes it from the next session; pairs with neither are left out. Today stays empty until the close lands."
                           : "GapPct — the 09:30 open this class unwinds an unconverged pair at."}
                       >
                         {terminalIsClose ? "Cls%" : "Gap%"}
@@ -8497,9 +8613,7 @@ export default function PairFluxScanner({
                       <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("peakTime")}>PeakTime{sortMark(analyticsSort.key === "peakTime", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("endTime")}>EndTime{sortMark(analyticsSort.key === "endTime", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5 border-l border-white/10"><button type="button" onClick={() => toggleAnalyticsSort("startAbs")}>Start{sortMark(analyticsSort.key === "startAbs", analyticsSort.dir)}</button></th>
-                      <th className="text-right p-2.5"><button type="button" onClick={() => toggleAnalyticsSort("peakAbs")}>Peak{sortMark(analyticsSort.key === "peakAbs", analyticsSort.dir)}</button></th>
-                      <th className="text-right p-2.5" title="Детекційний ряд на барі виходу. Рівно 0 означає, що розрив цілком сидить УСЕРЕДИНІ двох спредів — торгувати нема чого в жодну сторону. Це відповідь, а не пропуск: так закінчується більшість епізодів."><button type="button" onClick={() => toggleAnalyticsSort("endAbs")}>End{sortMark(analyticsSort.key === "endAbs", analyticsSort.dir)}</button></th>
-                      <th className="text-right p-2.5" title="The OPPOSITE-side spread at the exit bar — the reading the exit threshold is compared against, since a position entered on one side is unwound on the other">Exit</th>
+                      <th className="text-right p-2.5" title="Розрив на протилежних сторонах на барі виходу, у напрямку угоди — саме з ним порівнюється поріг виходу. Мінус означає, що спред пройшов через нуль."><button type="button" onClick={() => toggleAnalyticsSort("endAbs")}>End{sortMark(analyticsSort.key === "endAbs", analyticsSort.dir)}</button></th>
                       <th className="text-right p-2.5 border-l border-white/10 text-emerald-500/70">Start</th>
                       <th className="text-right p-2.5 text-emerald-500/70">Peak</th>
                       <th className="text-right p-2.5 text-emerald-500/70">End</th>
@@ -8590,9 +8704,7 @@ export default function PairFluxScanner({
                           </td>
 
                           <td className="p-2.5 text-right tabular-nums text-zinc-200 border-l border-white/10">{num(r.startMetric ?? null, 3)}</td>
-                          <td className="p-2.5 text-right tabular-nums text-zinc-200">{num(r.peakMetric ?? null, 3)}</td>
                           <td className="p-2.5 text-right tabular-nums text-zinc-200">{num(r.endMetric ?? null, 3)}</td>
-                          <td className="p-2.5 text-right tabular-nums text-zinc-500" title="The opposite-side spread at the exit bar — what the exit threshold compared">{num(r.exitMetricAbs ?? null, 3)}</td>
                           {(() => {
                             const fP = (v: number | null | undefined) => v == null
                               ? <span className="text-zinc-600">—</span>
@@ -8619,7 +8731,7 @@ export default function PairFluxScanner({
                     })}
                     {!analyticsSorted.length && (
                       <tr>
-                        <td colSpan={33} className="p-8 text-center text-zinc-500">
+                        <td colSpan={31} className="p-8 text-center text-zinc-500">
                           No analytics trades yet. Run Analytics for a date range.
                         </td>
                       </tr>

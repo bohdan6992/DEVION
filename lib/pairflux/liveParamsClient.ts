@@ -33,7 +33,7 @@ export type PairFluxLiveParams = {
   startCutoffTime: string | null;
   sessionStartTime: string | null;
   /** "pre" | "open" | "intra" — which published rating class this trades. */
-  cls: "pre" | "open" | "intra";
+  cls: string;
   /** "pct" | "sigma" | "alpha" | "gamma" — what min/max/exit are measured in. */
   unit: "pct" | "sigma" | "alpha" | "gamma";
   minDeviation: number;
@@ -77,6 +77,8 @@ const bound = (loRaw: unknown, hiRaw: unknown): Bound | null => {
 
 const clsOf = (session: unknown): PairFluxLiveParams["cls"] => {
   const s = String(session ?? "").trim().toLowerCase();
+  // A composite rating key (`blue_pas`, `intra_act:expo`) passes through; the bridge validates it.
+  if (/^(pre|blue|ark|open|intra)_(act|pas)(:expo)?$/.test(s)) return s;
   return s === "pre" ? "pre" : s === "open" ? "open" : "intra";
 };
 

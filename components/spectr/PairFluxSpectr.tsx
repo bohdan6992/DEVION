@@ -30,13 +30,22 @@ import { FilterRangeBoxes } from "../shared/filters/FilterRatingRow";
 import PresetPicker from "../presets/PresetPicker";
 import { SHARED_FILTER_PRESET_API_KIND } from "../../lib/presets/sharedFilterPreset";
 import { loadPfScoutMeta } from "../../lib/pairfluxScout/client";
+import { migratePfScoutClass } from "../../lib/pairfluxScout/types";
 import type { PfScoutClass, PfScoutMeta, PfScoutPair } from "../../lib/pairfluxScout/types";
 
-const CLASSES: Array<{ key: PfScoutClass; label: string }> = [
+// Five birth windows x ACTIVE/PASSIVE = ten keys (the ARBITRAGE contract, see PfScoutClass). The wire carries one
+// key per pair of them; the toolbar shows two groups.
+const WINDOWS: Array<{ key: string; label: string }> = [
   { key: "pre", label: "PRE" },
+  { key: "blue", label: "BLUE" },
+  { key: "ark", label: "ARK" },
   { key: "open", label: "OPEN" },
   { key: "intra", label: "INTRA" },
 ];
+const CLASSES: Array<{ key: PfScoutClass; label: string }> = WINDOWS.flatMap((w) => (["act", "pas"] as const).map((m) => ({
+  key: `${w.key}_${m}` as PfScoutClass,
+  label: `${w.label} ${m === "act" ? "ACTIVE" : "PASSIVE"}`,
+})));
 
 type SortKey = "pair" | "bench" | "sigma" | "gamma" | "alpha" | "corr" | "beta";
 type SortDir = "asc" | "desc";
@@ -88,7 +97,10 @@ export default function PairFluxSpectr() {
   }, []);
   useEffect(() => { load(false); }, [load]);
 
-  const [cls, setCls] = usePersistentState<PfScoutClass>("spectr.pairflux.cls", "open");
+  const [rawCls, setCls] = usePersistentState<PfScoutClass>("spectr.pairflux.cls", "open_act");
+  // a class stored before the rebuild ("open") is that window's ACTIVE model - migrate it BEFORE anything
+  // indexes p.rating / p.levels with it, which only know the ten new keys
+  const cls = migratePfScoutClass(rawCls) as PfScoutClass;
   const [search, setSearch] = useState("");
   const lists = useTickerLists("pairflux-spectr");
   const [sortKey, setSortKey] = usePersistentState<SortKey>("spectr.pairflux.sortKey", "pair");
@@ -277,15 +289,18 @@ export default function PairFluxSpectr() {
         />
 
         <SharedClassRow
-          classes={CLASSES.map((c) => ({ key: c.key, label: c.label, title: `Show ${c.label}'s own levels and ratings, and restrict the MINRATE/MINTOTAL gate to it` }))}
+          classes={WINDOWS.map((w) => ({
+            key: `${w.key}${cls.endsWith("_pas") ? "_pas" : "_act"}` as PfScoutClass,
+            label: w.label,
+            title: `Show ${w.label}'s own levels and ratings, and restrict the MINRATE/MINTOTAL gate to it`,
+          }))}
           cls={cls}
           setCls={(k) => setCls(k)}
           scopeMode={scopeMode}
           setScopeMode={setScopeMode}
           scopeInert
-          outcomeType={outcomeType}
-          setOutcomeType={setOutcomeType}
-          outcomeInert
+          ratingOutcome={cls.endsWith("_pas") ? "passive" : "active"}
+          setRatingOutcome={(ro) => setCls(`${cls.split("_")[0]}${ro === "passive" ? "_pas" : "_act"}` as PfScoutClass)}
           rightSlot={
             <SharedFilterPresetBar
               getConfigJson={() => JSON.stringify({ minCorr, maxCorr, minBeta, maxBeta, minSigma, maxSigma })}

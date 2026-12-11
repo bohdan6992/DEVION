@@ -547,6 +547,13 @@ export function buildFallbackScopeOptimizerParameter(
 
 // Builds a categorical PaperArbOptimizerParameterDto by grouping episodes on a string key.
 // Each unique value (sector / benchTicker) becomes one "bucket".
+/** A pair belongs to a category only when BOTH legs do: that is what picking it in the filter keeps. */
+export function pairCategory(a: string | null | undefined, b: string | null | undefined): string | null {
+  const left = a?.trim() || null;
+  const right = b?.trim() || null;
+  return left === right ? left : "MIXED";
+}
+
 export function buildCategoricalOptimizerParameter(
   rows: PaperArbClosedDto[],
   key: string,
@@ -639,10 +646,11 @@ export function scoreTailDamage(param: PaperArbOptimizerParameterDto, minTrades:
 export function buildMarketTypeOptimizerParameter(
   rows: PaperArbClosedDto[],
   group: OptimizerRangeGroupKey,
-  byDay: Readonly<Record<string, string>>
+  byDay: Readonly<Record<string, string>>,
+  missing = "UNKNOWN"
 ): PaperArbOptimizerParameterDto | null {
   return buildCategoricalOptimizerParameter(rows, "marketType", "MARKET TYPE", group, (row) => {
     const d = String(row.dateNy ?? "").slice(0, 10);
-    return byDay[d] ?? "UNKNOWN";
+    return byDay[d] ?? missing;
   });
 }

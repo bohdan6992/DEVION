@@ -60,7 +60,7 @@ import { BookLevelsIcon, CrosshairIcon, EyeToggleIcon, GlassCard, GlassInput, Gl
 import { defineScannerStrategy } from "../../lib/scanner/strategy";
 import OPGReversalAutoOptimizer from "./OPGReversalAutoOptimizer";
 import { ScannerMarketControl } from "../shared/filters/ScannerMarketControl";
-import { RatingModeMenu } from "./OPGReversalRatingMenu";
+import { MarketRatingSwitch, parseMarketRating, type MarketRatingKey } from "../shared/filters/MarketRatingSwitch";
 import { parseMarketTypeMeta, parseMarketTypes } from "../../lib/marketType";
 import type { MarketTypeKey, MarketTypeMeta } from "../../lib/marketType";
 import type { OPGReversalAutoOptRow } from "../../lib/scanner/opgReversalAutoOptimizer";
@@ -801,12 +801,8 @@ export default function OPGReversalScanner({
    */
   const [opgReversalFrozen, setOpgReversalFrozen] = useState(false);
 
-  // CORE - restrict the run to the small, slow-moving set of tickers that have performed well
-  // CONSISTENTLY (rebuilt as of each day, so no look-ahead). OFF by default, deliberately: measured on 65
-  // sessions the STABILITY is real and the EDGE is not (per-ticker persistence corr +0.006). It lives in
-  // the rating menu beside RATE now (the toolbar button was removed 2026-11-22, the menu entry added the
-  // same day); when it is on, its target icon shows next to the word RATE so it can never run unseen.
-  const [opgReversalCoreOnly, setOpgReversalCoreOnly] = useState(false);
+  // DAY RATING: rate tickers on the days of one market state only, and show only those days.
+  const [ratingsMarket, setRatingsMarket] = useState<MarketRatingKey>("ALL");
 
   // RATE/UNIVERSE — the operator's own instruction (2026-09-25): a single button next to MINRATE/
   // MINTOTAL that drops the per-ticker gamma lookup (and MINRATE/MINTOTAL/MinGammaTotal riding on
@@ -827,7 +823,7 @@ export default function OPGReversalScanner({
   // The MARKET button (2026-11-22, the operator's own instruction): off hides the whole icon list AND drops
   // the restriction (nothing is sent), on shows it and applies the pick. The pick itself is kept while off,
   // so turning it back on restores it. Off must mean "not filtering" - a list that is hidden but still
-  // rejecting days would be a filter nobody can see (the same reason CORE shows an icon beside RATE).
+  // rejecting days would be a filter nobody can see.
   const [marketOn, setMarketOn] = useState(true);
   // What the bridge last said about the range (how many days each type has): drives the pill tooltips.
   const [marketTypeMeta, setMarketTypeMeta] = useState<MarketTypeMeta | null>(null);
@@ -948,6 +944,8 @@ export default function OPGReversalScanner({
 
   const routeLocksPrimaryPanel = initialPrimaryPanel === "stream" || initialPrimaryPanel === "scanner";
   const isStreamOnlyShell = shellMode === "streamOnly";
+  const isStreamView = primaryPanel === "stream" || isStreamOnlyShell;
+  const dayRating: MarketRatingKey = isStreamView ? "ALL" : ratingsMarket;
   const tab = controlledTab ?? internalTab;
 
   const session = controlledSession ?? internalSession;
@@ -1802,10 +1800,10 @@ export default function OPGReversalScanner({
                  || s.opgReversalRatingsMode === "asofew")
           setOpgReversalRatingsMode(s.opgReversalRatingsMode);
         if (typeof s.opgReversalFrozen === "boolean") setOpgReversalFrozen(s.opgReversalFrozen);
-        if (typeof s.opgReversalCoreOnly === "boolean") setOpgReversalCoreOnly(s.opgReversalCoreOnly);
+        if (typeof s.ratingsMarket === "string") setRatingsMarket(parseMarketRating(s.ratingsMarket));
         // parseMarketTypes drops anything that is not a current label, so a saved list from an older
         // build cannot restore into a filter that silently matches nothing.
-        if (Array.isArray(s.marketTypes)) setMarketTypes(parseMarketTypes(s.marketTypes));
+        if (Array.isArray(s.marketTypes)) setMarketTypes(parseMarketTypes(s.marketTypes, "state"));
         if (typeof s.marketOn === "boolean") setMarketOn(s.marketOn);
         const preferStreamAutomationDilution =
           isStreamOnlyShell && streamAutomationConfigOverride != null;
@@ -2060,7 +2058,7 @@ export default function OPGReversalScanner({
       // with nothing to say why.
       opgReversalRatingsMode,
       opgReversalFrozen,
-      opgReversalCoreOnly,
+      ratingsMarket,
       marketTypes,
       marketOn,
       dilutionMode,
@@ -2271,7 +2269,7 @@ export default function OPGReversalScanner({
       opgReversalMinRate, opgReversalMinTotal, opgReversalMinAvgPnl, opgReversalUnitMode, opgReversalIgnoreRatings,
       // These four are in the snapshot above but were missing here, so changing ONLY one of them did not
       // re-write the saved state until some other control moved.
-      opgReversalRatingsMode, opgReversalFrozen, opgReversalCoreOnly, marketTypes, marketOn,
+      opgReversalRatingsMode, opgReversalFrozen, ratingsMarket, marketTypes, marketOn,
     ]
   );
 
@@ -3083,8 +3081,6 @@ export default function OPGReversalScanner({
       // serving the other mode's cached day back.
       ratingsMode: opgReversalRatingsMode,
       ratingsFrozen: opgReversalFrozen,
-      // CORE narrows the day's rating table to its members; it is in VariantKey server-side too.
-      coreOnly: opgReversalCoreOnly,
       // RATE/UNIVERSE button, next to MINRATE/MINTOTAL — drops the per-ticker gamma lookup (and
       // MINRATE/MINTOTAL/MinGammaTotal riding on it) entirely when on UNIVERSE, gating on the flat
       // floor/cap alone. Re-added 2026-09-25 (the operator's own instruction) — the earlier Γ/Ø
@@ -3095,7 +3091,10 @@ export default function OPGReversalScanner({
       // bridge, so it reaches the table, the SNAPSHOT summary and the AUTO OPTIMIZER alike - and it is
       // part of the request body, hence of the episodes-search cache key below, so a different choice
       // can never be answered from rows fetched under another.
-      marketTypes: marketOn && marketTypes.length ? marketTypes : null,
+      // A DAY RATING choice names its own days, so it replaces the MARKET filter. Not on the Stream:
+      // live trading is rated on all days.
+      ratingsMarket: dayRating === "ALL" ? null : dayRating,
+      marketTypes: dayRating !== "ALL" ? [dayRating] : marketOn && marketTypes.length ? marketTypes : null,
       tickers: reqTickers.length ? reqTickers : null,
       excludeTickers: requestExcludedTickers.length ? requestExcludedTickers : null,
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
@@ -4635,7 +4634,7 @@ export default function OPGReversalScanner({
       return true;
     });
   }, [episodesRows, deferredQTicker, qSide, listMode, ignoreSet, applySet, pinSet, zapMode, startAbs, ratingMode, metric, ratingRules, session, arbitrageTickerMetaByTicker, sharedRangeFilterModes, deferredRangeFilterBundle, requireHasReport, excludeHasReport, excludeCorr, sectorCorr.excluded]);
-  const marketTypeByDayRef = useMarketTypeByDay(episodesRows);
+  const marketTypeByDayRef = useMarketTypeByDay(episodesRows, "state");
 
   // The SNAPSHOT table predates the shared row shape and reads OPGReversal's own field names, so
   // translate once here rather than in every cell. No bid/ask crossing and no bench leg: entry and
@@ -5212,7 +5211,7 @@ export default function OPGReversalScanner({
             // BenchTicker to "" since OPGReversal has no hedge leg (the same reason benchPnlUsd/
             // hedgedPnlUsd are already excluded from scope RESULTS below) — the axis could only ever
             // render one empty-string bucket, which looks exactly like a broken parameter.
-            if (definition.key === "marketType") catParam = buildMarketTypeOptimizerParameter(filteredEpisodes, definition.group, marketTypeByDayRef.current);
+            if (definition.key === "marketType") catParam = buildMarketTypeOptimizerParameter(filteredEpisodes, definition.group, marketTypeByDayRef.current, "NO_DATA");
             if (catParam) catResults.push(catParam);
             return null;
           }
@@ -5282,7 +5281,7 @@ export default function OPGReversalScanner({
         }
         // "bench" deliberately NOT built here — see the same skip's own comment above, in this
         // function's useBinRatingFilter branch.
-        if (definition.key === "marketType") catParam = buildMarketTypeOptimizerParameter(filteredEpisodes, definition.group, marketTypeByDayRef.current);
+        if (definition.key === "marketType") catParam = buildMarketTypeOptimizerParameter(filteredEpisodes, definition.group, marketTypeByDayRef.current, "NO_DATA");
         if (catParam) parameterMap.set(definition.key, catParam);
         continue;
       }
@@ -6090,9 +6089,12 @@ export default function OPGReversalScanner({
               instruction, 2026-11-22): which DAYS are shown comes before which ratings gate the trades inside
               them, and it is independent of RATE/UNIVERSE, so it never disappears under UNIVERSE. The label is read by the
               bridge from the tape at 09:19 ET (SPY, QQQ, VXX), the minute before the 09:20-09:25
-              signal, so a day's type is already known when its trade is taken. */}
-          <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} meta={marketTypeMeta}
-            streamGate={{ strategyKey: "opgreversal", active: primaryPanel === "stream" || isStreamOnlyShell }} />
+              signal, so a day's type is already known when its trade is taken. This page offers the FIVE
+              STATES (2026-12-11), not the nine types the other scanners keep. */}
+          {dayRating === "ALL" && (
+            <ScannerMarketControl on={marketOn} setOn={setMarketOn} value={marketTypes} onChange={setMarketTypes} meta={marketTypeMeta} scheme="state"
+              streamGate={{ strategyKey: "opgreversal", active: isStreamView }} />
+          )}
 
           {/* MINRATE/MINTOTAL: real bridge-side gate on the (class, sign) cell's own published
               win_rate/total (OPGReversalGate.cs), reaching OPGReversalGate.Check via buildOPGReversalParams.
@@ -6128,25 +6130,6 @@ export default function OPGReversalScanner({
             RATE
           </button>
 
-          {/* WHICH rating table each replayed day is judged by (ASOF / EXPO / LIVE), FROZEN and CORE - one
-              icon menu beside RATE (the operator's own instruction, 2026-11-22), replacing the two capsules of
-              words. Hidden once UNIVERSE is on: UNIVERSE drops the ticker's published table altogether, so
-              there is no table left to choose between (the operator's own call, 2026-11-08) - a visible control
-              that cannot do anything is worse than no control. SHOWN ON THE STREAM TOO: a rating is always
-              built from history and can never anticipate today, so "as of" is exactly as meaningful live as
-              in a replay (the operator's own correction, 2026-11-08). The trigger lights up while anything
-              other than the default (ASOF, not frozen, no CORE) is chosen. */}
-          {!opgReversalIgnoreRatings && (
-            <RatingModeMenu
-              mode={opgReversalRatingsMode}
-              setMode={setOpgReversalRatingsMode}
-              frozen={opgReversalFrozen}
-              setFrozen={setOpgReversalFrozen}
-              core={opgReversalCoreOnly}
-              expoTitle="EXPO — the last 3 months, weighted. Sessions older than 63 are OUT, not weighted down, so EXPO's situation count is SMALLER than LIVE's and MINTOTAL bites harder here. Inside the window, sessions are grouped into blocks of 5; every trade in a block weighs the same, and each block back weighs half as much every 2 blocks (1.00 / 0.71 / 0.50 / 0.35 / 0.25 ...), which gives the freshest fortnight about half of all the weight and the last month 3.2x the two months behind it. Nothing inside the window is dropped for being merely old, and the day's own result never leaks in."
-              setCore={setOpgReversalCoreOnly}
-            />
-          )}
 
           {/* MINRATE/MINTOTAL: real bridge-side gate on the (class, sign) cell's own published
               win_rate/total (OPGReversalGate.cs), reaching OPGReversalGate.Check via buildOPGReversalParams.
@@ -6408,6 +6391,21 @@ export default function OPGReversalScanner({
               ))}
           </div>
 
+          {/* WHICH DAYS the rating is counted over (all, or one market state), right after the exit class
+              (the operator's own order, 2026-12-11). Not on the Stream: live trading is rated on all days. */}
+          {!isStreamView && (
+            <>
+              <div className="h-7 w-px self-center bg-white/5" />
+              <MarketRatingSwitch
+                value={ratingsMarket}
+                onChange={setRatingsMarket}
+                buttonBase={TOOLBAR_BUTTON_BASE}
+                buttonActive={TOOLBAR_BUTTON_ACTIVE}
+                buttonInactive={TOOLBAR_BUTTON_INACTIVE}
+              />
+            </>
+          )}
+
           <div className="h-7 w-px self-center bg-white/5" />
 
           {/* WHICH VERSION of that rating. The class above and the version here are two questions
@@ -6415,12 +6413,12 @@ export default function OPGReversalScanner({
               published history; EXPO rebuilds it from the trade log with the freshest sessions
               weighted heaviest (AsOfEwCfg on the bridge), admitting the same situations and only
               rating them differently. ASOF - the point-in-time rebuild, and still the DEFAULT -
-              keeps its place in the icon menu beside RATE along with CORE, so a pill lights only
-              for the version it names and the default leaves both dark. Clicking the lit one goes
-              back to ASOF, so the default needs no menu either. */}
+              has no pill of its own: a pill lights only for the version it names, and clicking the
+              lit one goes back to ASOF. The icon menu beside RATE that repeated these controls was
+              removed on 2026-12-11 (the operator's own instruction), CORE with it. */}
           <div className="flex h-7 items-center gap-2">
             {([["live", "LIVE", "LIVE - today's published table over the WHOLE range, every session weighted the same. Answers what today's knowledge would have done. Click again for ASOF, the point-in-time default."],
-               ["asofew", "EXPO", "EXPO - the last 3 months only, weighted toward the freshest sessions: the fortnight nearest the replayed day carries about half the weight. Sessions past the window are OUT, so EXPO shows FEWER situations than LIVE - that is the point, it asks how the ticker is doing lately. Click again for ASOF, the point-in-time default over the whole log."]] as const)
+               ["asofew", "EXPO", "EXPO - the whole log, weighted toward the recent: a trade's weight halves about every six months. Same situations as ASOF, rate and mean lean to the newer ones. Click again for ASOF, the equal-weight default."]] as const)
               .map(([m, label, title]) => (
                 <button
                   key={m}
@@ -6443,7 +6441,7 @@ export default function OPGReversalScanner({
                 LIVE     today's published file           the snapshot taken that morning
                 ASOF     rebuilt from the whole log       rebuilt from trades BEFORE each day
                 EXPO     weighted to the newest session   weighted to each replayed day
-              The same flag the icon menu's snowflake sets - one state, two controls. */}
+              */}
           <div className="flex h-7 items-center gap-2">
             <button
               type="button"

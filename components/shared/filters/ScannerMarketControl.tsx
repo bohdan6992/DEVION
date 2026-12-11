@@ -4,7 +4,7 @@ import React from "react";
 import clsx from "clsx";
 import { MarketTypeToggle, type MarketTypePctStats } from "./MarketTypeToggle";
 import { apiGet } from "../../../lib/scanner/api";
-import type { MarketTypeKey, MarketTypeMeta } from "../../../lib/marketType";
+import type { MarketScheme, MarketTypeKey, MarketTypeMeta } from "../../../lib/marketType";
 import { getLiveStrategy } from "../../../lib/strategies/registry";
 import { pushStreamMarketTypeGate } from "../../../lib/streamMarketGate";
 
@@ -25,17 +25,19 @@ import { pushStreamMarketTypeGate } from "../../../lib/streamMarketGate";
  * are shown, not what a day computes.
  */
 // One fetch per page load, shared by every scanner that mounts the control.
-let pctStatsPromise: Promise<MarketTypePctStats | null> | null = null;
-function loadPctStats(): Promise<MarketTypePctStats | null> {
-  if (!pctStatsPromise) {
-    pctStatsPromise = apiGet<any>("/api/market-type/summary?days=120")
+const pctStatsPromises: Partial<Record<MarketScheme, Promise<MarketTypePctStats | null>>> = {};
+function loadPctStats(scheme: MarketScheme): Promise<MarketTypePctStats | null> {
+  let pending = pctStatsPromises[scheme];
+  if (!pending) {
+    pending = apiGet<any>(`/api/market-type/summary?days=120${scheme === "state" ? "&scheme=state" : ""}`)
       .then((j) => (j?.types && typeof j.types === "object" ? (j.types as MarketTypePctStats) : null))
       .catch(() => {
-        pctStatsPromise = null; // let the next mount retry
+        delete pctStatsPromises[scheme]; // let the next mount retry
         return null;
       });
+    pctStatsPromises[scheme] = pending;
   }
-  return pctStatsPromise;
+  return pending;
 }
 
 export function useMarketFilter() {
@@ -51,6 +53,7 @@ export function ScannerMarketControl({
   onChange,
   meta,
   streamGate,
+  scheme = "type",
 }: {
   on: boolean;
   setOn: (v: boolean) => void;
@@ -59,6 +62,8 @@ export function ScannerMarketControl({
   meta?: MarketTypeMeta | null;
   /** Set on the Stream view: which strategy's live gate this control drives, and whether this page is the Stream. */
   streamGate?: { strategyKey: string; active: boolean };
+  /** Which labels the list offers: the nine market types, or OPG•reversal's five states. */
+  scheme?: MarketScheme;
 }) {
   const gateBridgeId = streamGate?.active ? getLiveStrategy(streamGate.strategyKey)?.bridgeStrategyId : undefined;
   const gateList = on ? value : [];
@@ -75,9 +80,9 @@ export function ScannerMarketControl({
   const [stats, setStats] = React.useState<MarketTypePctStats | null>(null);
   React.useEffect(() => {
     let dead = false;
-    void loadPctStats().then((v) => { if (!dead) setStats(v); });
+    void loadPctStats(scheme).then((v) => { if (!dead) setStats(v); });
     return () => { dead = true; };
-  }, []);
+  }, [scheme]);
   return (
     <>
       <button
@@ -98,7 +103,7 @@ export function ScannerMarketControl({
       >
         MARKET
       </button>
-      {on && <MarketTypeToggle value={value} onChange={onChange} meta={meta} stats={stats} />}
+      {on && <MarketTypeToggle value={value} onChange={onChange} meta={meta} stats={stats} scheme={scheme} />}
     </>
   );
 }

@@ -101,7 +101,7 @@ export function stepDilutionStepValue(value: number, delta: number) {
 }
 
 export function formatDilutionStepValue(value: number) {
-  return normalizeDilutionStepValue(value).toFixed(1).replace(/\.0$/, "");
+  return String(normalizeDilutionStepValue(value));
 }
 
 export function splitList(s: string): string[] {

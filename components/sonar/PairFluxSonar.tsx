@@ -1043,6 +1043,7 @@ interface FilterButtonProps {
   label: string;
   onClick: () => void;
   color?: MsColor;
+  title?: string;
 }
 
 const FB = {
@@ -1066,8 +1067,8 @@ const FB = {
   },
 } as const;
 
-const FilterButton: React.FC<FilterButtonProps> = ({ active, label, onClick }) => (
-  <button type="button" onClick={onClick} className={toolbarButtonClass(active)}>
+const FilterButton: React.FC<FilterButtonProps> = ({ active, label, onClick, title }) => (
+  <button type="button" onClick={onClick} title={title} className={toolbarButtonClass(active)}>
     {label}
   </button>
 );
@@ -1972,6 +1973,11 @@ export default function PairFluxSonar() {
   // PairFlux rates pairs per PRE / OPEN / INTRA. Held here rather than inside the panel so the
   // switcher can live in the shared filter toolbar with every other control.
   const [pfCls, setPfCls] = useState<PairFluxClass>("intra");
+  // Window (PRE/BLUE/ARK share the PRE band), event model and history: the wire key is their join.
+  const [pfWin, setPfWin] = useState<"pre" | "blue" | "ark" | "open" | "intra">("intra");
+  const [pfVariant, setPfVariant] = useState<"act" | "pas">("act");
+  const [pfHistory, setPfHistory] = useState<"live" | "expo">("live");
+  const pfRatingKey = `${pfWin}_${pfVariant}${pfHistory === "expo" ? ":expo" : ""}`;
   const [type, setType] = useState<ArbType>("any");
   // ALL/TOP is gone from this page (2026-10-05): the list is always the whole universe, and saved state never restores TOP.
   const mode: Mode = "all";
@@ -2579,6 +2585,9 @@ export default function PairFluxSonar() {
         // Pair divergence group. pfZapMax may legitimately be "" - an empty max means "no upper
         // bound", which is a real setting rather than a missing one.
         if (s?.pfCls === "pre" || s?.pfCls === "open" || s?.pfCls === "intra") setPfCls(s.pfCls);
+        if (["pre", "blue", "ark", "open", "intra"].includes(s?.pfWin)) setPfWin(s.pfWin);
+        if (s?.pfVariant === "act" || s?.pfVariant === "pas") setPfVariant(s.pfVariant);
+        if (s?.pfHistory === "live" || s?.pfHistory === "expo") setPfHistory(s.pfHistory);
         if (s?.pfZapMode === "pct" || s?.pfZapMode === "sigma" || s?.pfZapMode === "alpha" || s?.pfZapMode === "gamma") setPfZapMode(s.pfZapMode);
         if (typeof s?.pfZapMin === "string") setPfZapMin(s.pfZapMin);
         if (typeof s?.pfZapMax === "string") setPfZapMax(s.pfZapMax);
@@ -2776,7 +2785,7 @@ export default function PairFluxSonar() {
           // The PAIR divergence group. Distinct from the zap* fields above: those are Arbitrage's
           // stock-vs-benchmark metric, which this page forces off. These four are the unit a pair's
           // deviation is read in, plus its min/max/exit in that unit.
-          pfCls, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
+          pfCls, pfWin, pfVariant, pfHistory, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
 
           // query params
           ignoreRatings, minRate, minTotal, tickersFilter, accountNonEmptyFirst, showSharedMinMax,
@@ -2838,7 +2847,7 @@ export default function PairFluxSonar() {
   }, [
     cls, type, mode, listMode, bpCls,
     zapMode, activeMode, zapShowAbs, zapSilverAbs, zapGoldAbs,
-    pfCls, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
+    pfCls, pfWin, pfVariant, pfHistory, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
     ignoreRatings, minRate, minTotal, tickersFilter, accountNonEmptyFirst, showSharedMinMax,
     excludeDividend, excludeNews, excludePTP, excludeSSR, excludeReport, excludeETF, excludeCrap,
     excludeItb, excludeHard, excludeCorr, corrThresholdInput,
@@ -3420,7 +3429,7 @@ export default function PairFluxSonar() {
     if (!uiHydratedRef.current) return;
     const timer = window.setTimeout(() => {
       void pushPairFluxSonarLiveParams(toPairFluxSonarLiveParams({
-        cls: pfCls,
+        cls: pfRatingKey,
         unit: pfZapMode,
         minDeviation: pfZapMin,
         maxDeviation: pfZapMax,
@@ -3436,7 +3445,7 @@ export default function PairFluxSonar() {
       }));
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [pfCls, pfZapMode, pfZapMin, pfZapMax, pfZapExit, corrMin, corrMax, betaMin, betaMax, sigmaMin, sigmaMax, alphaMin, alphaMax, snapshot]);
+  }, [pfRatingKey, pfZapMode, pfZapMin, pfZapMax, pfZapExit, corrMin, corrMax, betaMin, betaMax, sigmaMin, sigmaMax, alphaMin, alphaMax, snapshot]);
 
   const [pairFluxSonarPairs, setPairFluxSonarPairs] = useState<LivePair[] | null>(null);
   const [pairFluxSonarCoverage, setPairFluxSonarCoverage] = useState<{ both: number; half: number; total: number } | null>(null);
@@ -4108,21 +4117,32 @@ export default function PairFluxSonar() {
               signals request can carry — so nothing below is silently narrowed by a band the user
               can no longer see. */}
           <div className="flex h-7 items-center gap-2">
-            {(["intra", "pre", "open"] as PairFluxClass[]).map((c) => (
-              <FilterButton
-                key={c}
-                active={pfCls === c}
-                label={c.toUpperCase()}
-                onClick={() => setPfCls(c)}
-              />
+            {([
+              ["pre", "PRE", "pre", "Births 21:00 → 09:00, every event runs to 09:30"],
+              ["blue", "BLUE", "pre", "Births 21:00 → 03:59, every event runs to 09:30"],
+              ["ark", "ARK", "pre", "Births 04:00 → 09:00, every event runs to 09:30"],
+              ["open", "OPEN", "open", "Births 09:00 → 09:25, every event runs to 10:00"],
+              ["intra", "INTRA", "intra", "Births 09:45 → 16:00, every event runs to the close"],
+            ] as const).map(([k, label, band, title]) => (
+              <FilterButton key={k} active={pfWin === k} label={label} title={title}
+                onClick={() => { setPfWin(k); setPfCls(band); }} />
             ))}
           </div>
 
           <div className="h-7 w-px self-center bg-white/5" />
 
           <div className="flex h-7 items-center gap-2">
-            {(["any", "hard", "soft"] as ArbType[]).map((t) => (
-              <FilterButton key={t} active={type === t} label={t} onClick={() => setType(t)} />
+            {([["act", "ACTIVE", "Event ends on resolution and re-arms; success = it resolved."],
+               ["pas", "PASSIVE", "First birth per session, held to the window close; success = it ended closer than it began."]] as const).map(([k, label, title]) => (
+              <FilterButton key={k} active={pfVariant === k} label={label} title={title} onClick={() => setPfVariant(k)} />
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          <div className="flex h-7 items-center gap-2">
+            {([["live", "LIVE", "Whole history."], ["expo", "EXPO", "Last 63 sessions, recency-weighted."]] as const).map(([k, label, title]) => (
+              <FilterButton key={k} active={pfHistory === k} label={label} title={title} onClick={() => setPfHistory(k)} />
             ))}
           </div>
 
@@ -4382,10 +4402,10 @@ export default function PairFluxSonar() {
                 metric no longer silently filters the signal set this page feeds to the panel. */}
             <div className={`ml-auto ${FILTER_GROUP_BASE} ${FILTER_GROUP_TONES.zap.group}`}>
               {([
-                { key: "pct", label: "% DEV", title: "Розходження в процентних пунктах" },
-                { key: "sigma", label: "\u03c3 DEV", title: "dev / sigma — пари без сігми не проходять" },
-                { key: "alpha", label: "\u03b1 DEV", title: "dev / alpha — пари без альфи не проходять" },
-                { key: "gamma", label: "\u03b3 DEV", title: "dev / gamma — рівень, з якого вхід окупається з довірою. 1.00 = рівно він. Пари без гамми не проходять, а це 99.6% INTRA" },
+                { key: "pct", label: "%", title: "Розходження в процентних пунктах" },
+                { key: "sigma", label: "\u03c3", title: "dev / sigma — пари без сігми не проходять" },
+                { key: "alpha", label: "\u03b1", title: "dev / alpha — пари без альфи не проходять" },
+                { key: "gamma", label: "\u03b3", title: "dev / gamma — рівень, з якого вхід окупається з довірою. 1.00 = рівно він. Пари без гамми не проходять, а це 99.6% INTRA" },
               ] as const).map((z) => (
                 <button
                   key={z.key}

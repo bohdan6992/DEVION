@@ -315,6 +315,9 @@ export type PaperArbClosedDto = {
   sectorL3?: string | null;
   sectorL4?: string | null;
   sectorL5?: string | null;
+  benchSectorL3?: string | null;
+  benchSectorL4?: string | null;
+  benchSectorL5?: string | null;
 };
 
 export type ScannerLogContext = {
@@ -354,6 +357,8 @@ export type PaperArbAnalyticsRequest = {
   /** Apply the rating PER DAY, as of that day, instead of one table for the whole range.
    *  Orthogonal to ratingsMode: the mode says HOW, this says WHEN. */
   ratingsFrozen?: boolean;
+  /** OPG•reversal: count RATE/TOTAL/MEAN over one market state's days only (null/absent = all days). */
+  ratingsMarket?: string | null;
   dateFrom: string;
   dateTo: string;
 
@@ -726,6 +731,8 @@ export type PaperArbOptimizerParameterDto = {
   buckets: PaperArbOptimizerRangeBucketDto[];
   lowerTailBuckets: PaperArbOptimizerRangeBucketDto[];
   upperTailBuckets: PaperArbOptimizerRangeBucketDto[];
+  /** Pair parameters only: trades by (bin of the lower leg value, bin of the higher one). */
+  pairCells?: Array<{ low: number; high: number; trades: number; wins: number; totalPnlUsd: number }> | null;
 };
 
 export type PaperArbOptimizerRangesResponse = {
