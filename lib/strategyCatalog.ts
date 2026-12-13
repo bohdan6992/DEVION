@@ -21,6 +21,7 @@ export const STRATEGY_CATALOG: StrategyMeta[] = [
   { key: "reversal", name: "CLO•Reversal", icon: "🧭", description: "Розворот після екстремуму (вхід по клоузу)." },
   { key: "continuum", name: "CLO•Continuum", icon: "🌊", description: "Продовження руху після екстремуму (вхід по клоузу)." },
   { key: "opgReversal", name: "OPG•Reversal", icon: "🔔", description: "Розворот навколо відкриття ринку, вхід по ціні оупена." },
+  { key: "opgResist", name: "OPG•Resist", icon: "🧱", description: "Біни Stack% по 2%: вхід проти гепа там, де бін історично відбивався." },
   { key: "opgContinuum", name: "OPG•Continuum", icon: "🌊", description: "Продовження руху навколо відкриття ринку, вхід по ціні оупена." },
   { key: "opgFade", name: "OPG•Fade", icon: "🌅", description: "Фейд відхилення від бенчмарку (ZAP%) навколо відкриття ринку, вхід по ціні оупена." },
   { key: "opgRide", name: "OPG•Ride", icon: "🏄", description: "Проїзд відхилення від бенчмарку (ZAP%) навколо відкриття ринку, вхід по ціні оупена." },

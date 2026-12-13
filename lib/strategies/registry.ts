@@ -379,6 +379,30 @@ export const LIVE_STRATEGIES: Readonly<Record<string, LiveStrategy>> = {
     },
   },
 
+  // OPG•Resist: OPG•Reversal's clock, exits and order types, rated by the 2% Stack% bin the ticker
+  // stands in instead of by the ticker's gamma level (OPG•RESIST.ipynb). No Scout/Spectr pages.
+  // Priority 9 (free slot): below opgreversal (19) and opgcontinuum (18), which read the same signal.
+  opgresist: {
+    key: "opgresist",
+    bridgeStrategyId: "stream.opgresist",
+    nav: {
+      stream: "/opg-resist/stream",
+      scanner: "/opg-resist/scanner",
+      sonar: "/opg-resist/sonar",
+    },
+    tradingWindow: { fromMinuteIdx: 9 * 60 + 20, toMinuteIdx: 9 * 60 + 35 },
+    priority: 9,
+    holdsOvernight: false,
+    api: { paperBase: "/api/paper/opgresist", signalsBase: "/api/arbitrage" },
+    streamEngine: "bridge",
+    storage: { scannerPrefix: "paper.opgresist", sonarPrefix: "bridge.opgresist", streamPrefix: "stream.opgresist" },
+    ratingClasses: {
+      dimension: "EXIT",
+      keys: ["exit0945", "exit1000", "exit1030"],
+      labels: { exit0945: "09:45", exit1000: "10:00", exit1030: "10:30" },
+    },
+  },
+
   // OPG•Continuum: OPG•Reversal's own mirror — Continuum's unchanged thesis (isLong = d > 0, see
   // AXION-app's OPGContinuumGate.cs) on the SAME OPG clock as OPG•Reversal (signal 9:20-9:25,
   // open-anchored entry at 9:30, three same-day exits 9:45/10:00/10:30) and the SAME gap-anchored-

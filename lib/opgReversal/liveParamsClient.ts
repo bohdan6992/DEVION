@@ -81,9 +81,12 @@ export function toOPGReversalStreamLiveParams(args: {
   };
 }
 
-export async function pushOPGReversalStreamLiveParams(params: OPGReversalStreamLiveParams): Promise<boolean> {
+/** OPG•RESIST shares this toolbar shape and stores it under its own bridge route. */
+export type OPGStreamStrategy = "opgreversal" | "opgresist";
+
+export async function pushOPGReversalStreamLiveParams(params: OPGReversalStreamLiveParams, strategy: OPGStreamStrategy = "opgreversal"): Promise<boolean> {
   try {
-    const response = await fetch(bridgeUrl("/api/stream/opgreversal/params"), {
+    const response = await fetch(bridgeUrl(`/api/stream/${strategy}/params`), {
       method: "PUT",
       cache: "no-store",
       // keepalive: the last push (the dilution toggle, then straight to another page or a closed
@@ -102,9 +105,9 @@ export async function pushOPGReversalStreamLiveParams(params: OPGReversalStreamL
   }
 }
 
-export async function fetchOPGReversalStreamLiveParams(): Promise<OPGReversalStreamLiveParams | null> {
+export async function fetchOPGReversalStreamLiveParams(strategy: OPGStreamStrategy = "opgreversal"): Promise<OPGReversalStreamLiveParams | null> {
   try {
-    const response = await fetch(bridgeUrl("/api/stream/opgreversal/params"), { cache: "no-store" });
+    const response = await fetch(bridgeUrl(`/api/stream/${strategy}/params`), { cache: "no-store" });
     if (!response.ok) return null;
     const json = await response.json().catch(() => ({}));
     return (json?.params as OPGReversalStreamLiveParams) ?? null;

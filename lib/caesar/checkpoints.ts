@@ -18,6 +18,7 @@ export const PRE_CHECKPOINT_BRIDGE_IDS = new Set([
 /** The OPG family's own exit classes resolve after 09:45, so this is the mirror-image checkpoint — see PRE_CHECKPOINT_BRIDGE_IDS' own doc comment. */
 export const OPG_CHECKPOINT_BRIDGE_IDS = new Set([
   "stream.opgreversal",
+  "stream.opgresist",
   "stream.opgcontinuum",
   "stream.opgfade",
   "stream.opgride",

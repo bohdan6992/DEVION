@@ -1125,6 +1125,7 @@ const STRATEGY_COLORS: Record<string, { hex: string; bg: string; border: string 
   powerHour:   { hex: "#f97316", bg: "rgba(249,115,22,0.08)",  border: "rgba(249,115,22,0.2)"  },
   continuum:     { hex: "#38bdf8", bg: "rgba(56,189,248,0.08)",  border: "rgba(56,189,248,0.2)"  },
   opgReversal:   { hex: "#f472b6", bg: "rgba(244,114,182,0.08)", border: "rgba(244,114,182,0.2)" },
+  opgResist:     { hex: "#fb7185", bg: "rgba(251,113,133,0.08)", border: "rgba(251,113,133,0.2)" },
   opgContinuum:  { hex: "#2dd4bf", bg: "rgba(45,212,191,0.08)",  border: "rgba(45,212,191,0.2)"  },
   opgFade:       { hex: "#c084fc", bg: "rgba(192,132,252,0.08)", border: "rgba(192,132,252,0.2)" },
   opgRide:       { hex: "#34d399", bg: "rgba(52,211,153,0.08)",  border: "rgba(52,211,153,0.2)"  },
@@ -1146,10 +1147,10 @@ type StrategyTile = {
 };
 
 function buildTiles(): StrategyTile[] {
-  // Every strategy with live surfaces (lib/strategies/registry.ts): 18 tiles = always 3 full rows of 6 (Open Ride/Open Fade/Day Two deliberately left off).
+  // Every strategy with live surfaces (lib/strategies/registry.ts): 19 tiles (Open Ride/Open Fade/Day Two deliberately left off).
   const SHOW_KEYS = [
     "arbitrage","pairflux","vwapBounce","reversal","continuum","pullback",
-    "opgReversal","opgContinuum","opgFade","opgRide","opgRootation","morLaunch",
+    "opgReversal","opgResist","opgContinuum","opgFade","opgRide","opgRootation","morLaunch",
     "launchEvening","spreadometer","opendoor",
     "morLaunchBasket","launchEveningBasket","limiter",
   ];

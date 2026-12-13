@@ -96,9 +96,9 @@ export function toOPGReversalSonarLiveParams(args: {
   };
 }
 
-export async function pushOPGReversalSonarLiveParams(params: OPGReversalSonarLiveParams): Promise<boolean> {
+export async function pushOPGReversalSonarLiveParams(params: OPGReversalSonarLiveParams, strategy: "opgreversal" | "opgresist" = "opgreversal"): Promise<boolean> {
   try {
-    const response = await fetch(bridgeUrl("/api/stream/sonar/opgreversal/params"), {
+    const response = await fetch(bridgeUrl(`/api/stream/sonar/${strategy}/params`), {
       method: "PUT",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
@@ -112,8 +112,8 @@ export async function pushOPGReversalSonarLiveParams(params: OPGReversalSonarLiv
   }
 }
 
-export function fetchOPGReversalSonarSnapshot(): Promise<OPGReversalSonarSnapshot> {
-  return fetchWithTimeout(bridgeUrl("/api/stream/sonar/opgreversal/snapshot"), { cache: "no-store" })
+export function fetchOPGReversalSonarSnapshot(strategy: "opgreversal" | "opgresist" = "opgreversal"): Promise<OPGReversalSonarSnapshot> {
+  return fetchWithTimeout(bridgeUrl(`/api/stream/sonar/${strategy}/snapshot`), { cache: "no-store" })
     .then((res) => res.json())
     .then((body) => body.snapshot as OPGReversalSonarSnapshot);
 }

@@ -327,6 +327,7 @@ const STRATEGY_DISPLAY_LABEL: Record<string, string> = {
   reversal: "CLO•REVERSAL",
   continuum: "CLO•CONTINUUM",
   opgreversal: "OPG•REVERSAL",
+  opgresist: "OPG•RESIST",
   opgcontinuum: "OPG•CONTINUUM",
   opgfade: "OPG•FADE",
   stretchfade: "STRETCH•FADE",

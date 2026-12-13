@@ -31,7 +31,7 @@ export const SEGMENT_STRATEGY_KEYS: Partial<Record<string, readonly string[]>> =
   // print, and splitting one family across two segments is how an owner lookup starts missing
   // positions. Their early entries are covered by chartFromMinFor's widened OPEN window - see
   // schedule.ts.
-  open: ["opgreversal", "opgcontinuum", "opgfade", "opgride", "opgrootation", "stretchfade", "stretchride"],
+  open: ["opgreversal", "opgresist", "opgcontinuum", "opgfade", "opgride", "opgrootation", "stretchfade", "stretchride"],
   intra: [],
   post: ["reversal", "continuum", "launcheveningbasket", CLO_HEDGE_KEY],
 };
