@@ -309,6 +309,11 @@ export type ExecutionSettingsPanelProps = {
    * about a concept only one strategy has.
    */
   extraControls?: React.ReactNode;
+  /**
+   * PairFlux only: size the partner leg by |beta| instead of matching the ticker leg. Changes the
+   * replayed P&L alone. Omitted by every other strategy, which then renders exactly as before.
+   */
+  betaSizing?: { enabled: boolean; onToggle: () => void };
 };
 
 /**
@@ -495,6 +500,7 @@ export default function ExecutionSettingsPanel({
   dilutionStepUnitLabel,
   dilutionSupported = true,
   extraControls,
+  betaSizing,
 }: ExecutionSettingsPanelProps) {
   const {
     addDelayMinutes,
@@ -602,6 +608,29 @@ export default function ExecutionSettingsPanel({
         titleSuffix={BACKTEST_ONLY_TITLE}
       />
     </div>
+
+    {betaSizing && (
+      <div className={backtestOnlyGroupClass(isStreamOnlyShell)}>
+        <button
+          type="button"
+          aria-pressed={betaSizing.enabled}
+          onClick={betaSizing.onToggle}
+          title={
+            "BETA SIZE — how the replayed P&L sizes the two legs.\n" +
+            "Off: both legs get SIZE.\nOn: the ticker gets SIZE, the partner gets SIZE x |beta| " +
+            "(same side as the ticker when beta is negative).\n\n" + BACKTEST_ONLY_TITLE
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[12px] font-mono font-bold leading-none transition-all",
+            betaSizing.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          β
+        </button>
+      </div>
+    )}
 
     <div className={backtestOnlyGroupClass(isStreamOnlyShell, "pl-3 pr-0")} title={BACKTEST_ONLY_TITLE}>
       <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">

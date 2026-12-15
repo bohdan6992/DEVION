@@ -77,8 +77,8 @@ const bound = (loRaw: unknown, hiRaw: unknown): Bound | null => {
 
 const clsOf = (session: unknown): PairFluxLiveParams["cls"] => {
   const s = String(session ?? "").trim().toLowerCase();
-  // A composite rating key (`blue_pas`, `intra_act:expo`) passes through; the bridge validates it.
-  if (/^(pre|blue|ark|open|intra)_(act|pas)(:expo)?$/.test(s)) return s;
+  // A composite rating key (`blue_pas`, `intra_act:expo`, `pre_pas:6m`) passes through; the bridge validates it.
+  if (/^(pre|blue|ark|open|intra)_(act|pas)(:expo|:6m)?$/.test(s)) return s;
   return s === "pre" ? "pre" : s === "open" ? "open" : "intra";
 };
 

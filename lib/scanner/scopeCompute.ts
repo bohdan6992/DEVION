@@ -81,17 +81,18 @@ export function scopeResearchParameterValue(row: PaperArbClosedDto, key: ScopeRe
     }
     case "minHoldCandles":
       return row.minHoldCandles ?? null;
-    case "entryDevSig":
-      return row.entryDevSig ?? null;
-    // The percent twin of the same deviation. The engine measures one deviation and reports it in
-    // sigmas; percent is that times the ticker's sigma, which is the exact relation the bridge's
-    // ZapPct/SigmaZap pair already has. Derived here rather than carried as a second wire field —
-    // and it is the reading OpenFade selected on whenever its band was set to % DEV, which the
-    // sigma column alone would misreport.
+    // One deviation, two readings. Most fixed-clock strategies send it in PERCENT (entryDevIsPct);
+    // OpenDoor/Open Fade/Ride, PairFlux and STRETCH send it in the ticker's sigmas. Either way each
+    // axis shows its own unit, converted by the ticker's sigma.
+    case "entryDevSig": {
+      const dev = row.entryDevSig ?? null;
+      if (!row.entryDevIsPct) return dev;
+      return dev != null && row.sigma != null && row.sigma > 0 ? dev / row.sigma : null;
+    }
     case "entryDevPct": {
       const dev = row.entryDevSig ?? null;
-      const sigma = row.sigma ?? null;
-      return dev != null && sigma != null ? dev * sigma : null;
+      if (row.entryDevIsPct) return dev;
+      return dev != null && row.sigma != null ? dev * row.sigma : null;
     }
     // RATE / TOTAL / MEAN of the rating cell the trade was admitted on. The cell fields come
     // first: `rating`/`ratingTotal` carry GAMMA for most strategies and are only the fallback

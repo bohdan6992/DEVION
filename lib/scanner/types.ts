@@ -229,6 +229,8 @@ export type PaperArbClosedDto = {
    * for a second field.
    */
   entryDevSig?: number | null;
+  /** True when entryDevSig is in percent points, not sigmas. */
+  entryDevIsPct?: boolean;
   /** Entry-to-exit move in percent, on the traded side's prices. */
   move?: number | null;
   tierBp?: number | null;
@@ -388,6 +390,8 @@ export type PaperArbAnalyticsRequest = {
   pnlMode?: PaperArbPnlMode;
   sizingMode?: PaperArbSizingMode;
   sizeValue?: number | null;
+  /** PairFlux only: size the partner leg by |beta| in the replayed money. */
+  betaSizing?: boolean;
   dilutionMode?: PaperArbDilutionMode;
   dilutionStep?: number | null;
   maxAdds?: number | null;

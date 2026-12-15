@@ -1976,8 +1976,8 @@ export default function PairFluxSonar() {
   // Window (PRE/BLUE/ARK share the PRE band), event model and history: the wire key is their join.
   const [pfWin, setPfWin] = useState<"pre" | "blue" | "ark" | "open" | "intra">("intra");
   const [pfVariant, setPfVariant] = useState<"act" | "pas">("act");
-  const [pfHistory, setPfHistory] = useState<"live" | "expo">("live");
-  const pfRatingKey = `${pfWin}_${pfVariant}${pfHistory === "expo" ? ":expo" : ""}`;
+  const [pfHistory, setPfHistory] = useState<"live" | "expo" | "6m">("live");
+  const pfRatingKey = `${pfWin}_${pfVariant}${pfHistory === "live" ? "" : `:${pfHistory}`}`;
   const [type, setType] = useState<ArbType>("any");
   // ALL/TOP is gone from this page (2026-10-05): the list is always the whole universe, and saved state never restores TOP.
   const mode: Mode = "all";
@@ -2587,7 +2587,7 @@ export default function PairFluxSonar() {
         if (s?.pfCls === "pre" || s?.pfCls === "open" || s?.pfCls === "intra") setPfCls(s.pfCls);
         if (["pre", "blue", "ark", "open", "intra"].includes(s?.pfWin)) setPfWin(s.pfWin);
         if (s?.pfVariant === "act" || s?.pfVariant === "pas") setPfVariant(s.pfVariant);
-        if (s?.pfHistory === "live" || s?.pfHistory === "expo") setPfHistory(s.pfHistory);
+        if (s?.pfHistory === "live" || s?.pfHistory === "expo" || s?.pfHistory === "6m") setPfHistory(s.pfHistory);
         if (s?.pfZapMode === "pct" || s?.pfZapMode === "sigma" || s?.pfZapMode === "alpha" || s?.pfZapMode === "gamma") setPfZapMode(s.pfZapMode);
         if (typeof s?.pfZapMin === "string") setPfZapMin(s.pfZapMin);
         if (typeof s?.pfZapMax === "string") setPfZapMax(s.pfZapMax);
@@ -4141,7 +4141,7 @@ export default function PairFluxSonar() {
           <div className="h-7 w-px self-center bg-white/5" />
 
           <div className="flex h-7 items-center gap-2">
-            {([["live", "LIVE", "Whole history."], ["expo", "EXPO", "Last 63 sessions, recency-weighted."]] as const).map(([k, label, title]) => (
+            {([["live", "LIVE", "Whole history."], ["expo", "EXPO", "Last 63 sessions, recency-weighted."], ["6m", "6M", "Last 6 months (126 sessions), equal weights."]] as const).map(([k, label, title]) => (
               <FilterButton key={k} active={pfHistory === k} label={label} title={title} onClick={() => setPfHistory(k)} />
             ))}
           </div>

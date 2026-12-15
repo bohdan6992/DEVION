@@ -692,13 +692,15 @@ export default function PairFluxScanner({
   // window and gates on that key's rating row.
   const [pfWindowRaw, setPfWindowRaw] = usePersistentState<"pre" | "blue" | "ark" | "open" | "intra">("scanner.pairflux.window", "pre");
   const [pfVariant, setPfVariant] = usePersistentState<"act" | "pas">("scanner.pairflux.variant", "act");
-  const [pfHistory, setPfHistory] = usePersistentState<"live" | "expo">("scanner.pairflux.history", "live");
+  const [pfHistory, setPfHistory] = usePersistentState<"live" | "expo" | "6m">("scanner.pairflux.history", "live");
   const sessionModel = String(session).toLowerCase().split("_")[0];
   // a stored window that disagrees with the restored session (BLUE needs the PRE band) yields to the session
   const pfWindow = ((pfWindowRaw === "blue" || pfWindowRaw === "ark" ? "pre" : pfWindowRaw) === sessionModel
     ? pfWindowRaw : sessionModel) as "pre" | "blue" | "ark" | "open" | "intra";
   const [pfFrozen, setPfFrozen] = usePersistentState<boolean>("scanner.pairflux.frozen", false);
-  const pfRatingKey = `${pfWindow}_${pfVariant}${pfHistory === "expo" ? ":expo" : ""}`;
+  // BETA SIZE: partner leg = |beta| x SIZE in the replayed money. Off = equal legs.
+  const [betaSizing, setBetaSizing] = usePersistentState<boolean>("scanner.pairflux.betaSizing", false);
+  const pfRatingKey = `${pfWindow}_${pfVariant}${pfHistory === "live" ? "" : `:${pfHistory}`}`;
   // INTRA has its own fixed hours. They override the typed times only while INTRA is selected, so the
   // operator's own values come back on any other window.
   const lockedTimes = pfWindow === "intra" ? INTRA_TIMES : undefined;
@@ -1164,19 +1166,20 @@ export default function PairFluxScanner({
       `addDelayMinutes=${addDelayMinutes}`,
       `sizingMode=${sizingMode}`,
       `sizeValue=${sizeValue}`,
+      `betaSizing=${betaSizing}`,
     ].join(" | ");
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing]);
 
   const variantShort = useMemo(() => {
     // small stable hash-ish label without bringing crypto
     const s = `${metric}|${devUnit}|${startAbs}|${startAbsMax}|${endAbs}|${session}|${pfRatingKey}${pfFrozen ? "/frozen" : ""}|1000|${offset}|${closeMode}|${minHoldCandles}|${pnlMode}|${maxAdds}|${priceMode}`
-      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}`;
+      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}`;
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return `v${h.toString(16).slice(0, 8)}`;
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing]);
 
   // ========= Preflight validation
   const validationErrors = useMemo(() => {
@@ -2799,6 +2802,7 @@ export default function PairFluxScanner({
       pnlMode,
       sizingMode,
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
+      betaSizing,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -2983,6 +2987,7 @@ export default function PairFluxScanner({
       pnlMode,
       sizingMode,
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
+      betaSizing,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -4957,7 +4962,8 @@ export default function PairFluxScanner({
     return Number.isFinite(count) && count > 0 ? count : 1;
   };
   /**
-   * TWO LEGS, EQUAL SIZE. Beta prices the SPREAD, never the position.
+   * TWO LEGS, EQUAL SIZE BY DEFAULT: beta prices the SPREAD, not the position. The BETA SIZE toggle
+   * (2026-12-14) is the one exception - the partner leg is then |beta| x SIZE, engine and summary alike.
    *
    * These were Arbitrage's formulas, and Arbitrage genuinely sizes its hedge by beta —
    * `benchSum += posNotional * Beta * bFrac` in TapeArbitrageEngine. PairFlux does not. Its engine
@@ -5002,7 +5008,10 @@ export default function PairFluxScanner({
     const legFlow = row.positionNotionalUsd ?? 0;
     return Number.isFinite(legFlow) && legFlow > 0 ? legFlow : 0;
   };
-  const episodeStreamflowUsd = (row: PaperArbClosedDto) => episodeLegStreamflowUsd(row) * 2;
+  // The partner leg is the ticker leg again, or |beta| of it when BETA SIZE is on.
+  const partnerLegRatio = (beta: number | null | undefined) => (betaSizing ? Math.abs(beta ?? 0) : 1);
+  const episodeStreamflowUsd = (row: PaperArbClosedDto) =>
+    episodeLegStreamflowUsd(row) * (1 + partnerLegRatio(row.beta));
   const analyticsSummary = useMemo(() => {
     // Single pass instead of one map plus eight filter/reduce scans and two spread-based extremes.
     const situations = filteredEpisodes.length;
@@ -5159,7 +5168,7 @@ export default function PairFluxScanner({
       top2WinShare,
       top2LossShare,
     };
-  }, [filteredEpisodes, equityCurveMode, dateMode, dateNy, pnlMode]);
+  }, [filteredEpisodes, equityCurveMode, dateMode, dateNy, pnlMode, betaSizing]);
 
   // Hoisted out of JSX so the memoized ScannerAnalyticsLog gets a stable prop identity — an inline
   // object literal would be a new reference on every render and defeat the memo entirely.
@@ -6001,6 +6010,7 @@ export default function PairFluxScanner({
             {([
               ["live", "LIVE", "The whole history in the file"],
               ["expo", "EXPO", "The last 63 sessions only, in blocks of 5, the freshest 2 weeks weighted heaviest"],
+              ["6m", "6M", "The last 6 months (126 sessions), every event weighted equally"],
             ] as const).map(([key, label, title]) => (
               <button
                 key={key}
@@ -6044,6 +6054,7 @@ export default function PairFluxScanner({
           scheduledStart={scheduledStartStatus}
           effectiveStreamRules={effectiveStreamRules}
           caesarStrategyId="stream.pairflux"
+          betaSizing={{ enabled: betaSizing, onToggle: () => setBetaSizing((v) => !v) }}
           lockedTimes={lockedTimes}
           filters={scannerFilters}
           tab={tab}
@@ -6657,9 +6668,8 @@ export default function PairFluxScanner({
                       const pnl = r.totalPnlUsd ?? 0;
                       const tickerAmountUsd = scannerTickerAmountUsd(sizingMode, sizeValue, r.tierBp, r.entryCount, dilutionMode);
                       const benchAmountUsd =
-                        pnlMode === "Hedged" &&
-                        Number.isFinite(tickerAmountUsd ?? NaN) && Number.isFinite(r.beta ?? NaN)
-                          ? Math.abs(tickerAmountUsd ?? 0) * Math.abs(r.beta ?? 0)
+                        pnlMode === "Hedged" && Number.isFinite(tickerAmountUsd ?? NaN)
+                          ? Math.abs(tickerAmountUsd ?? 0) * partnerLegRatio(r.beta)
                           : null;
                       return (
                         <tr
@@ -8633,9 +8643,8 @@ export default function PairFluxScanner({
                       const pnl = r.totalPnlUsd ?? 0;
                       const tickerAmountUsd = scannerTickerAmountUsd(sizingMode, sizeValue, r.tierBp, r.entryCount, dilutionMode);
                       const benchAmountUsd =
-                        pnlMode === "Hedged" &&
-                        Number.isFinite(tickerAmountUsd ?? NaN) && Number.isFinite(r.beta ?? NaN)
-                          ? Math.abs(tickerAmountUsd ?? 0) * Math.abs(r.beta ?? 0)
+                        pnlMode === "Hedged" && Number.isFinite(tickerAmountUsd ?? NaN)
+                          ? Math.abs(tickerAmountUsd ?? 0) * partnerLegRatio(r.beta)
                           : null;
                       return (
                         <tr
