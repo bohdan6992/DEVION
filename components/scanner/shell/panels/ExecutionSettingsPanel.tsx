@@ -318,6 +318,8 @@ export type ExecutionSettingsPanelProps = {
   legGuard?: { enabled: boolean; onToggle: () => void };
   /** PairFlux live: Ctrl+Q every 10 NY minutes to cancel resting orders nobody needs. */
   cancelCycle?: { enabled: boolean; onToggle: () => void };
+  /** PairFlux live: a ticker sits in at most one open pair. */
+  onePair?: { enabled: boolean; onToggle: () => void };
 };
 
 /**
@@ -507,6 +509,7 @@ export default function ExecutionSettingsPanel({
   betaSizing,
   legGuard,
   cancelCycle,
+  onePair,
 }: ExecutionSettingsPanelProps) {
   const {
     addDelayMinutes,
@@ -658,6 +661,30 @@ export default function ExecutionSettingsPanel({
           )}
         >
           ⌫10
+        </button>
+      </div>
+    )}
+
+    {onePair && (
+      <div className="flex h-7 items-center gap-0.5 rounded-lg bg-black/45">
+        <button
+          type="button"
+          aria-pressed={onePair.enabled}
+          onClick={onePair.onToggle}
+          title={
+            "1 PAIR (live) — a ticker sits in at most ONE open pair.\n" +
+            "A ticker already held in another pair does not open a second one; when two new pairs share a ticker " +
+            "the stronger signal wins, and a pair is taken whole or not at all.\n" +
+            "Off: a ticker may leg several pairs at once (RAM-VGT and RAM-XLK together)."
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[10px] font-mono font-bold uppercase leading-none transition-all",
+            onePair.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          1P
         </button>
       </div>
     )}

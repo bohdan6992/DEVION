@@ -696,6 +696,8 @@ export default function PairFluxScanner({
   const [legGuard, setLegGuard] = usePersistentState<boolean>("scanner.pairflux.legGuard", true);
   // Live: Ctrl+Q every 10 NY minutes to cancel resting orders nobody needs any more.
   const [cancelCycle, setCancelCycle] = usePersistentState<boolean>("scanner.pairflux.cancelCycle", true);
+  // Live: a ticker sits in at most one open pair (the strongest pair wins a shared ticker).
+  const [onePair, setOnePair] = usePersistentState<boolean>("scanner.pairflux.onePairPerTicker", true);
   const [pfHistory, setPfHistory] = usePersistentState<"live" | "expo" | "6m">("scanner.pairflux.history", "live");
   const sessionModel = String(session).toLowerCase().split("_")[0];
   // a stored window that disagrees with the restored session (BLUE needs the PRE band) yields to the session
@@ -1171,19 +1173,20 @@ export default function PairFluxScanner({
       `sizingMode=${sizingMode}`,
       `sizeValue=${sizeValue}`,
       `betaSizing=${betaSizing}`,
+      `onePair=${onePair}`,
     ].join(" | ");
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair]);
 
   const variantShort = useMemo(() => {
     // small stable hash-ish label without bringing crypto
     const s = `${metric}|${devUnit}|${startAbs}|${startAbsMax}|${endAbs}|${session}|${pfRatingKey}${pfFrozen ? "/frozen" : ""}|1000|${offset}|${closeMode}|${minHoldCandles}|${pnlMode}|${maxAdds}|${priceMode}`
-      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}`;
+      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}|${onePair}`;
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return `v${h.toString(16).slice(0, 8)}`;
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair]);
 
   // ========= Preflight validation
   const validationErrors = useMemo(() => {
@@ -2548,6 +2551,7 @@ export default function PairFluxScanner({
         sonar: streamExactSonarFilterSnapshot,
         legGuard,
         cancelCycle,
+        onePairPerTicker: onePair,
         source: "pairflux-scanner",
       }));
     }, 600);
@@ -2569,7 +2573,7 @@ export default function PairFluxScanner({
     maxSigma,
     minAlpha,
     maxAlpha,
-    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle,
+    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair,
   ]);
 
   const {
@@ -2812,6 +2816,7 @@ export default function PairFluxScanner({
       sizingMode,
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
       betaSizing,
+      onePairPerTicker: onePair,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -2997,6 +3002,7 @@ export default function PairFluxScanner({
       sizingMode,
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
       betaSizing,
+      onePairPerTicker: onePair,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -6066,6 +6072,7 @@ export default function PairFluxScanner({
           priceModeAffectsLive
           legGuard={{ enabled: legGuard, onToggle: () => setLegGuard((v) => !v) }}
           cancelCycle={{ enabled: cancelCycle, onToggle: () => setCancelCycle((v) => !v) }}
+          onePair={{ enabled: onePair, onToggle: () => setOnePair((v) => !v) }}
           betaSizing={{ enabled: betaSizing, onToggle: () => setBetaSizing((v) => !v) }}
           lockedTimes={lockedTimes}
           filters={scannerFilters}

@@ -29,6 +29,8 @@ export type PairFluxLiveParams = {
   legGuard: boolean;
   /** Ctrl+Q every 10 NY minutes while PairFlux dispatches. */
   cancelCycle: boolean;
+  /** A ticker sits in at most one open pair. */
+  onePairPerTicker: boolean;
   noSpreadExit: boolean;
   maxSpread: number | null;
   minNetEdge: number;
@@ -116,6 +118,7 @@ export function toPairFluxLiveParams(args: {
   sonar: SonarExactFilterSnapshot;
   legGuard?: boolean;
   cancelCycle?: boolean;
+  onePairPerTicker?: boolean;
   source: string;
 }): PairFluxLiveParams {
   const a = args.automation;
@@ -131,6 +134,7 @@ export function toPairFluxLiveParams(args: {
     priceMode: a.priceMode === "LastPrint" ? "LastPrint" : "BidAsk",
     legGuard: args.legGuard !== false,
     cancelCycle: args.cancelCycle !== false,
+    onePairPerTicker: args.onePairPerTicker !== false,
     noSpreadExit: a.noSpreadExit !== false,
     // No dedicated strategy-level spread-limit control on this toolbar today (only the
     // NoSpreadExit switch above) — null means no cap, the same inert default every other

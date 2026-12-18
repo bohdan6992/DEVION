@@ -392,6 +392,8 @@ export type PaperArbAnalyticsRequest = {
   sizeValue?: number | null;
   /** PairFlux only: size the partner leg by |beta| in the replayed money. */
   betaSizing?: boolean;
+  /** PairFlux: a ticker sits in at most one open pair (replay mirrors the live 1P switch). */
+  onePairPerTicker?: boolean;
   dilutionMode?: PaperArbDilutionMode;
   dilutionStep?: number | null;
   maxAdds?: number | null;
