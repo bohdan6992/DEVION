@@ -379,6 +379,30 @@ export const LIVE_STRATEGIES: Readonly<Record<string, LiveStrategy>> = {
     },
   },
 
+  // OPG•COLISION: beta-hedged limit fade of the first-minutes deviations (9:30-9:34 fills, 15-minute
+  // hold). Scanner, Sonar and a display-only Stream; it has no server strategy and sends no orders.
+  // No Scout/Spectr pages. Priority 8 (free slot).
+  opgcolision: {
+    key: "opgcolision",
+    bridgeStrategyId: "stream.opgcolision",
+    nav: {
+      stream: "/opg-colision/stream",
+      scanner: "/opg-colision/scanner",
+      sonar: "/opg-colision/sonar",
+    },
+    tradingWindow: { fromMinuteIdx: 9 * 60 + 30, toMinuteIdx: 10 * 60 },
+    priority: 8,
+    holdsOvernight: false,
+    api: { paperBase: "/api/paper/opgcolision", signalsBase: "/api/arbitrage" },
+    streamEngine: "bridge",
+    storage: { scannerPrefix: "paper.opgcolision", sonarPrefix: "bridge.opgcolision", streamPrefix: "stream.opgcolision" },
+    ratingClasses: {
+      dimension: "EXIT",
+      keys: ["exit0945", "exit1000", "exit1030"],
+      labels: { exit0945: "CLOSE", exit1000: "TOUCH", exit1030: "TOUCH+0.1σ" },
+    },
+  },
+
   // OPG•Resist: OPG•Reversal's clock, exits and order types, rated by the 2% Stack% bin the ticker
   // stands in instead of by the ticker's gamma level (OPG•RESIST.ipynb). No Scout/Spectr pages.
   // Priority 9 (free slot): below opgreversal (19) and opgcontinuum (18), which read the same signal.

@@ -314,6 +314,10 @@ export type ExecutionSettingsPanelProps = {
    * replayed P&L alone. Omitted by every other strategy, which then renders exactly as before.
    */
   betaSizing?: { enabled: boolean; onToggle: () => void };
+  /** PairFlux live: resend a pair leg that did not fill, then QQQ in its place. */
+  legGuard?: { enabled: boolean; onToggle: () => void };
+  /** PairFlux live: Ctrl+Q every 10 NY minutes to cancel resting orders nobody needs. */
+  cancelCycle?: { enabled: boolean; onToggle: () => void };
 };
 
 /**
@@ -501,6 +505,8 @@ export default function ExecutionSettingsPanel({
   dilutionSupported = true,
   extraControls,
   betaSizing,
+  legGuard,
+  cancelCycle,
 }: ExecutionSettingsPanelProps) {
   const {
     addDelayMinutes,
@@ -608,6 +614,53 @@ export default function ExecutionSettingsPanel({
         titleSuffix={BACKTEST_ONLY_TITLE}
       />
     </div>
+
+    {legGuard && (
+      <div className="flex h-7 items-center gap-0.5 rounded-lg bg-black/45">
+        <button
+          type="button"
+          aria-pressed={legGuard.enabled}
+          onClick={legGuard.onToggle}
+          title={
+            "LEG GUARD (live) — checks that BOTH legs of a pair were filled.\n" +
+            "A leg missing from the account after 60s while its partner is held is sent again; " +
+            "if it is still missing 60s later, QQQ is sent in its direction instead, " +
+            "and unwound once the pair is flat (or the real leg fills late)."
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[10px] font-mono font-bold uppercase leading-none transition-all",
+            legGuard.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          LEGS
+        </button>
+      </div>
+    )}
+
+    {cancelCycle && (
+      <div className="flex h-7 items-center gap-0.5 rounded-lg bg-black/45">
+        <button
+          type="button"
+          aria-pressed={cancelCycle.enabled}
+          onClick={cancelCycle.onToggle}
+          title={
+            "CANCEL 10M (live) — presses Ctrl+Q every 10 minutes (NY :00, :10, :20 ...) " +
+            "to cancel resting orders that are no longer needed, while PairFlux is dispatching and entries are allowed.\n" +
+            "Ctrl+Q is global: it cancels every resting order in TradingApp, not only PairFlux's."
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[10px] font-mono font-bold uppercase leading-none transition-all",
+            cancelCycle.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          ⌫10
+        </button>
+      </div>
+    )}
 
     {betaSizing && (
       <div className={backtestOnlyGroupClass(isStreamOnlyShell)}>

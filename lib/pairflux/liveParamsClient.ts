@@ -23,6 +23,12 @@ export type PairFluxLiveParams = {
   addDelayMinutes: number;
   scaleMode: "single" | "scale_in";
   exitExecutionMode: "active" | "passive";
+  /** "LastPrint" (PR, plain F1/F2 entries) | "BidAsk" (Ctrl entries). */
+  priceMode: "LastPrint" | "BidAsk";
+  /** Re-send a pair leg that did not fill, then QQQ in its place. */
+  legGuard: boolean;
+  /** Ctrl+Q every 10 NY minutes while PairFlux dispatches. */
+  cancelCycle: boolean;
   noSpreadExit: boolean;
   maxSpread: number | null;
   minNetEdge: number;
@@ -108,6 +114,8 @@ export function toPairFluxLiveParams(args: {
   alpha: readonly [unknown, unknown];
   /** The per-leg exclude-flag chain every candidate leg must pass — never optional here. */
   sonar: SonarExactFilterSnapshot;
+  legGuard?: boolean;
+  cancelCycle?: boolean;
   source: string;
 }): PairFluxLiveParams {
   const a = args.automation;
@@ -120,6 +128,9 @@ export function toPairFluxLiveParams(args: {
     addDelayMinutes: num(a.addDelayMinutes),
     scaleMode: a.scaleMode === "scale_in" ? "scale_in" : "single",
     exitExecutionMode: a.exitExecutionMode === "passive" ? "passive" : "active",
+    priceMode: a.priceMode === "LastPrint" ? "LastPrint" : "BidAsk",
+    legGuard: args.legGuard !== false,
+    cancelCycle: args.cancelCycle !== false,
     noSpreadExit: a.noSpreadExit !== false,
     // No dedicated strategy-level spread-limit control on this toolbar today (only the
     // NoSpreadExit switch above) — null means no cap, the same inert default every other

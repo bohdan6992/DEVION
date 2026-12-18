@@ -22,6 +22,7 @@ export type PairFluxSonarLiveParams = {
   sigmaRange: Bound | null;
   alphaRange: Bound | null;
   filters: ArbitrageServerSonarFilters | null;
+  priceMode: "LastPrint" | "BidAsk";
   source: string;
 };
 
@@ -72,6 +73,8 @@ export function toPairFluxSonarLiveParams(args: {
   alpha: readonly [unknown, unknown];
   /** The per-ticker exclude-flag chain — the OUTER Sonar snapshot, corr/beta/sigma already blanked. */
   sonar: SonarExactFilterSnapshot;
+  /** "LastPrint" (PR) | "BidAsk". */
+  priceMode?: "LastPrint" | "BidAsk";
   source: string;
 }): PairFluxSonarLiveParams {
   return {
@@ -87,6 +90,7 @@ export function toPairFluxSonarLiveParams(args: {
     sigmaRange: bound(args.sigma[0], args.sigma[1]),
     alphaRange: bound(args.alpha[0], args.alpha[1]),
     filters: toArbitrageServerSonarFilters(args.sonar),
+    priceMode: args.priceMode === "LastPrint" ? "LastPrint" : "BidAsk",
     source: args.source,
   };
 }

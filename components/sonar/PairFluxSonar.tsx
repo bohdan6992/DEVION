@@ -1976,6 +1976,8 @@ export default function PairFluxSonar() {
   // Window (PRE/BLUE/ARK share the PRE band), event model and history: the wire key is their join.
   const [pfWin, setPfWin] = useState<"pre" | "blue" | "ark" | "open" | "intra">("intra");
   const [pfVariant, setPfVariant] = useState<"act" | "pas">("act");
+  // PR (LastPrint): each leg is quoted off its own print, so the pair deviation is print(A) - beta*print(B).
+  const [sonarPriceMode, setSonarPriceMode] = useState<"LastPrint" | "BidAsk">("BidAsk");
   const [pfHistory, setPfHistory] = useState<"live" | "expo" | "6m">("live");
   const pfRatingKey = `${pfWin}_${pfVariant}${pfHistory === "live" ? "" : `:${pfHistory}`}`;
   const [type, setType] = useState<ArbType>("any");
@@ -2587,6 +2589,7 @@ export default function PairFluxSonar() {
         if (s?.pfCls === "pre" || s?.pfCls === "open" || s?.pfCls === "intra") setPfCls(s.pfCls);
         if (["pre", "blue", "ark", "open", "intra"].includes(s?.pfWin)) setPfWin(s.pfWin);
         if (s?.pfVariant === "act" || s?.pfVariant === "pas") setPfVariant(s.pfVariant);
+        if (s?.sonarPriceMode === "LastPrint" || s?.sonarPriceMode === "BidAsk") setSonarPriceMode(s.sonarPriceMode);
         if (s?.pfHistory === "live" || s?.pfHistory === "expo" || s?.pfHistory === "6m") setPfHistory(s.pfHistory);
         if (s?.pfZapMode === "pct" || s?.pfZapMode === "sigma" || s?.pfZapMode === "alpha" || s?.pfZapMode === "gamma") setPfZapMode(s.pfZapMode);
         if (typeof s?.pfZapMin === "string") setPfZapMin(s.pfZapMin);
@@ -2785,7 +2788,7 @@ export default function PairFluxSonar() {
           // The PAIR divergence group. Distinct from the zap* fields above: those are Arbitrage's
           // stock-vs-benchmark metric, which this page forces off. These four are the unit a pair's
           // deviation is read in, plus its min/max/exit in that unit.
-          pfCls, pfWin, pfVariant, pfHistory, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
+          pfCls, pfWin, pfVariant, pfHistory, pfZapMode, pfZapMin, pfZapMax, pfZapExit, sonarPriceMode,
 
           // query params
           ignoreRatings, minRate, minTotal, tickersFilter, accountNonEmptyFirst, showSharedMinMax,
@@ -3441,11 +3444,12 @@ export default function PairFluxSonar() {
         sigma: [sigmaMin, sigmaMax],
         alpha: [alphaMin, alphaMax],
         sonar: snapshot as SonarExactFilterSnapshot,
+        priceMode: sonarPriceMode,
         source: "pairflux-sonar-divergence",
       }));
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [pfRatingKey, pfZapMode, pfZapMin, pfZapMax, pfZapExit, corrMin, corrMax, betaMin, betaMax, sigmaMin, sigmaMax, alphaMin, alphaMax, snapshot]);
+  }, [pfRatingKey, pfZapMode, pfZapMin, pfZapMax, pfZapExit, corrMin, corrMax, betaMin, betaMax, sigmaMin, sigmaMax, alphaMin, alphaMax, snapshot, sonarPriceMode]);
 
   const [pairFluxSonarPairs, setPairFluxSonarPairs] = useState<LivePair[] | null>(null);
   const [pairFluxSonarCoverage, setPairFluxSonarCoverage] = useState<{ both: number; half: number; total: number } | null>(null);
@@ -4145,6 +4149,24 @@ export default function PairFluxSonar() {
               <FilterButton key={k} active={pfHistory === k} label={label} title={title} onClick={() => setPfHistory(k)} />
             ))}
           </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          <button
+            type="button"
+            onClick={() => setSonarPriceMode((m) => (m === "LastPrint" ? "BidAsk" : "LastPrint"))}
+            title={sonarPriceMode === "LastPrint"
+              ? "PR — each leg is quoted off its own print against its last close (LstPrcLstCls). Click for BIDASK."
+              : "BIDASK — each leg is quoted bid/ask per side. Click for PR."}
+            className={clsx(
+              "flex h-7 items-center justify-center rounded-lg px-3 text-[10px] font-mono font-bold uppercase tracking-wide leading-none transition-all",
+              sonarPriceMode === "LastPrint"
+                ? "bg-violet-500 text-white shadow-[0_0_16px_rgba(139,92,246,0.36)]"
+                : "bg-sky-500 text-black shadow-[0_0_16px_rgba(14,165,233,0.36)]"
+            )}
+          >
+            {sonarPriceMode === "LastPrint" ? "PR" : "BIDASK"}
+          </button>
 
           <div className="flex-1" />
 

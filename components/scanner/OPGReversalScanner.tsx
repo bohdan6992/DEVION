@@ -4938,7 +4938,7 @@ export default function OPGReversalScanner({
     const avgPnlUsd = trades > 0 ? totalPnlUsd / trades : 0;
     const avgWin = wins > 0 ? sumWin / wins : 0;
     const avgLoss = losses > 0 ? -(sumLossAbs / losses) : 0;
-    const expectancyUsd = (winRate * avgWin) - ((1 - winRate) * avgLoss);
+    const expectancyUsd = (winRate * avgWin) + ((1 - winRate) * avgLoss); // avgLoss is already negative
 
     let equity = 0;
     let peak = 0;
@@ -5594,7 +5594,7 @@ export default function OPGReversalScanner({
     const avgPnlUsd = trades > 0 ? totalPnlUsd / trades : 0;
     const avgWin = wins > 0 ? sumWin / wins : 0;
     const avgLoss = losses > 0 ? -(sumLossAbs / losses) : 0;
-    const expectancyUsd = (winRate * avgWin) - ((1 - winRate) * avgLoss);
+    const expectancyUsd = (winRate * avgWin) + ((1 - winRate) * avgLoss); // avgLoss is already negative
 
     const median = (values: number[]) => {
       if (values.length === 0) return 0;

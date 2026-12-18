@@ -35,6 +35,8 @@ export type OPGReversalSonarRow = {
   ticker: string;
   side: "Long" | "Short";
   signalDev: number | null;
+  /** OPG•COLISION only: where the limit stands, % from the open. */
+  entryDev?: number | null;
   gamma: number | null;
   gammaN: number;
   /** The same (exitClass, sign) cell's published win_rate/total — see OPGReversalGate.Decision. */
@@ -96,7 +98,7 @@ export function toOPGReversalSonarLiveParams(args: {
   };
 }
 
-export async function pushOPGReversalSonarLiveParams(params: OPGReversalSonarLiveParams, strategy: "opgreversal" | "opgresist" = "opgreversal"): Promise<boolean> {
+export async function pushOPGReversalSonarLiveParams(params: OPGReversalSonarLiveParams, strategy: "opgreversal" | "opgresist" | "opgcolision" = "opgreversal"): Promise<boolean> {
   try {
     const response = await fetch(bridgeUrl(`/api/stream/sonar/${strategy}/params`), {
       method: "PUT",
@@ -112,7 +114,7 @@ export async function pushOPGReversalSonarLiveParams(params: OPGReversalSonarLiv
   }
 }
 
-export function fetchOPGReversalSonarSnapshot(strategy: "opgreversal" | "opgresist" = "opgreversal"): Promise<OPGReversalSonarSnapshot> {
+export function fetchOPGReversalSonarSnapshot(strategy: "opgreversal" | "opgresist" | "opgcolision" = "opgreversal"): Promise<OPGReversalSonarSnapshot> {
   return fetchWithTimeout(bridgeUrl(`/api/stream/sonar/${strategy}/snapshot`), { cache: "no-store" })
     .then((res) => res.json())
     .then((body) => body.snapshot as OPGReversalSonarSnapshot);

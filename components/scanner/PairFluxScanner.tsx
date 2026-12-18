@@ -692,6 +692,10 @@ export default function PairFluxScanner({
   // window and gates on that key's rating row.
   const [pfWindowRaw, setPfWindowRaw] = usePersistentState<"pre" | "blue" | "ark" | "open" | "intra">("scanner.pairflux.window", "pre");
   const [pfVariant, setPfVariant] = usePersistentState<"act" | "pas">("scanner.pairflux.variant", "act");
+  // Live: re-send a pair leg that did not fill, then QQQ in its place (bridge: PairLegGuardService).
+  const [legGuard, setLegGuard] = usePersistentState<boolean>("scanner.pairflux.legGuard", true);
+  // Live: Ctrl+Q every 10 NY minutes to cancel resting orders nobody needs any more.
+  const [cancelCycle, setCancelCycle] = usePersistentState<boolean>("scanner.pairflux.cancelCycle", true);
   const [pfHistory, setPfHistory] = usePersistentState<"live" | "expo" | "6m">("scanner.pairflux.history", "live");
   const sessionModel = String(session).toLowerCase().split("_")[0];
   // a stored window that disagrees with the restored session (BLUE needs the PRE band) yields to the session
@@ -2458,6 +2462,8 @@ export default function PairFluxScanner({
     queueDelayMinSeconds: streamAutomationConfigOverride?.queueDelayMinSeconds ?? 0,
     queueDelayMaxSeconds: streamAutomationConfigOverride?.queueDelayMaxSeconds ?? 0,
     exitExecutionMode: closeMode === "Passive" ? "passive" : "active",
+    // PR = LastPrint -> plain F1/F2 (F3/F4 before 04:00); BIDASK -> Ctrl entry keys. Same as ARB•FADE.
+    priceMode: priceMode === "LastPrint" ? "LastPrint" : "BidAsk",
     /**
      * ALWAYS unhedged — and that is not the same as unhedged trading.
      *
@@ -2504,6 +2510,7 @@ export default function PairFluxScanner({
     endAbs,
     maxAdds,
     minHoldCandles,
+    priceMode,
     streamAutomationConfigOverride,
     pnlMode,
     sizeValue,
@@ -2539,6 +2546,8 @@ export default function PairFluxScanner({
         sigma: [minSigma, maxSigma],
         alpha: [minAlpha, maxAlpha],
         sonar: streamExactSonarFilterSnapshot,
+        legGuard,
+        cancelCycle,
         source: "pairflux-scanner",
       }));
     }, 600);
@@ -2560,7 +2569,7 @@ export default function PairFluxScanner({
     maxSigma,
     minAlpha,
     maxAlpha,
-    streamExactSonarFilterSnapshot, marketTypes, marketOn,
+    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle,
   ]);
 
   const {
@@ -6054,6 +6063,9 @@ export default function PairFluxScanner({
           scheduledStart={scheduledStartStatus}
           effectiveStreamRules={effectiveStreamRules}
           caesarStrategyId="stream.pairflux"
+          priceModeAffectsLive
+          legGuard={{ enabled: legGuard, onToggle: () => setLegGuard((v) => !v) }}
+          cancelCycle={{ enabled: cancelCycle, onToggle: () => setCancelCycle((v) => !v) }}
           betaSizing={{ enabled: betaSizing, onToggle: () => setBetaSizing((v) => !v) }}
           lockedTimes={lockedTimes}
           filters={scannerFilters}
