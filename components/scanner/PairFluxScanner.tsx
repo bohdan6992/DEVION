@@ -55,8 +55,7 @@ import { buildScopeResearchSelectionFromDraft, computeScopeResearch, getEpisodeD
 import { buildCategoricalOptimizerParameter, pairCategory, buildFallbackBinRatingOptimizerParameter, buildFallbackOptimizerParameter, buildFallbackScopeOptimizerParameter, getOptimizerFallbackValue, scoreTailDamage, buildMarketTypeOptimizerParameter } from "../../lib/scanner/scopeOptimizer";
 import { DEFAULT_SHARED_RANGE_FILTER_MODES, OPTIMIZER_GROUP_DISPLAY_LABELS, OPTIMIZER_RANK_METRIC_OPTIONS, SCOPE_BIN_MODE_OPTIONS, RANGE_PRESET_OPTIONS, SCOPE_PARAMETER_DEFINITIONS as SCOPE_PARAMETER_DEFINITIONS_ALL, SCOPE_PARAMETER_SELECT_GROUPS as SCOPE_PARAMETER_SELECT_GROUPS_ALL, SCOPE_THRESHOLD_MODE_OPTIONS } from "../../lib/scanner/scopeParameters";
 import { SCOPE_OPTIMIZER_MAX_BINS, SCOPE_OPTIMIZER_MIN_BINS } from "../../lib/scanner/types";
-import type { DateMode, EpisodeScanResult, EpisodeSortKey, GlassSelectOption, OptimizerImpactRow, OptimizerRangeGroupKey, OptimizerRangeGroupStatus, OptimizerRangeRankMetric, OptimizerResultRow, OptimizerScenario, PaperArbActiveRow, PaperArbAnalyticsRequest, PaperArbAnalyticsResponse, PaperArbCloseMode, PaperArbClosedDto, PaperArbDilutionMode, PaperArbEquityPointDto, PaperArbMetric, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, PaperArbOptimizerRangesResponse, PaperArbPnlMode, PaperArbPriceMode, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbRatingType, PaperArbSession, PaperArbSizingMode, PaperListMode, PrimaryPanelKey, ScannerLogContext, ScopeBatchResponse, ScopeBatchScenarioRequest, ScopePanelKey, ScopeOptimizerBinMode, ScopeParameterDefinition, ScopeResearchChartType, ScopeResearchComputed, ScopeResearchDraft, ScopeResearchParameterKey, ScopeResearchResultKey, ScopeResearchSelection, ScopeResearchThresholdMode, SharedRangeFilterKey, SharedRangeFilterMode, SortDir, TabKey, TriMode, ZapMode } from "../../lib/scanner/types";
-import { ScannerAnalyticsLog } from "./shared/AnalyticsLog";
+import type { DateMode, EpisodeScanResult, EpisodeSortKey, GlassSelectOption, OptimizerImpactRow, OptimizerRangeGroupKey, OptimizerRangeGroupStatus, OptimizerRangeRankMetric, OptimizerResultRow, OptimizerScenario, PaperArbActiveRow, PaperArbAnalyticsRequest, PaperArbAnalyticsResponse, PaperArbCloseMode, PaperArbClosedDto, PaperArbDilutionMode, PaperArbEquityPointDto, PaperArbMetric, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, PaperArbOptimizerRangesResponse, PaperArbPnlMode, PaperArbPriceMode, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbRatingType, PaperArbSession, PaperArbSizingMode, PaperListMode, PrimaryPanelKey, ScopeBatchResponse, ScopeBatchScenarioRequest, ScopePanelKey, ScopeOptimizerBinMode, ScopeParameterDefinition, ScopeResearchChartType, ScopeResearchComputed, ScopeResearchDraft, ScopeResearchParameterKey, ScopeResearchResultKey, ScopeResearchSelection, ScopeResearchThresholdMode, SharedRangeFilterKey, SharedRangeFilterMode, SortDir, TabKey, TriMode, ZapMode } from "../../lib/scanner/types";
 import { EquityChart, OptimizerDualMetricChart, OptimizerParameterRangeCard, PeakReversionTwoThirdsChart, PeakStrengthByTimeChart, ScopeResearchBoxChart, ScopeResearchCumsumChart, ScopeResearchDistributionChart, ScopeResearchScatterByDateChart, ScopeResearchSeriesChart, ScopeResearchTradePerformanceChart, ScopeResearchViolinChart, StartsByTimeChart, StartsEndsByTimeChart } from "./shared/charts";
 import { ScopeEdgeImpactPanel } from "./shared/ScopeEdgeImpactPanel";
 import { SCANNER_EYE_BUTTON, SCANNER_PANEL_SURFACE, SOFT_LOSS_TEXT_CLASS, STREAM_FIXED_ACTIVE_SOFT, STREAM_FIXED_ACTIVE_TEXT, STREAM_FIXED_ICON_GREEN } from "./shared/styles";
@@ -698,7 +697,10 @@ export default function PairFluxScanner({
   const [cancelCycle, setCancelCycle] = usePersistentState<boolean>("scanner.pairflux.cancelCycle", true);
   // Live: a ticker sits in at most one open pair (the strongest pair wins a shared ticker).
   const [onePair, setOnePair] = usePersistentState<boolean>("scanner.pairflux.onePairPerTicker", true);
-  const [pfHistory, setPfHistory] = usePersistentState<"live" | "expo" | "6m">("scanner.pairflux.history", "live");
+  const [pfHistoryRaw, setPfHistory] = usePersistentState<"live" | "expo">("scanner.pairflux.history", "live");
+  const pfHistory: "live" | "expo" = pfHistoryRaw === "expo" ? "expo" : "live";   // an old stored "6m" reads as LIVE
+  // The rating WINDOW in months. Each window has its own beta / corr / sigma / alpha for the pair.
+  const [pfMonths, setPfMonths] = usePersistentState<9 | 6 | 3>("scanner.pairflux.months", 6);
   const sessionModel = String(session).toLowerCase().split("_")[0];
   // a stored window that disagrees with the restored session (BLUE needs the PRE band) yields to the session
   const pfWindow = ((pfWindowRaw === "blue" || pfWindowRaw === "ark" ? "pre" : pfWindowRaw) === sessionModel
@@ -706,7 +708,7 @@ export default function PairFluxScanner({
   const [pfFrozen, setPfFrozen] = usePersistentState<boolean>("scanner.pairflux.frozen", false);
   // BETA SIZE: partner leg = |beta| x SIZE in the replayed money. Off = equal legs.
   const [betaSizing, setBetaSizing] = usePersistentState<boolean>("scanner.pairflux.betaSizing", false);
-  const pfRatingKey = `${pfWindow}_${pfVariant}${pfHistory === "live" ? "" : `:${pfHistory}`}`;
+  const pfRatingKey = `${pfWindow}_${pfVariant}:${pfMonths}m${pfHistory === "expo" ? ":expo" : ""}`;
   // INTRA has its own fixed hours. They override the typed times only while INTRA is selected, so the
   // operator's own values come back on any other window.
   const lockedTimes = pfWindow === "intra" ? INTRA_TIMES : undefined;
@@ -714,7 +716,6 @@ export default function PairFluxScanner({
   const startCutoffTime = lockedTimes?.cutoff ?? savedCutoffTime;
   const entryStopTime = lockedTimes?.entryStop ?? savedEntryStopTime;
   // The last minute the REPLAY may enter on. A locked class replays the entry stop it trades live, not the window end.
-  const scanEntryCutoffTime = lockedTimes?.entryStop ?? startCutoffTime;
 
   /**
    * THE PURPLE GROUP: the unit the pair's START deviation is expressed in.
@@ -2964,7 +2965,11 @@ export default function PairFluxScanner({
   // toPreRelativeMinutes in streamEngine.ts for the full convention.
   function preStartToMinuteIdx(time: string = preStartTime): number {
     const clock = parseTimeToMinuteIdx(time);
-    return clock == null ? -180 : (toPreRelativeMinutes(clock) ?? -180);
+    if (clock == null) return -180;
+    // OPEN / INTRA are same-day windows: the clock minute IS their axis (the START pill, e.g. INTRA 09:45).
+    // Only PRE (and BLUE/ARK, which read its series) uses the signed evening-before axis.
+    if (pfWindow === "open" || pfWindow === "intra") return clock;
+    return toPreRelativeMinutes(clock) ?? -180;
   }
 
   function buildPostRequest(from: string, to: string): PaperArbAnalyticsRequest {
@@ -2995,7 +3000,8 @@ export default function PairFluxScanner({
       ratingsFrozen: pfFrozen,
       closeMode,
       minHoldCandles: normalizedMinHoldCandles,
-      startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
+      startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+      entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime ?? ""),
       preStartMinuteIdx: preStartToMinuteIdx(),
       priceMode,
       pnlMode,
@@ -5185,35 +5191,6 @@ export default function PairFluxScanner({
     };
   }, [filteredEpisodes, equityCurveMode, dateMode, dateNy, pnlMode, betaSizing]);
 
-  // Hoisted out of JSX so the memoized ScannerAnalyticsLog gets a stable prop identity — an inline
-  // object literal would be a new reference on every render and defeat the memo entirely.
-  const scannerAnalyticsLogContext = useMemo<ScannerLogContext>(
-    () => ({
-      session,
-      ruleBand,
-      metric,
-      closeMode,
-      priceMode,
-      pnlMode,
-      offset,
-      startAbs,
-      startAbsMax,
-      endAbs,
-      minHoldCandles,
-      startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
-      preStartMinuteIdx: preStartToMinuteIdx(),
-      dilutionMode,
-      dilutionStep,
-      maxAdds,
-      zapMode,
-    }),
-    [
-      session, ruleBand, metric, closeMode, priceMode, pnlMode, offset,
-      startAbs, startAbsMax, endAbs, minHoldCandles, scanEntryCutoffTime, preStartTime,
-      dilutionMode, dilutionStep, maxAdds, zapMode,
-    ]
-  );
-
   const topTickerTimeByTicker = useMemo(() => {
     const m = new Map<
       string,
@@ -5610,8 +5587,8 @@ export default function PairFluxScanner({
               default, and what the filter restore forces). */}
           {!ignoreRatings && (
           <div className={clsx("flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity", ignoreRatings && "opacity-40")}>
-            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINRATE</span>
-            <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">RATE</span>
+            <div className="group relative h-7 w-12 overflow-hidden rounded-md">
               <input
                 type="number"
                 inputMode="decimal"
@@ -5619,7 +5596,7 @@ export default function PairFluxScanner({
                 min={0}
                 value={ratePctFromFraction(activeRule.minRate)}
                 onChange={(e) => setActiveRulePatch({ minRate: ratePctToFraction(e.target.value) })}
-                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                 <button
@@ -5647,8 +5624,8 @@ export default function PairFluxScanner({
 
           {!ignoreRatings && (
           <div className={clsx("flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45 transition-opacity", ignoreRatings && "opacity-40")}>
-            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINTOTAL</span>
-            <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+            <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">TOTAL</span>
+            <div className="group relative h-7 w-12 overflow-hidden rounded-md">
               <input
                 type="number"
                 inputMode="numeric"
@@ -5656,7 +5633,7 @@ export default function PairFluxScanner({
                 min={0}
                 value={activeRule.minTotal}
                 onChange={(e) => setActiveRulePatch({ minTotal: Math.max(0, clampInt(e.target.value, 0)) })}
-                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                 <button
@@ -5684,7 +5661,7 @@ export default function PairFluxScanner({
           {!ignoreRatings && (
           <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title="Floor on the average trade of the pair's rating cell, pp. 0 = off; negative values are allowed.">
             <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MEAN</span>
-            <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+            <div className="group relative h-7 w-12 overflow-hidden rounded-md">
               <input
                 type="number"
                 inputMode="decimal"
@@ -5694,7 +5671,7 @@ export default function PairFluxScanner({
                   const n = Number(e.target.value);
                   setActiveRulePatch({ minAvgPnl: Number.isFinite(n) ? n : 0 });
                 }}
-                className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99] text-[#a78bfa]"
+                className="center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99] text-[#a78bfa]"
                 aria-label="mean floor"
               />
               <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -5721,14 +5698,14 @@ export default function PairFluxScanner({
               <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">
                 {field.label}
               </span>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="decimal"
                   step={field.step}
                   value={field.minValue}
                   onChange={(e) => field.setMin(e.target.value)}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                   placeholder="min"
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -5750,14 +5727,14 @@ export default function PairFluxScanner({
                   </button>
                 </div>
               </div>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="decimal"
                   step={field.step}
                   value={field.maxValue}
                   onChange={(e) => field.setMax(e.target.value)}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                   placeholder="max"
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -5786,8 +5763,8 @@ export default function PairFluxScanner({
         {false && tab === "analytics" && (
           <div className="mb-3 flex flex-wrap justify-end gap-3">
             <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45">
-              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINRATE</span>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">RATE</span>
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="decimal"
@@ -5795,7 +5772,7 @@ export default function PairFluxScanner({
                   min={0}
                   value={ratePctFromFraction(activeRule.minRate)}
                   onChange={(e) => setActiveRulePatch({ minRate: ratePctToFraction(e.target.value) })}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                   <button
@@ -5821,8 +5798,8 @@ export default function PairFluxScanner({
             </div>
 
             <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45">
-              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MINTOTAL</span>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">TOTAL</span>
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="numeric"
@@ -5830,7 +5807,7 @@ export default function PairFluxScanner({
                   min={0}
                   value={activeRule.minTotal}
                   onChange={(e) => setActiveRulePatch({ minTotal: Math.max(0, clampInt(e.target.value, 0)) })}
-                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
+                  className={clsx("center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99]", "accent-text")}
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
                   <button
@@ -5856,7 +5833,7 @@ export default function PairFluxScanner({
             </div>
             <div className="flex h-7 items-center gap-2 pl-3 pr-0 rounded-lg bg-black/45" title="Floor on the average trade of the pair's rating cell, pp. 0 = off; negative values are allowed.">
               <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">MEAN</span>
-              <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+              <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                 <input
                   type="number"
                   inputMode="decimal"
@@ -5866,7 +5843,7 @@ export default function PairFluxScanner({
                     const n = Number(e.target.value);
                     setActiveRulePatch({ minAvgPnl: Number.isFinite(n) ? n : 0 });
                   }}
-                  className="center-spin w-full h-7 bg-transparent border-0 !pl-2 !pr-5 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99] text-[#a78bfa]"
+                  className="center-spin w-full h-7 bg-transparent border-0 !pl-1 !pr-4 text-[11px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none focus:bg-black/10 transition-all active:scale-[0.99] text-[#a78bfa]"
                   aria-label="mean floor"
                 />
                 <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
@@ -5890,7 +5867,7 @@ export default function PairFluxScanner({
                 <span className="flex h-7 min-w-4 items-center justify-center text-[12px] font-mono text-zinc-500 leading-none">
                   {field.label}
                 </span>
-                <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+                <div className="group relative h-7 w-12 overflow-hidden rounded-md">
                   <input
                     type="number"
                     inputMode="decimal"
@@ -6019,13 +5996,33 @@ export default function PairFluxScanner({
 
           <div className="h-7 w-px self-center bg-white/5" />
 
-          {/* WHICH HISTORY. LIVE reads the whole file; EXPO the last 63 sessions with the freshest fortnight
-              weighted heaviest (the same ArbEwCfg weights the bridge applies to ARB). */}
+          {/* WHICH WINDOW: the last 9 / 6 / 3 months, each with its own beta, corr, sigma and alpha per pair. */}
           <div className="flex h-7 items-center gap-2">
             {([
-              ["live", "LIVE", "The whole history in the file"],
-              ["expo", "EXPO", "The last 63 sessions only, in blocks of 5, the freshest 2 weeks weighted heaviest"],
-              ["6m", "6M", "The last 6 months (126 sessions), every event weighted equally"],
+              [9, "9", "The last 9 months (~189 sessions)"],
+              [6, "6", "The last 6 months (~126 sessions)"],
+              [3, "3", "The last 3 months (~63 sessions)"],
+            ] as const).map(([key, label, title]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPfMonths(key)}
+                title={title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  pfMonths === key ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          {/* HOW the window is weighted. LIVE = every event equally; EXPO = blocks of 5 sessions, the freshest 2 weeks weighted heaviest inside the window. */}
+          <div className="flex h-7 items-center gap-2">
+            {([
+              ["live", "LIVE", "Every event in the window weighted equally"],
+              ["expo", "EXPO", "Inside the window, blocks of 5 sessions, the freshest weighted heaviest"],
             ] as const).map(([key, label, title]) => (
               <button
                 key={key}
@@ -6395,7 +6392,7 @@ export default function PairFluxScanner({
                       value={dateNy}
                       onChange={handleDaySelectChange}
                       options={daySelectOptions}
-                      className="!inline-flex !w-[112px] !min-w-[112px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                      className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                       panelWidth={112}
                       panelAnchorRef={daySelectWrapperRef}
                       onDelete={handleDeleteDay}
@@ -6419,7 +6416,7 @@ export default function PairFluxScanner({
                         value={dateFrom}
                         onChange={handleDateFromSelectChange}
                         options={fromDaySelectOptions}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateFromSelectWrapperRef}
                       />
@@ -6429,7 +6426,7 @@ export default function PairFluxScanner({
                         value={dateTo}
                         onChange={handleDateToSelectChange}
                         options={toDaySelectOptions}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateToSelectWrapperRef}
                       />
@@ -6962,7 +6959,8 @@ export default function PairFluxScanner({
                     startAbsMax,
                     endAbs,
                     minHoldCandles,
-                    startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
+                    startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+                    entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime ?? ""),
                     preStartMinuteIdx: preStartToMinuteIdx(),
                     dilutionMode,
                     dilutionStep,
@@ -8552,7 +8550,8 @@ export default function PairFluxScanner({
                         startAbsMax,
                         endAbs,
                         minHoldCandles,
-                        startCutoffMinuteIdx: parseTimeToMinuteIdx(scanEntryCutoffTime),
+                        startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+                        entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime ?? ""),
                         preStartMinuteIdx: preStartToMinuteIdx(),
                         dilutionMode,
                         dilutionStep,
@@ -8770,11 +8769,6 @@ export default function PairFluxScanner({
 
             </div>
             )}
-            <ScannerAnalyticsLog
-              rows={analyticsSorted}
-              priceMode={priceMode}
-              context={scannerAnalyticsLogContext}
-            />
           </div>
         )}
 

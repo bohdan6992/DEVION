@@ -55,8 +55,7 @@ import { buildCategoricalOptimizerParameter, buildFallbackBinRatingOptimizerPara
 import type { OptimizerValueEntry } from "../../lib/scanner/scopeOptimizer";
 import { DEFAULT_SHARED_RANGE_FILTER_MODES, OPTIMIZER_GROUP_DISPLAY_LABELS, OPTIMIZER_RANK_METRIC_OPTIONS, SCOPE_BIN_MODE_OPTIONS, RANGE_PRESET_OPTIONS, SCOPE_PARAMETER_BY_KEY, SCOPE_PARAMETER_DEFINITIONS, SCOPE_PARAMETER_SELECT_GROUPS, SCOPE_THRESHOLD_MODE_OPTIONS } from "../../lib/scanner/scopeParameters";
 import { SCOPE_OPTIMIZER_MAX_BINS, SCOPE_OPTIMIZER_MIN_BINS } from "../../lib/scanner/types";
-import type { DateMode, EpisodeScanResult, EpisodeSortKey, GlassSelectOption, OptimizerImpactRow, OptimizerRangeGroupKey, OptimizerRangeGroupStatus, OptimizerRangeRankMetric, OptimizerResultRow, OptimizerScenario, PaperArbActiveRow, PaperArbAnalyticsRequest, PaperArbAnalyticsResponse, PaperArbCloseMode, PaperArbClosedDto, PaperArbDilutionMode, PaperArbEquityPointDto, PaperArbMetric, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, PaperArbOptimizerRangesResponse, PaperArbPnlMode, PaperArbPriceMode, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbRatingType, PaperArbSession, PaperArbSizingMode, PaperListMode, PrimaryPanelKey, ScannerLogContext, ScopeBatchResponse, ScopeBatchScenarioRequest, ScopePanelKey, ScopeOptimizerBinMode, ScopeParameterDefinition, ScopeResearchChartType, ScopeResearchComputed, ScopeResearchDraft, ScopeResearchParameterKey, ScopeResearchResultKey, ScopeResearchSelection, ScopeResearchThresholdMode, SharedRangeFilterKey, SharedRangeFilterMode, SortDir, TabKey, TriMode, ZapMode } from "../../lib/scanner/types";
-import { ScannerAnalyticsLog } from "./shared/AnalyticsLog";
+import type { DateMode, EpisodeScanResult, EpisodeSortKey, GlassSelectOption, OptimizerImpactRow, OptimizerRangeGroupKey, OptimizerRangeGroupStatus, OptimizerRangeRankMetric, OptimizerResultRow, OptimizerScenario, PaperArbActiveRow, PaperArbAnalyticsRequest, PaperArbAnalyticsResponse, PaperArbCloseMode, PaperArbClosedDto, PaperArbDilutionMode, PaperArbEquityPointDto, PaperArbMetric, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, PaperArbOptimizerRangesResponse, PaperArbPnlMode, PaperArbPriceMode, PaperArbRatingBand, PaperArbRatingMode, PaperArbRatingRule, PaperArbRatingType, PaperArbSession, PaperArbSizingMode, PaperListMode, PrimaryPanelKey, ScopeBatchResponse, ScopeBatchScenarioRequest, ScopePanelKey, ScopeOptimizerBinMode, ScopeParameterDefinition, ScopeResearchChartType, ScopeResearchComputed, ScopeResearchDraft, ScopeResearchParameterKey, ScopeResearchResultKey, ScopeResearchSelection, ScopeResearchThresholdMode, SharedRangeFilterKey, SharedRangeFilterMode, SortDir, TabKey, TriMode, ZapMode } from "../../lib/scanner/types";
 import { EquityChart, OptimizerDualMetricChart, OptimizerParameterRangeCard, PeakReversionTwoThirdsChart, PeakStrengthByTimeChart, ScopeResearchBoxChart, ScopeResearchCumsumChart, ScopeResearchDistributionChart, ScopeResearchScatterByDateChart, ScopeResearchSeriesChart, ScopeResearchTradePerformanceChart, ScopeResearchViolinChart, StartsByTimeChart, StartsEndsByTimeChart } from "./shared/charts";
 import { ScopeEdgeImpactPanel } from "./shared/ScopeEdgeImpactPanel";
 import AutoOptimizer from "./AutoOptimizer";
@@ -1980,7 +1979,7 @@ export default function ARBFadeScanner({
     }),
     [
       primaryPanel, tab, ruleBand, zapMode, showSharedMinMax, dateMode, dateNy, dateFrom, dateTo,
-      session, metric, closeMode, startAbs, startAbsMax, startAbsNeg, saveMode, endAbs, minHoldCandles, startCutoffTime, preStartTime, priceMode, pnlMode,
+      session, metric, closeMode, startAbs, startAbsMax, startAbsNeg, saveMode, endAbs, minHoldCandles, startCutoffTime, entryStopTime, preStartTime, priceMode, pnlMode,
       // Sizing/dilution/TOP/optimizer are read by the object above but were missing here, so
       // changing any of them left persistedFilters identical and the debounced write never fired —
       // they reached localStorage only by accident, whenever some other field changed next. All of
@@ -3155,6 +3154,7 @@ export default function ARBFadeScanner({
       closeMode,
       minHoldCandles: normalizedMinHoldCandles,
       startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+      entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime),
       preStartMinuteIdx: preStartToMinuteIdx(),
       priceMode,
       pnlMode,
@@ -5427,36 +5427,6 @@ export default function ARBFadeScanner({
     };
   }, [filteredEpisodes, equityCurveMode, dateMode, dateNy, pnlMode]);
 
-  // Hoisted out of JSX so the memoized ScannerAnalyticsLog gets a stable prop identity — an inline
-  // object literal would be a new reference on every render and defeat the memo entirely.
-  const scannerAnalyticsLogContext = useMemo<ScannerLogContext>(
-    () => ({
-      session,
-      ruleBand,
-      metric,
-      closeMode,
-      priceMode,
-      pnlMode,
-      offset,
-      startAbs,
-      startAbsMax,
-      startAbsNeg: (() => { const n = optNumOrNull(startAbsNeg); return n != null && n > 0 ? n : null; })(),
-      endAbs,
-      minHoldCandles,
-      startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
-      preStartMinuteIdx: preStartToMinuteIdx(),
-      dilutionMode,
-      dilutionStep,
-      maxAdds,
-      zapMode,
-    }),
-    [
-      session, ruleBand, metric, closeMode, priceMode, pnlMode, offset,
-      startAbs, startAbsMax, startAbsNeg, endAbs, minHoldCandles, startCutoffTime, preStartTime,
-      dilutionMode, dilutionStep, maxAdds, zapMode,
-    ]
-  );
-
   const topTickerTimeByTicker = useMemo(() => {
     const m = new Map<
       string,
@@ -6770,7 +6740,7 @@ export default function ARBFadeScanner({
                       value={dateNy}
                       onChange={handleDaySelectChange}
                       options={daySelectOptions}
-                      className="!inline-flex !w-[112px] !min-w-[112px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                      className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                       panelWidth={112}
                       panelAnchorRef={daySelectWrapperRef}
                       onDelete={handleDeleteDay}
@@ -6794,7 +6764,7 @@ export default function ARBFadeScanner({
                         value={dateFrom}
                         onChange={handleDateFromSelectChange}
                         options={fromDaySelectOptions}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateFromSelectWrapperRef}
                       />
@@ -6804,7 +6774,7 @@ export default function ARBFadeScanner({
                         value={dateTo}
                         onChange={handleDateToSelectChange}
                         options={toDaySelectOptions}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateToSelectWrapperRef}
                       />
@@ -7341,6 +7311,7 @@ export default function ARBFadeScanner({
                     endAbs,
                     minHoldCandles,
                     startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+                    entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime),
                     preStartMinuteIdx: preStartToMinuteIdx(),
                     dilutionMode,
                     dilutionStep,
@@ -8965,6 +8936,7 @@ export default function ARBFadeScanner({
                         endAbs,
                         minHoldCandles,
                         startCutoffMinuteIdx: parseTimeToMinuteIdx(startCutoffTime),
+                        entryStopMinuteIdx: parseTimeToMinuteIdx(entryStopTime),
                         preStartMinuteIdx: preStartToMinuteIdx(),
                         dilutionMode,
                         dilutionStep,
@@ -9166,11 +9138,6 @@ export default function ARBFadeScanner({
 
             </div>
             )}
-            <ScannerAnalyticsLog
-              rows={analyticsSorted}
-              priceMode={priceMode}
-              context={scannerAnalyticsLogContext}
-            />
           </div>
         )}
 

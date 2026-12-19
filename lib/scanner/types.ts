@@ -336,6 +336,7 @@ export type ScannerLogContext = {
   endAbs: number;
   minHoldCandles: number;
   startCutoffMinuteIdx: number | null;
+  entryStopMinuteIdx?: number | null;
   preStartMinuteIdx: number | null;
   dilutionMode: string;
   dilutionStep: number;
@@ -361,6 +362,8 @@ export type PaperArbAnalyticsRequest = {
   ratingsFrozen?: boolean;
   /** OPG•reversal: count RATE/TOTAL/MEAN over one market state's days only (null/absent = all days). */
   ratingsMarket?: string | null;
+  /** Rating window: the last 9 / 6 / 3 months of sessions (OPG•reversal). 0/absent = whole history. */
+  ratingsMonths?: number;
   dateFrom: string;
   dateTo: string;
 
@@ -385,6 +388,7 @@ export type PaperArbAnalyticsRequest = {
   closeMode?: PaperArbCloseMode;
   minHoldCandles?: number;
   startCutoffMinuteIdx?: number | null;
+  entryStopMinuteIdx?: number | null;
   preStartMinuteIdx?: number | null;
   priceMode?: PaperArbPriceMode;
   pnlMode?: PaperArbPnlMode;

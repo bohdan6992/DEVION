@@ -889,9 +889,11 @@ export function StartsByTimeChartImpl({
   const maxY = Math.max(1, ...bins.map(([, v]) => Math.max(v.ok, v.bad)));
   const plotW = w - padLeft - padRight;
   const plotH = h - padTop - padBottom;
-  const barGap = 2;
-  const groupW = Math.max(8, Math.floor(plotW / bins.length) - barGap);
-  const barW = Math.max(3, Math.floor((groupW - 1) / 2));
+  // Fit the bins to the plot EXACTLY, never wider: a minimum bar width (it used to be 8px) made a 21:00-09:30 axis
+  // (151 five-minute bins) overflow the card, and the right-hand part of the session was cropped.
+  const barGap = Math.min(2, (plotW / bins.length) * 0.25);
+  const groupW = Math.max(0.5, plotW / bins.length - barGap);
+  const barW = Math.max(0.5, (groupW - 1) / 2);
   const yTicks = [0, Math.ceil(maxY * 0.33), Math.ceil(maxY * 0.66), maxY];
   const xTickItems = (() => {
     const src = bins.map(([idx], i) => ({ idx, i }));
@@ -1067,10 +1069,10 @@ export function StartsEndsByTimeChartImpl({
   const maxY = Math.max(1, ...bins.map(([, v]) => Math.max(v.starts, v.ends)));
   const plotW = w - padLeft - padRight;
   const plotH = h - padTop - padBottom;
-  const barGap = 2;
-  // Fit the bins to the plot exactly (floor() used to leave a ragged strip on the right).
-  const groupW = Math.max(6, plotW / bins.length - barGap);
-  const barW = Math.max(2, (groupW - 1) / 2);
+  // Fit the bins to the plot EXACTLY, never wider (a 6px floor made 151 bins overflow the card and crop the session).
+  const barGap = Math.min(2, (plotW / bins.length) * 0.25);
+  const groupW = Math.max(0.5, plotW / bins.length - barGap);
+  const barW = Math.max(0.5, (groupW - 1) / 2);
   const yTicks = [0, Math.ceil(maxY * 0.33), Math.ceil(maxY * 0.66), maxY];
 
   return (
@@ -1139,7 +1141,7 @@ export function StartsEndsByTimeChartImpl({
             const pos = bins.findIndex(([k]) => k === idx);
             const x = padLeft + pos * (groupW + barGap) + groupW / 2;
             return (
-              <text key={`x-${idx}-${i}`} x={x} y={h - 8} textAnchor="middle" fontSize="14" className="fill-zinc-300 font-mono">
+              <text key={`x-${idx}-${i}`} x={pos === 0 ? padLeft : x} y={h - 8} textAnchor={pos === 0 ? "start" : "middle"} fontSize="14" className="fill-zinc-300 font-mono">
                 {minuteIdxToClockLabel(idx)}
               </text>
             );
@@ -1206,8 +1208,8 @@ export function PeakStrengthByTimeChartImpl({
   const plotH = h - padTop - padBottom;
   const maxCount = Math.max(1, ...bins.map((b) => b.count));
   const maxAbs = Math.max(0.0001, ...bins.map((b) => b.avgAbs));
-  const barGap = 1;
-  const barW = Math.max(3, Math.floor(plotW / bins.length) - barGap);
+  const barGap = Math.min(1, (plotW / bins.length) * 0.25);
+  const barW = Math.max(0.5, plotW / bins.length - barGap);   // exact fit, no minimum that could overflow the card
 
   const toX = (i: number) => padLeft + i * (barW + barGap) + barW / 2;
   const toYCount = (v: number) => padTop + plotH - (v / maxCount) * plotH;
@@ -1452,9 +1454,11 @@ export function PeakReversionTwoThirdsChartImpl({
   const plotW = w - padLeft - padRight;
   const plotH = h - padTop - padBottom;
   const maxY = Math.max(1, ...bins.map(([, v]) => Math.max(v.yes, v.no)));
-  const barGap = 2;
-  const groupW = Math.max(8, Math.floor(plotW / bins.length) - barGap);
-  const barW = Math.max(3, Math.floor((groupW - 1) / 2));
+  // Fit the bins to the plot EXACTLY, never wider: a minimum bar width (it used to be 8px) made a 21:00-09:30 axis
+  // (151 five-minute bins) overflow the card, and the right-hand part of the session was cropped.
+  const barGap = Math.min(2, (plotW / bins.length) * 0.25);
+  const groupW = Math.max(0.5, plotW / bins.length - barGap);
+  const barW = Math.max(0.5, (groupW - 1) / 2);
   const totalYes = bins.reduce((s, [, v]) => s + v.yes, 0);
   const totalNo = bins.reduce((s, [, v]) => s + v.no, 0);
   const total = totalYes + totalNo;

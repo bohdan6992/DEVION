@@ -803,6 +803,9 @@ export default function OPGReversalScanner({
 
   // DAY RATING: rate tickers on the days of one market state only, and show only those days.
   const [ratingsMarket, setRatingsMarket] = useState<MarketRatingKey>("ALL");
+  // The rating WINDOW: RATE / TOTAL / MEAN are counted over the last 9, 6 or 3 months of sessions only (the
+  // two-year whole-history rating is no longer offered, operator 2026-12-18).
+  const [ratingsMonths, setRatingsMonths] = useState<9 | 6 | 3>(6);
 
   // RATE/UNIVERSE — the operator's own instruction (2026-09-25): a single button next to MINRATE/
   // MINTOTAL that drops the per-ticker gamma lookup (and MINRATE/MINTOTAL/MinGammaTotal riding on
@@ -1801,6 +1804,7 @@ export default function OPGReversalScanner({
           setOpgReversalRatingsMode(s.opgReversalRatingsMode);
         if (typeof s.opgReversalFrozen === "boolean") setOpgReversalFrozen(s.opgReversalFrozen);
         if (typeof s.ratingsMarket === "string") setRatingsMarket(parseMarketRating(s.ratingsMarket));
+        if (s.ratingsMonths === 9 || s.ratingsMonths === 6 || s.ratingsMonths === 3) setRatingsMonths(s.ratingsMonths);
         // parseMarketTypes drops anything that is not a current label, so a saved list from an older
         // build cannot restore into a filter that silently matches nothing.
         if (Array.isArray(s.marketTypes)) setMarketTypes(parseMarketTypes(s.marketTypes, "state"));
@@ -2059,6 +2063,7 @@ export default function OPGReversalScanner({
       opgReversalRatingsMode,
       opgReversalFrozen,
       ratingsMarket,
+      ratingsMonths,
       marketTypes,
       marketOn,
       dilutionMode,
@@ -2269,7 +2274,7 @@ export default function OPGReversalScanner({
       opgReversalMinRate, opgReversalMinTotal, opgReversalMinAvgPnl, opgReversalUnitMode, opgReversalIgnoreRatings,
       // These four are in the snapshot above but were missing here, so changing ONLY one of them did not
       // re-write the saved state until some other control moved.
-      opgReversalRatingsMode, opgReversalFrozen, ratingsMarket, marketTypes, marketOn,
+      opgReversalRatingsMode, opgReversalFrozen, ratingsMarket, ratingsMonths, marketTypes, marketOn,
     ]
   );
 
@@ -3081,6 +3086,8 @@ export default function OPGReversalScanner({
       // serving the other mode's cached day back.
       ratingsMode: opgReversalRatingsMode,
       ratingsFrozen: opgReversalFrozen,
+      // The 9 / 6 / 3-month rating window; part of the bridge's VariantKey, so a switch rebuilds the days.
+      ratingsMonths,
       // RATE/UNIVERSE button, next to MINRATE/MINTOTAL — drops the per-ticker gamma lookup (and
       // MINRATE/MINTOTAL/MinGammaTotal riding on it) entirely when on UNIVERSE, gating on the flat
       // floor/cap alone. Re-added 2026-09-25 (the operator's own instruction) — the earlier Γ/Ø
@@ -6408,6 +6415,26 @@ export default function OPGReversalScanner({
 
           <div className="h-7 w-px self-center bg-white/5" />
 
+          {/* WHICH WINDOW: RATE / TOTAL / MEAN are counted over the last 9 / 6 / 3 months of sessions. */}
+          <div className="flex h-7 items-center gap-2">
+            {([[9, "9", "The last 9 months (~189 sessions)"],
+               [6, "6", "The last 6 months (~126 sessions)"],
+               [3, "3", "The last 3 months (~63 sessions)"]] as const).map(([m, label, title]) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setRatingsMonths(m)}
+                title={title}
+                className={clsx(TOOLBAR_BUTTON_BASE,
+                  ratingsMonths === m ? TOOLBAR_BUTTON_ACTIVE : TOOLBAR_BUTTON_INACTIVE)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
           {/* WHICH VERSION of that rating. The class above and the version here are two questions
               about one rating, so they sit in one row - ARB's own layout. LIVE is the whole
               published history; EXPO rebuilds it from the trade log with the freshest sessions
@@ -6417,8 +6444,8 @@ export default function OPGReversalScanner({
               lit one goes back to ASOF. The icon menu beside RATE that repeated these controls was
               removed on 2026-12-11 (the operator's own instruction), CORE with it. */}
           <div className="flex h-7 items-center gap-2">
-            {([["live", "LIVE", "LIVE - today's published table over the WHOLE range, every session weighted the same. Answers what today's knowledge would have done. Click again for ASOF, the point-in-time default."],
-               ["asofew", "EXPO", "EXPO - the whole log, weighted toward the recent: a trade's weight halves about every six months. Same situations as ASOF, rate and mean lean to the newer ones. Click again for ASOF, the equal-weight default."]] as const)
+            {([["live", "LIVE", "LIVE - the window's trades over the WHOLE range, every session weighted the same. Answers what today's knowledge would have done. Click again for ASOF, the point-in-time default."],
+               ["asofew", "EXPO", "EXPO - inside the window, weighted toward the recent: a trade's weight halves every two weeks. Same situations as ASOF, rate and mean lean to the newer ones. Click again for ASOF, the equal-weight default."]] as const)
               .map(([m, label, title]) => (
                 <button
                   key={m}
@@ -6839,7 +6866,7 @@ export default function OPGReversalScanner({
                         setDateTo(d);
                       }}
                       options={(sortedDaysDesc.length ? sortedDaysDesc : [dateNy]).map((d) => ({ value: d, label: d }))}
-                      className="!inline-flex !w-[112px] !min-w-[112px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                      className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                       panelWidth={112}
                       panelAnchorRef={daySelectWrapperRef}
                       onDelete={handleDeleteDay}
@@ -6876,7 +6903,7 @@ export default function OPGReversalScanner({
                           if (toYmd(dateTo) && v > dateTo) setDateTo(v);
                         }}
                         options={fromDayOptions.length ? fromDayOptions : [{ value: dateFrom, label: dateFrom }]}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateFromSelectWrapperRef}
                       />
@@ -6890,7 +6917,7 @@ export default function OPGReversalScanner({
                           if (toYmd(dateFrom) && v < dateFrom) setDateFrom(v);
                         }}
                         options={toDayOptions.length ? toDayOptions : [{ value: dateTo, label: dateTo }]}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateToSelectWrapperRef}
                       />

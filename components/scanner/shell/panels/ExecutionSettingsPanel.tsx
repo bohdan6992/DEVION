@@ -1114,7 +1114,7 @@ export default function ExecutionSettingsPanel({
     />
 
     <TimePill
-      title="ENTRY STOP: after this time no NEW positions are taken, and the bridge print-closes the book. Leave equal to CUTOFF to stop entries at the close; set it earlier (e.g. 09:25 vs a 10:00 close) to give the dispatch queue time to flush."
+      title="ENTRY STOP: after this time no NEW positions are taken (adds included). Open positions are NOT closed here: they keep closing on their own condition (ACTIVE exit) until CUTOFF. Left unset, entries stop at CUTOFF."
       ariaLabel="entry stop"
       locked={!!lockedTimes}
       color={IDENTITY_YELLOW_HEX}
@@ -1133,7 +1133,7 @@ export default function ExecutionSettingsPanel({
     />
 
     <TimePill
-      title="CUTOFF: end of the START..CUTOFF session. It is also the ENTRY STOP whenever ENTRY is left unset; the scheduled start uses it to know when a session is over."
+      title="CUTOFF: the deadline. Open positions keep being checked for their close condition until this time; whatever is still open then is print-closed. Also the ENTRY STOP whenever that is left unset; the scheduled start uses it to know when a session is over."
       ariaLabel="cutoff"
       locked={!!lockedTimes}
       color={SCANNER_CORAL_HEX}

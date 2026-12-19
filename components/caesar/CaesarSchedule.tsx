@@ -93,7 +93,7 @@ const HALF_HOUR_TICKS = Array.from({ length: 23 }, (_, i) => i * 60 + 30);
 
 /**
  * VISUAL ONLY — PRE reads as ending at 09:30 / OPEN as starting there (operator's own instruction,
- * 2026-10-20). Used ONLY by SessionBar/Connectors below, which draw the timeline bar itself; every
+ * 2026-10-20). Used ONLY by SessionBar below, which draw the timeline bar itself; every
  * other reader in this file (SEGMENT CARDS, the plan editor, isNow/nowSegment) keeps using the real
  * CAESAR_SEGMENTS — see caesarSegmentsForDisplay's own doc comment for why the two must stay apart.
  */
@@ -517,7 +517,7 @@ export default function CaesarSchedule() {
               {/*
                 As wide as the card allows (2026-10-08, the operator's own instruction — was px-7
                 pt-7, a visibly wide margin on every side). p-2 is the floor, not zero: the bar below
-                has its own rounded-lg border (SessionBar's own h-16 div), and at p-0 that border
+                has its own rounded-lg border (SessionBar's own h-9 div), and at p-0 that border
                 would sit flush against GRAPH_SURFACE's own rounded-2xl edge — two nested rounded
                 corners of different radii touching with nothing between them reads as a seam, not
                 as "edge to edge". p-2 is small enough to disappear, large enough to keep the two
@@ -549,7 +549,7 @@ export default function CaesarSchedule() {
                 title={cardsExpanded ? "Hide segment windows" : "Show segment windows"}
                 aria-label={cardsExpanded ? "Hide segment windows" : "Show segment windows"}
                 aria-expanded={cardsExpanded}
-                className="group flex h-9 w-full items-center justify-center text-white/30 transition-colors hover:bg-white/[0.04] hover:text-white/70 focus:outline-none focus-visible:bg-white/[0.06]"
+                className="group flex h-6 w-full items-center justify-center text-white/30 transition-colors hover:bg-white/[0.04] hover:text-white/70 focus:outline-none focus-visible:bg-white/[0.06]"
               >
                 <svg
                   width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
@@ -561,12 +561,12 @@ export default function CaesarSchedule() {
               </button>
 
               {cardsExpanded && (
-              <div className="overflow-x-auto px-7 pb-7">
+              <div className="overflow-x-auto px-2 pb-7">
+                {/* px-2 + px-6 is exactly the ruler/bar wrapper's p-2 + px-6 above, so the first and last card
+                    line up with the bar's own edges (2026-12-19, the operator's own instruction - was px-7). */}
                 <div className="min-w-[1128px] px-6">
                   {(
                     <>
-                      <Connectors selected={selected} />
-
                       {/* ---------- SEGMENT CARDS ---------- */}
                       <div className="grid grid-cols-4 gap-3">
                         {CAESAR_SEGMENTS.map((seg) => (
@@ -771,8 +771,10 @@ function Header() {
 // =========================
 
 function Ruler() {
+  // h-8 (2026-12-19, the operator's own instruction - was h-12): the labels sit 14px above the baseline
+  // and are 16px tall, so 32px is exactly label + tick with no empty band above them.
   return (
-    <div className="relative h-12">
+    <div className="relative h-8">
       {/* Half-hours: a bare dash, no label. */}
       {HALF_HOUR_TICKS.map((min) => (
         <div
@@ -812,28 +814,11 @@ function SessionBar({
 }) {
   return (
     <div className="relative">
-      {/* Grouping bracket, only where a segment is split across several bands: BLUE and ARK are two
-          bands but one PRE segment, and the cards below are per segment, not per band. */}
-      <div className="relative mb-1.5 h-5">
-        {DISPLAY_SEGMENTS.filter((seg) => seg.bands.length > 1).map((seg) => (
-          <div
-            key={`group-${seg.key}`}
-            className="absolute inset-y-0 flex items-center gap-2"
-            style={{ left: `${axisPct(seg.fromMin)}%`, width: `${axisPct(axisClip(seg.toMin) - seg.fromMin)}%` }}
-          >
-            <span className="h-px flex-1" style={{ backgroundColor: withAlpha(seg.color, 0.3) }} />
-            <span
-              className="text-[11px] font-bold tracking-[0.25em]"
-              style={{ color: seg.color, opacity: selected === seg.key ? 1 : 0.7 }}
-            >
-              {seg.label}
-            </span>
-            <span className="h-px flex-1" style={{ backgroundColor: withAlpha(seg.color, 0.3) }} />
-          </div>
-        ))}
-      </div>
-
-      <div className="relative h-16 w-full overflow-hidden rounded-lg border border-white/10">
+      {/* The PRE grouping bracket that used to sit here was removed (2026-12-19, the operator's own
+          instruction). BLUE and ARK are still two bands of one PRE segment; the bar alone shows it. */}
+      {/* h-9 (2026-12-19, the operator's own instruction - was h-16): a thinner bar, same labels. */}
+      {/* mt-2: a gap between the ruler's tick marks and the bar (2026-12-19, the operator's own instruction). */}
+      <div className="relative mt-2 h-9 w-full overflow-hidden rounded-lg border border-white/10">
         {DISPLAY_SEGMENTS.map((seg) =>
           seg.bands.map((band) => {
             const active = selected === seg.key;
@@ -889,46 +874,6 @@ function SessionBar({
         )}
       </div>
     </div>
-  );
-}
-
-// =========================
-// CONNECTORS
-// =========================
-
-/**
- * The bar is drawn to scale (OPEN is 2.8% of the day) but the cards below are an equal 4-column
- * grid, so each card needs a line back to the slice it edits.
- */
-function Connectors({ selected }: { selected: CaesarSegmentKey }) {
-  return (
-    <svg className="h-9 w-full" preserveAspectRatio="none" viewBox="0 0 100 100">
-      {DISPLAY_SEGMENTS.map((seg, i) => {
-        const barX = axisPct((seg.fromMin + axisClip(seg.toMin)) / 2);
-        const cardX = ((i + 0.5) / DISPLAY_SEGMENTS.length) * 100;
-        const active = selected === seg.key;
-        return (
-          <path
-            key={seg.key}
-            d={`M ${barX} 0 C ${barX} 55, ${cardX} 45, ${cardX} 100`}
-            fill="none"
-            stroke={seg.color}
-            strokeOpacity={active ? 0.85 : 0.28}
-            strokeWidth={active ? 1.6 : 1}
-            vectorEffect="non-scaling-stroke"
-          />
-        );
-      })}
-      <line
-        x1="0"
-        y1="99"
-        x2="100"
-        y2="99"
-        stroke="rgba(255,255,255,0.06)"
-        strokeWidth="1"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
   );
 }
 

@@ -6750,7 +6750,7 @@ export default function SpreadometerScanner({
                         setDateTo(d);
                       }}
                       options={(sortedDaysDesc.length ? sortedDaysDesc : [dateNy]).map((d) => ({ value: d, label: d }))}
-                      className="!inline-flex !w-[112px] !min-w-[112px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                      className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                       panelWidth={112}
                       panelAnchorRef={daySelectWrapperRef}
                       onDelete={handleDeleteDay}
@@ -6787,7 +6787,7 @@ export default function SpreadometerScanner({
                           if (toYmd(dateTo) && v > dateTo) setDateTo(v);
                         }}
                         options={fromDayOptions.length ? fromDayOptions : [{ value: dateFrom, label: dateFrom }]}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateFromSelectWrapperRef}
                       />
@@ -6801,7 +6801,7 @@ export default function SpreadometerScanner({
                           if (toYmd(dateFrom) && v < dateFrom) setDateFrom(v);
                         }}
                         options={toDayOptions.length ? toDayOptions : [{ value: dateTo, label: dateTo }]}
-                        className="!inline-flex !w-[124px] !min-w-[124px] !h-7 !py-0 !px-0 !gap-1 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
+                        className="!inline-flex !w-auto !min-w-0 !h-7 !py-0 !px-0 !gap-1.5 !bg-transparent !border-0 !rounded-lg !shadow-none !focus:border-0 text-zinc-300"
                         panelWidth={124}
                         panelAnchorRef={dateToSelectWrapperRef}
                       />

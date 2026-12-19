@@ -34,7 +34,7 @@ import { subscribeCaesarEngine } from "../../lib/caesar/enginePoll";
 import { subscribeSharedPoll } from "../../lib/caesar/sharedPoll";
 import { refreshStreamScreen, subscribeStreamScreen } from "./streamScreenPoll";
 
-export type StreamDecisionStatus = "ENTRY_READY" | "HOLD" | "EXIT_READY" | "EXIT_BLOCKED" | "BLOCKED_SPREAD" | "BLOCKED_EDGE";
+export type StreamDecisionStatus = "ENTRY_READY" | "SLOTS_FULL" | "HOLD" | "EXIT_READY" | "EXIT_BLOCKED" | "BLOCKED_SPREAD" | "BLOCKED_EDGE";
 
 export type StreamDecisionRow = {
   ticker: string;
@@ -672,6 +672,7 @@ function decisionStatusOf(value: string): StreamDecisionStatus {
   switch (value) {
     case "BLOCKED_SPREAD":
     case "BLOCKED_EDGE":
+    case "SLOTS_FULL":
     case "HOLD":
     case "EXIT_READY":
     case "EXIT_BLOCKED":

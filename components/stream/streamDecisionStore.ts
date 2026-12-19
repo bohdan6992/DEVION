@@ -16,7 +16,7 @@ export type StreamDecisionStoreRow = {
   netEdge: number | null;
   positionBp: number | null;
   report: string | null;
-  status: "ENTRY_READY" | "HOLD" | "EXIT_READY" | "EXIT_BLOCKED" | "BLOCKED_SPREAD" | "BLOCKED_EDGE";
+  status: "ENTRY_READY" | "SLOTS_FULL" | "HOLD" | "EXIT_READY" | "EXIT_BLOCKED" | "BLOCKED_SPREAD" | "BLOCKED_EDGE";
   reason: string;
   updatedAt: number;
 };

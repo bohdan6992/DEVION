@@ -1978,8 +1978,9 @@ export default function PairFluxSonar() {
   const [pfVariant, setPfVariant] = useState<"act" | "pas">("act");
   // PR (LastPrint): each leg is quoted off its own print, so the pair deviation is print(A) - beta*print(B).
   const [sonarPriceMode, setSonarPriceMode] = useState<"LastPrint" | "BidAsk">("BidAsk");
-  const [pfHistory, setPfHistory] = useState<"live" | "expo" | "6m">("live");
-  const pfRatingKey = `${pfWin}_${pfVariant}${pfHistory === "live" ? "" : `:${pfHistory}`}`;
+  const [pfHistory, setPfHistory] = useState<"live" | "expo">("live");
+  const [pfMonths, setPfMonths] = useState<9 | 6 | 3>(6);
+  const pfRatingKey = `${pfWin}_${pfVariant}:${pfMonths}m${pfHistory === "expo" ? ":expo" : ""}`;
   const [type, setType] = useState<ArbType>("any");
   // ALL/TOP is gone from this page (2026-10-05): the list is always the whole universe, and saved state never restores TOP.
   const mode: Mode = "all";
@@ -2590,7 +2591,8 @@ export default function PairFluxSonar() {
         if (["pre", "blue", "ark", "open", "intra"].includes(s?.pfWin)) setPfWin(s.pfWin);
         if (s?.pfVariant === "act" || s?.pfVariant === "pas") setPfVariant(s.pfVariant);
         if (s?.sonarPriceMode === "LastPrint" || s?.sonarPriceMode === "BidAsk") setSonarPriceMode(s.sonarPriceMode);
-        if (s?.pfHistory === "live" || s?.pfHistory === "expo" || s?.pfHistory === "6m") setPfHistory(s.pfHistory);
+        if (s?.pfHistory === "live" || s?.pfHistory === "expo") setPfHistory(s.pfHistory);
+        if (s?.pfMonths === 9 || s?.pfMonths === 6 || s?.pfMonths === 3) setPfMonths(s.pfMonths);
         if (s?.pfZapMode === "pct" || s?.pfZapMode === "sigma" || s?.pfZapMode === "alpha" || s?.pfZapMode === "gamma") setPfZapMode(s.pfZapMode);
         if (typeof s?.pfZapMin === "string") setPfZapMin(s.pfZapMin);
         if (typeof s?.pfZapMax === "string") setPfZapMax(s.pfZapMax);
@@ -2788,7 +2790,7 @@ export default function PairFluxSonar() {
           // The PAIR divergence group. Distinct from the zap* fields above: those are Arbitrage's
           // stock-vs-benchmark metric, which this page forces off. These four are the unit a pair's
           // deviation is read in, plus its min/max/exit in that unit.
-          pfCls, pfWin, pfVariant, pfHistory, pfZapMode, pfZapMin, pfZapMax, pfZapExit, sonarPriceMode,
+          pfCls, pfWin, pfVariant, pfHistory, pfMonths, pfZapMode, pfZapMin, pfZapMax, pfZapExit, sonarPriceMode,
 
           // query params
           ignoreRatings, minRate, minTotal, tickersFilter, accountNonEmptyFirst, showSharedMinMax,
@@ -2850,7 +2852,7 @@ export default function PairFluxSonar() {
   }, [
     cls, type, mode, listMode, bpCls,
     zapMode, activeMode, zapShowAbs, zapSilverAbs, zapGoldAbs,
-    pfCls, pfWin, pfVariant, pfHistory, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
+    pfCls, pfWin, pfVariant, pfHistory, pfMonths, pfZapMode, pfZapMin, pfZapMax, pfZapExit,
     ignoreRatings, minRate, minTotal, tickersFilter, accountNonEmptyFirst, showSharedMinMax,
     excludeDividend, excludeNews, excludePTP, excludeSSR, excludeReport, excludeETF, excludeCrap,
     excludeItb, excludeHard, excludeCorr, corrThresholdInput,
@@ -4145,7 +4147,15 @@ export default function PairFluxSonar() {
           <div className="h-7 w-px self-center bg-white/5" />
 
           <div className="flex h-7 items-center gap-2">
-            {([["live", "LIVE", "Whole history."], ["expo", "EXPO", "Last 63 sessions, recency-weighted."], ["6m", "6M", "Last 6 months (126 sessions), equal weights."]] as const).map(([k, label, title]) => (
+            {([[9, "9", "Last 9 months."], [6, "6", "Last 6 months."], [3, "3", "Last 3 months."]] as const).map(([k, label, title]) => (
+              <FilterButton key={k} active={pfMonths === k} label={label} title={title} onClick={() => setPfMonths(k)} />
+            ))}
+          </div>
+
+          <div className="h-7 w-px self-center bg-white/5" />
+
+          <div className="flex h-7 items-center gap-2">
+            {([["live", "LIVE", "Every event in the window weighted equally."], ["expo", "EXPO", "Inside the window, the freshest blocks weighted heaviest."]] as const).map(([k, label, title]) => (
               <FilterButton key={k} active={pfHistory === k} label={label} title={title} onClick={() => setPfHistory(k)} />
             ))}
           </div>
