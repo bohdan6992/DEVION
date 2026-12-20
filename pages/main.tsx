@@ -1148,10 +1148,10 @@ type StrategyTile = {
 };
 
 function buildTiles(): StrategyTile[] {
-  // Every strategy with live surfaces (lib/strategies/registry.ts): 19 tiles (Open Ride/Open Fade/Day Two deliberately left off).
+  // Every strategy with live surfaces (lib/strategies/registry.ts): tiles (PullBack and LAUNCH•MORNING removed by the operator 2026-12-19; Open Ride/Open Fade/Day Two deliberately left off).
   const SHOW_KEYS = [
-    "arbitrage","pairflux","vwapBounce","reversal","continuum","pullback",
-    "opgReversal","opgColision","opgResist","opgContinuum","opgFade","opgRide","opgRootation","morLaunch",
+    "arbitrage","pairflux","vwapBounce","reversal","continuum",
+    "opgReversal","opgColision","opgResist","opgContinuum","opgFade","opgRide","opgRootation",
     "launchEvening","spreadometer","opendoor",
     "morLaunchBasket","launchEveningBasket","limiter",
   ];
@@ -1276,7 +1276,7 @@ function SortableTile({ tile, inView, stats }: { tile: StrategyTile; inView: boo
     <div
       ref={setNodeRef}
       style={style}
-      className="relative rounded-[20px] overflow-hidden group flex flex-row"
+      className="relative rounded-[20px] overflow-hidden group flex flex-row h-full"
     >
       {/* drag handle — icon area */}
       <div
@@ -1286,7 +1286,7 @@ function SortableTile({ tile, inView, stats }: { tile: StrategyTile; inView: boo
         style={{ touchAction: "none" }}
       />
       <div
-        className="relative rounded-[20px] overflow-hidden flex flex-row w-full"
+        className="relative rounded-[20px] overflow-hidden flex flex-row w-full h-full"
         style={{
           background: "rgba(10,10,10,0.55)",
           border: `1px solid rgba(255,255,255,0.07)`,
@@ -1300,6 +1300,9 @@ function SortableTile({ tile, inView, stats }: { tile: StrategyTile; inView: boo
     </div>
   );
 }
+
+const STRAT_ROW_H = 118;
+const STRAT_GRID_H = STRAT_ROW_H * 3 + 12 * 2; // 3 rows + 2 gaps of gap-3
 
 function StrategyCards({ accent }: { accent: ThemeAccent }) {
   const ref    = useRef<HTMLDivElement>(null);
@@ -1387,7 +1390,10 @@ function StrategyCards({ accent }: { accent: ThemeAccent }) {
       <SortableContext items={tiles.map(t => t.key)} strategy={rectSortingStrategy}>
         <motion.div
           ref={ref}
-          className="w-full h-full grid grid-cols-6 gap-3"
+          className="w-full grid grid-cols-6 gap-3 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          // FIXED 6x3 grid (operator, 2026-12-19): the block never grows when cards are added. Rows are a
+          // fixed height; a 19th card scrolls inside this box instead of stretching the art panel beside it.
+          style={{ height: STRAT_GRID_H, gridTemplateRows: `repeat(3, ${STRAT_ROW_H}px)`, gridAutoRows: STRAT_ROW_H }}
           initial="hidden"
           animate={inView ? "show" : "hidden"}
           variants={{ hidden: {}, show: { transition: { staggerChildren: 0.08 } } }}
@@ -1395,6 +1401,7 @@ function StrategyCards({ accent }: { accent: ThemeAccent }) {
           {tiles.map((tile) => (
             <motion.div
               key={tile.key}
+              className="h-full min-h-0"
               variants={{
                 hidden: { opacity: 0, y: 18 },
                 show:   { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } },

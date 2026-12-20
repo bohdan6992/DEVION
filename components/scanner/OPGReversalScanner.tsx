@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { todayNyYmd } from "../../lib/time";
 import { useScannerFilters } from "../../lib/scanner/useScannerFilters";
+import { usePersistentState } from "@/lib/usePersistentState";
 import { usePersistedFilters } from "../../lib/scanner/usePersistedFilters";
 import { useFilterRestore } from "../../lib/scanner/useFilterRestore";
 import { useEpisodesSearchCache } from "../../lib/scanner/useEpisodesSearchCache";
@@ -870,6 +871,51 @@ export default function OPGReversalScanner({
     if (!statsOn && STAT_KEYS.some((k) => String(statValues[k] ?? "").trim() !== "")) setStatsOn(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statsOn, minAlpha, maxAlpha, minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr, minGamma, maxGamma]);
+  // RATE / TOTAL / MEAN and the α / β / σ / ρ / γ boxes belong to ONE exit class (09:45 / 10:00 / 10:30) AND ONE sub-class
+  // (the market state x the 9 / 6 / 3-month window x LIVE / EXPO), operator 2026-12-20: each combination keeps its own numbers and switching
+  // any of them swaps them in. A combination opened for the first time starts EMPTY (defaults), never from the previous one.
+  type OpgStatBundle = { stats: Record<string, string>; rules: unknown[] };
+  const [opgBundles, setOpgBundles] = usePersistentState<Record<string, OpgStatBundle>>("scanner.opgreversal.statsByClass", {});
+  const opgBundleKey = `${opgReversalExitClass}_${ratingsMarket}_${ratingsMonths}m_${opgReversalRatingsMode}`;
+  const opgBundleSig = JSON.stringify([STAT_KEYS.map((k) => String(statValues[k] ?? "")), ratingRules]);
+  const opgBundleLoaded = useRef<string | null>(null);
+  const opgBundleExpect = useRef<string | null>(null);
+  useEffect(() => {
+    const sigOf = (b: OpgStatBundle) => JSON.stringify([STAT_KEYS.map((k) => String(b.stats[k] ?? "")), b.rules]);
+    if (opgBundleLoaded.current !== opgBundleKey) {
+      const firstMount = opgBundleLoaded.current === null;
+      opgBundleLoaded.current = opgBundleKey;
+      // a combination never opened before starts from the defaults - RATE / TOTAL / MEAN 0 and empty α β σ ρ γ - not
+      // from the previous combination's numbers. (The very first render keeps what was on screen: that is the
+      // operator's existing setup, which becomes the first saved combination.)
+      const saved: OpgStatBundle | undefined = opgBundles[opgBundleKey] ?? (firstMount ? undefined : {
+        stats: Object.fromEntries(STAT_KEYS.map((k) => [k, ""])),
+        rules: ratingRules.map((r) => ({ ...r, minRate: 0, minTotal: 0, minAvgPnl: 0 })),
+      });
+      if (saved) {
+        const savedSig = sigOf(saved);
+        if (savedSig !== opgBundleSig) {
+          opgBundleExpect.current = opgBundleSig;   // the numbers shown NOW (the previous combination's): wait until they change
+          STAT_KEYS.forEach((k) => statSetters[k](String(saved.stats[k] ?? "")));
+          setRatingRules(saved.rules as typeof ratingRules);
+        }
+        return;
+      }
+    }
+    if (opgBundleExpect.current !== null) {
+      // still showing the previous combination's numbers: never write them under the new key. The moment they CHANGE
+      // the swap has landed (whatever a normaliser then made of it) and saving is back on.
+      if (opgBundleExpect.current === opgBundleSig) return;
+      opgBundleExpect.current = null;
+      return;
+    }
+    setOpgBundles((m) => {
+      const cur = m[opgBundleKey];
+      if (cur && sigOf(cur) === opgBundleSig) return m;
+      return { ...m, [opgBundleKey]: { stats: { ...statValues }, rules: JSON.parse(JSON.stringify(ratingRules)) } };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opgBundleKey, opgBundleSig]);
   // Mirrors ARBFadeScanner's own bumpStartAbsMax exactly: the max-cap field is a string (so it can
   // be empty = no cap), but its arrow buttons still need a numeric base to bump from, falling back to
   // the short-side floor when the field is empty.

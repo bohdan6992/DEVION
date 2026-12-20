@@ -31,6 +31,12 @@ export type PairFluxLiveParams = {
   cancelCycle: boolean;
   /** A ticker sits in at most one open pair. */
   onePairPerTicker: boolean;
+  /** USD mode: legs go through the order pop-up at a dollar size (TIER = the plain F1/F2 hotkeys). */
+  usdSizing: boolean;
+  /** β mode (with usdSizing): legs go through the order pop-up with an explicit dollar size (smaller leg = betaMinUsd). */
+  betaSizing: boolean;
+  /** The smaller leg's dollar size in β mode (the SIZE box). */
+  betaMinUsd: number;
   noSpreadExit: boolean;
   maxSpread: number | null;
   minNetEdge: number;
@@ -119,6 +125,10 @@ export function toPairFluxLiveParams(args: {
   legGuard?: boolean;
   cancelCycle?: boolean;
   onePairPerTicker?: boolean;
+  usdSizing?: boolean;
+  betaSizing?: boolean;
+  /** SIZE box value; only meaningful in USD mode, 1000 otherwise. */
+  betaMinUsd?: number;
   source: string;
 }): PairFluxLiveParams {
   const a = args.automation;
@@ -135,6 +145,9 @@ export function toPairFluxLiveParams(args: {
     legGuard: args.legGuard !== false,
     cancelCycle: args.cancelCycle !== false,
     onePairPerTicker: args.onePairPerTicker !== false,
+    usdSizing: args.usdSizing === true,
+    betaSizing: args.betaSizing === true,
+    betaMinUsd: Number.isFinite(Number(args.betaMinUsd)) && Number(args.betaMinUsd) > 0 ? Number(args.betaMinUsd) : 1000,
     noSpreadExit: a.noSpreadExit !== false,
     // No dedicated strategy-level spread-limit control on this toolbar today (only the
     // NoSpreadExit switch above) — null means no cap, the same inert default every other

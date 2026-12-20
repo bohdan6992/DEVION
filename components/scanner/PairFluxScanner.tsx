@@ -743,6 +743,74 @@ export default function PairFluxScanner({
    */
   const terminalIsClose = String(session).toUpperCase() === "INTRA";
   const ruleBand = controlledRuleBand ?? internalRuleBand;
+
+  // RATE / TOTAL / MEAN and the α / β / σ / ρ boxes belong to ONE class AND ONE sub-class (operator, 2026-12-20):
+  // PRE-ACTIVE and BLUE-PASSIVE each keep their own numbers, and switching either one swaps them in.
+  //   - α/β/σ/ρ: one set per class x ACTIVE/PASSIVE.
+  //   - RATE/TOTAL/MEAN: already one rule per class (band); the whole rule list is now also kept per ACTIVE/PASSIVE.
+  // A class/sub-class opened for the first time starts from what is on screen, so nothing vanishes on a switch.
+  const PF_STAT_KEYS = ["minAlpha", "maxAlpha", "minBeta", "maxBeta", "minSigma", "maxSigma", "minCorr", "maxCorr"] as const;
+  const pfStatVals: Record<(typeof PF_STAT_KEYS)[number], string> = { minAlpha, maxAlpha, minBeta, maxBeta, minSigma, maxSigma, minCorr, maxCorr };
+  const pfStatSetters: Record<(typeof PF_STAT_KEYS)[number], (v: string) => void> = {
+    minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minBeta: setMinBeta, maxBeta: setMaxBeta,
+    minSigma: setMinSigma, maxSigma: setMaxSigma, minCorr: setMinCorr, maxCorr: setMaxCorr,
+  };
+  const [pfStatsByKey, setPfStatsByKey] = usePersistentState<Record<string, Record<string, string>>>("scanner.pairflux.statsByClass", {});
+  const pfStatKey = `${ruleBand}_${pfVariant}`;
+  const pfStatSig = PF_STAT_KEYS.map((k) => String(pfStatVals[k] ?? "")).join("\u0001");
+  const pfStatLoaded = useRef<string | null>(null);
+  const pfStatExpect = useRef<string | null>(null);
+  useEffect(() => {
+    if (pfStatLoaded.current !== pfStatKey) {
+      pfStatLoaded.current = pfStatKey;
+      const saved = pfStatsByKey[pfStatKey];
+      if (saved) {
+        const savedSig = PF_STAT_KEYS.map((k) => String(saved[k] ?? "")).join("\u0001");
+        if (savedSig !== pfStatSig) {
+          pfStatExpect.current = pfStatSig;
+          PF_STAT_KEYS.forEach((k) => pfStatSetters[k](String(saved[k] ?? "")));
+        }
+        return;
+      }
+    }
+    if (pfStatExpect.current !== null) {
+      if (pfStatExpect.current === pfStatSig) return;   // still showing the previous key's numbers: never write them under the new key
+      pfStatExpect.current = null;
+      return;
+    }
+    setPfStatsByKey((m) => {
+      const cur = m[pfStatKey];
+      if (cur && PF_STAT_KEYS.every((k) => String(cur[k] ?? "") === String(pfStatVals[k] ?? ""))) return m;
+      return { ...m, [pfStatKey]: { ...pfStatVals } };
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pfStatKey, pfStatSig]);
+
+  const [pfRulesByVariant, setPfRulesByVariant] = usePersistentState<Record<string, unknown[]>>("scanner.pairflux.rulesByVariant", {});
+  const pfRulesSig = JSON.stringify(ratingRules);
+  const pfRulesLoaded = useRef<string | null>(null);
+  const pfRulesExpect = useRef<string | null>(null);
+  useEffect(() => {
+    if (pfRulesLoaded.current !== pfVariant) {
+      pfRulesLoaded.current = pfVariant;
+      const saved = pfRulesByVariant[pfVariant];
+      if (saved) {
+        const savedSig = JSON.stringify(saved);
+        if (savedSig !== pfRulesSig) {
+          pfRulesExpect.current = pfRulesSig;
+          setRatingRules(saved as typeof ratingRules);
+        }
+        return;
+      }
+    }
+    if (pfRulesExpect.current !== null) {
+      if (pfRulesExpect.current === pfRulesSig) return;
+      pfRulesExpect.current = null;
+      return;
+    }
+    setPfRulesByVariant((m) => (JSON.stringify(m[pfVariant]) === pfRulesSig ? m : { ...m, [pfVariant]: JSON.parse(pfRulesSig) }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pfVariant, pfRulesSig]);
   const setTab = useCallback((nextTab: TabKey) => {
     if (controlledTab != null) {
       onControlledTabChange?.(nextTab);
@@ -2259,6 +2327,7 @@ export default function PairFluxScanner({
         PreMhMDV20NF: mm("premhmdv20nf", minPreMhMDV20NF, maxPreMhMDV20NF),
         PreMhMDV90NF: mm("premhmdv90nf", minPreMhMDV90NF, maxPreMhMDV90NF),
         VolRel: mm("volrel", minVolRel, maxVolRel),
+        PreMhVolAnomaly: mm("premhvolanomaly", minPreMhVolAnomaly, maxPreMhVolAnomaly),
         PreMhBidLstPrcPct: mm("premhbidlstprc", minPreMhBidLstPrcPct, maxPreMhBidLstPrcPct),
         PreMhLoLstPrcPct: mm("premhlolstprc", minPreMhLoLstPrcPct, maxPreMhLoLstPrcPct),
         PreMhHiLstClsPct: mm("premhhilstcls", minPreMhHiLstClsPct, maxPreMhHiLstClsPct),
@@ -2386,6 +2455,7 @@ export default function PairFluxScanner({
     maxTCls,
     maxVolNFfromLstCls,
     maxVolRel,
+    maxPreMhVolAnomaly,
     maxVolatility20,
     maxVolatility90,
     maxVWAP,
@@ -2426,6 +2496,7 @@ export default function PairFluxScanner({
     minTCls,
     minVolNFfromLstCls,
     minVolRel,
+    minPreMhVolAnomaly,
     minVolatility20,
     minVolatility90,
     minVWAP,
@@ -2553,6 +2624,9 @@ export default function PairFluxScanner({
         legGuard,
         cancelCycle,
         onePairPerTicker: onePair,
+        usdSizing: sizingMode === "Notional",
+        betaSizing,
+        betaMinUsd: sizingMode === "Notional" ? sizeValue : 1000,
         source: "pairflux-scanner",
       }));
     }, 600);
@@ -2574,7 +2648,7 @@ export default function PairFluxScanner({
     maxSigma,
     minAlpha,
     maxAlpha,
-    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair,
+    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, betaSizing, sizingMode, sizeValue,
   ]);
 
   const {

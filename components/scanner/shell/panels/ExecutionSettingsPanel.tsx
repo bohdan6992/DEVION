@@ -43,6 +43,27 @@ const PRICE_MODE_LIVE_TITLE =
   "Live, not just backtest: PRINT measures the deviation off LstPrcLstCls and sends plain F1/F2 " +
   "(F3/F4 before 04:00 NY), no Ctrl. BIDASK measures bid/ask per side and sends Ctrl+F1/F2.";
 
+/**
+ * PairFlux β mode is live (operator, 2026-12-20). With it on, every stream entry goes through TradingApp's
+ * order pop-up with a dollar size per leg: the smaller leg is SIZE (min $1 000), the other is scaled by the
+ * pair's beta — beta 1.5: $1 000 + $1 500, beta 0.5: $2 000 + $1 000. The bridge types the whole-dollar amount
+ * dollars into the pop-up's SIZE field. With it off the legs use the plain hotkeys, $1 000 each.
+ */
+const BETA_LIVE_TITLE =
+  "Live on the stream: the legs are sent through the order pop-up with a dollar size. The smaller leg is SIZE " +
+  "(min $1 000) and the other is scaled by the pair's beta (beta 1.5 = $1 000 + $1 500, beta 0.5 = $2 000 + $1 000).";
+
+/** PairFlux stream, USD mode (operator, 2026-12-20): every entry leg goes through the order pop-up with a dollar
+ * size. β off = both legs get SIZE; β on = the smaller leg gets SIZE and the other is scaled by the beta. */
+const DOLLAR_LIVE_TITLE =
+  "Live on the stream: with USD selected the entry hotkeys (PRINT F1/F2, F3/F4 at night; BIDASK Ctrl+F1/F2) are " +
+  "unchanged, and the SIZE typed into the order pop-up they open is the dollar amount (whole dollars).\n" +
+  "β off: both legs get SIZE.\nβ on: the smaller leg gets SIZE, the other is scaled by the pair's beta.\n" +
+  "TIER types nothing: the size stays whatever TradingApp has.";
+const TIER_LIVE_TITLE =
+  "TIER: the same hotkeys, but no size is typed - the size is whatever TradingApp has. " +
+  "Switch to USD for dollar-sized orders.";
+
 const backtestOnlyGroupClass = (isStreamOnlyShell: boolean, extra?: string) =>
   clsx("flex h-7 items-center rounded-lg bg-black/45", extra, isStreamOnlyShell && "opacity-50");
 
@@ -596,7 +617,7 @@ export default function ExecutionSettingsPanel({
       />
     </div>
 
-    <div className={backtestOnlyGroupClass(isStreamOnlyShell, "gap-0.5")} title={BACKTEST_ONLY_TITLE}>
+    <div className={backtestOnlyGroupClass(isStreamOnlyShell && !betaSizing, "gap-0.5")} title={betaSizing ? DOLLAR_LIVE_TITLE : BACKTEST_ONLY_TITLE}>
       <TwoTonePairButtons
         options={[
           { key: "Notional", label: "USD" },
@@ -614,9 +635,74 @@ export default function ExecutionSettingsPanel({
         }}
         iconMode={iconMode}
         iconTitles={iconTitles}
-        titleSuffix={BACKTEST_ONLY_TITLE}
+        titleSuffix={betaSizing ? DOLLAR_LIVE_TITLE : BACKTEST_ONLY_TITLE}
       />
     </div>
+
+    <div
+      className={backtestOnlyGroupClass(isStreamOnlyShell && !(betaSizing && sizingMode === "Notional"), "pl-3 pr-0")}
+      title={betaSizing ? (sizingMode === "Notional" ? DOLLAR_LIVE_TITLE : TIER_LIVE_TITLE) : BACKTEST_ONLY_TITLE}
+    >
+      <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">
+        {sizingMode === "Notional" ? "SIZE" : "TIERS"}
+      </span>
+      <div className="group relative h-7 w-14 overflow-hidden rounded-md">
+        <input
+          type="number"
+          inputMode="numeric"
+          min={sizingMode === "Tier" ? 1 : 1000}
+          step={sizingMode === "Tier" ? 1 : 1000}
+          value={formatScannerSizeValue(sizingMode, sizeValue)}
+          onChange={(e) => setSizeValue(normalizeScannerSizeValue(sizingMode, Number(e.target.value)))}
+          className={clsx("center-spin h-7 w-full bg-transparent border-0 !pl-2 !pr-4 text-[10px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none transition-all", "accent-text")}
+        />
+        <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setSizeValue((v) => stepScannerSizeValue(sizingMode, v, 1))}
+            className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
+            aria-label={sizingMode === "Tier" ? "Increase tier count" : "Increase size"}
+          >
+            ▲
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => setSizeValue((v) => stepScannerSizeValue(sizingMode, v, -1))}
+            className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
+            aria-label={sizingMode === "Tier" ? "Decrease tier count" : "Decrease size"}
+          >
+            ▼
+          </button>
+        </div>
+      </div>
+    </div>
+
+    {betaSizing && (
+      // LIVE, not backtest-only: on the PairFlux stream this switch sends the legs through the order pop-up
+      // with an explicit dollar size (see BETA_LIVE_TITLE), so it must not dim with the rest of the group.
+      <div className={backtestOnlyGroupClass(false)}>
+        <button
+          type="button"
+          aria-pressed={betaSizing.enabled}
+          onClick={betaSizing.onToggle}
+          title={
+            "BETA SIZE — how the replayed P&L sizes the two legs.\n" +
+            "Off: both legs get SIZE.\nOn: the ticker gets SIZE, the partner gets SIZE x |beta| " +
+            "(same side as the ticker when beta is negative).\n\n" + BETA_LIVE_TITLE
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[12px] font-mono font-bold leading-none transition-all",
+            betaSizing.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          β
+        </button>
+      </div>
+    )}
 
     {legGuard && (
       <div className="flex h-7 items-center gap-0.5 rounded-lg bg-black/45">
@@ -628,7 +714,9 @@ export default function ExecutionSettingsPanel({
             "LEG GUARD (live) — checks that BOTH legs of a pair were filled.\n" +
             "A leg missing from the account after 60s while its partner is held is sent again; " +
             "if it is still missing 60s later, QQQ is sent in its direction instead, " +
-            "and unwound once the pair is flat (or the real leg fills late)."
+            "and unwound once the pair is flat (or the real leg fills late).\n" +
+            "EXITS too: an exit that was sent while the leg is still held 60s later and the exit condition " +
+            "still holds is sent again (up to 3 times)."
           }
           className={clsx(
             "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[10px] font-mono font-bold uppercase leading-none transition-all",
@@ -688,66 +776,6 @@ export default function ExecutionSettingsPanel({
         </button>
       </div>
     )}
-
-    {betaSizing && (
-      <div className={backtestOnlyGroupClass(isStreamOnlyShell)}>
-        <button
-          type="button"
-          aria-pressed={betaSizing.enabled}
-          onClick={betaSizing.onToggle}
-          title={
-            "BETA SIZE — how the replayed P&L sizes the two legs.\n" +
-            "Off: both legs get SIZE.\nOn: the ticker gets SIZE, the partner gets SIZE x |beta| " +
-            "(same side as the ticker when beta is negative).\n\n" + BACKTEST_ONLY_TITLE
-          }
-          className={clsx(
-            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[12px] font-mono font-bold leading-none transition-all",
-            betaSizing.enabled
-              ? "twotone-gold text-zinc-100"
-              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
-          )}
-        >
-          β
-        </button>
-      </div>
-    )}
-
-    <div className={backtestOnlyGroupClass(isStreamOnlyShell, "pl-3 pr-0")} title={BACKTEST_ONLY_TITLE}>
-      <span className="flex h-7 items-center text-[10px] font-mono text-zinc-500 uppercase tracking-wide">
-        {sizingMode === "Notional" ? "SIZE" : "TIERS"}
-      </span>
-      <div className="group relative h-7 w-14 overflow-hidden rounded-md">
-        <input
-          type="number"
-          inputMode="numeric"
-          min={sizingMode === "Tier" ? 1 : 1000}
-          step={sizingMode === "Tier" ? 1 : 1000}
-          value={formatScannerSizeValue(sizingMode, sizeValue)}
-          onChange={(e) => setSizeValue(normalizeScannerSizeValue(sizingMode, Number(e.target.value)))}
-          className={clsx("center-spin h-7 w-full bg-transparent border-0 !pl-2 !pr-4 text-[10px] font-mono tabular-nums text-center placeholder-zinc-700 focus:outline-none transition-all", "accent-text")}
-        />
-        <div className="absolute right-0 top-0 bottom-0 w-4 border-l border-white/10 bg-transparent flex flex-col opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-opacity">
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setSizeValue((v) => stepScannerSizeValue(sizingMode, v, 1))}
-            className="flex flex-1 items-center justify-center text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-            aria-label={sizingMode === "Tier" ? "Increase tier count" : "Increase size"}
-          >
-            ▲
-          </button>
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setSizeValue((v) => stepScannerSizeValue(sizingMode, v, -1))}
-            className="flex flex-1 items-center justify-center border-t border-white/5 text-[8px] leading-none text-zinc-500 hover:text-zinc-300 transition-colors"
-            aria-label={sizingMode === "Tier" ? "Decrease tier count" : "Decrease size"}
-          >
-            ▼
-          </button>
-        </div>
-      </div>
-    </div>
 
     <div
       className={clsx("flex h-7 items-center gap-0.5 rounded-lg bg-black/45", !dilutionSupported && "opacity-50")}
