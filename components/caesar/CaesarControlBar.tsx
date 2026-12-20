@@ -334,7 +334,7 @@ export default function CaesarControlBar({
             scheduleError
               ? `The bridge did not answer at ${resolvedBridgeBase} — this shows the last value it confirmed, not what you asked for. If that address is wrong, clear localStorage["bridgeApiBase"] or drop the ?bridge= param and reload.`
               : running
-                ? "Running: Arbitrage and PairFlux are started, and the bridge keeps handing off the rest of the day at each segment edge. Click to stop both."
+                ? "Running: Arbitrage and PairFlux are started, and the bridge keeps handing off the rest of the day at each segment edge. Click to stop EVERY strategy."
                 : "Starts Arbitrage and PairFlux right now, and lets the bridge take over segment handoffs for the rest of the day."
           }
           className={KEY + " gap-2 px-4 font-mono text-[11px] font-bold uppercase tracking-[0.16em]"}

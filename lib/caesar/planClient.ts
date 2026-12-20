@@ -188,5 +188,11 @@ export async function stopStrategyNow(bridgeStrategyId: string): Promise<boolean
     method: "POST",
     body: JSON.stringify({ source: "caesar-control-bar", strategyId: bridgeStrategyId }),
   });
+  // A scheduled START armed on the strategy's own page would switch it straight back on at its
+  // armed time, so STOP also disarms it (otherwise the key says off while a timer re-starts it).
+  await request<{ ok: boolean }>("/api/stream/automation/scheduled-start", {
+    method: "PUT",
+    body: JSON.stringify({ enabled: false, strategyId: bridgeStrategyId }),
+  });
   return result != null;
 }

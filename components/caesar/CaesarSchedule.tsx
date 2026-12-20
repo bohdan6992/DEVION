@@ -368,18 +368,30 @@ export default function CaesarSchedule() {
         job (segment-edge handoffs later in the day, e.g. OpenRide at OPEN); this is what makes the
         button's own label true the instant you read it.
       */
-      if (plan) {
+      {
         const ids = new Set<string>();
-        for (const seg of CAESAR_SEGMENTS) {
-          for (const row of plan[seg.key] ?? []) {
-            if (!row.enabled) continue;
-            // row.strategyKey is always STRATEGY_CATALOG's own spelling (camelCase for "opgReversal"/
-            // "opgContinuum"/"dayTwo"), but this LIVE_STRATEGIES is the real registry, always
-            // lowercase-keyed — same mismatch CAESAR_STRATEGIES' own lookup had, fixed the same way.
-            const strategy = LIVE_STRATEGIES[row.strategyKey.toLowerCase()];
-            if (strategy?.streamEngine === "browser" && strategy.bridgeStrategyId) {
-              ids.add(strategy.bridgeStrategyId);
+        if (next) {
+          // START: only what the plan names AND that this key promises (Arbitrage + PairFlux).
+          // The old filter was streamEngine === "browser"; every strategy moved to "bridge"
+          // (PairFlux on 2026-09-15), so it matched nothing and the key stopped doing anything.
+          const startable = new Set(["stream.arbitrage", "stream.pairflux"]);
+          for (const seg of CAESAR_SEGMENTS) {
+            for (const row of plan?.[seg.key] ?? []) {
+              if (!row.enabled) continue;
+              // row.strategyKey is STRATEGY_CATALOG's own spelling (camelCase); the registry is
+              // lowercase-keyed.
+              const strategy = LIVE_STRATEGIES[row.strategyKey.toLowerCase()];
+              if (strategy?.bridgeStrategyId && startable.has(strategy.bridgeStrategyId)) {
+                ids.add(strategy.bridgeStrategyId);
+              }
             }
+          }
+        } else {
+          // STOP means every strategy, not only the ones the plan names: a strategy the operator
+          // switched on by hand (or one that left the plan) must not keep trading while the
+          // schedule reads OFF. Each call is scoped to its own strategyId.
+          for (const strategy of Object.values(LIVE_STRATEGIES)) {
+            if (strategy.bridgeStrategyId) ids.add(strategy.bridgeStrategyId);
           }
         }
         await Promise.all(
