@@ -4827,10 +4827,18 @@ export default function LaunchEveningScanner({
 
     if (equityCurveMode === "Daily") {
       const dailyTotals = new Map<string, number>();
+      const dailyStats = new Map<string, { trades: number; win: number; loss: number }>();
       for (const row of activeRealtimeRows) {
         const key = getEpisodeDateKey(row, dateNy);
         if (!key) continue;
         dailyTotals.set(key, (dailyTotals.get(key) ?? 0) + (row.totalPnlUsd ?? 0));
+        {
+          const x = row.totalPnlUsd ?? 0;
+          const st = dailyStats.get(key) ?? { trades: 0, win: 0, loss: 0 };
+          st.trades += typeof episodeTradeCount === "function" ? episodeTradeCount(row) : 1;
+          if (x > 0) st.win += x; else if (x < 0) st.loss -= x;
+          dailyStats.set(key, st);
+        }
       }
 
       for (const key of [...dailyTotals.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -4839,7 +4847,8 @@ export default function LaunchEveningScanner({
         if (equity > peak) peak = equity;
         const dd = peak - equity;
         if (dd > maxDrawdownUsd) maxDrawdownUsd = dd;
-        equityCurve.push({ key, equity, pnl: p });
+        const ds = dailyStats.get(key);
+        equityCurve.push({ key, equity, pnl: p, trades: ds?.trades, grossWin: ds?.win, grossLoss: ds?.loss });
       }
     } else {
       const tradeRows = activeRealtimeRows
@@ -5515,11 +5524,19 @@ export default function LaunchEveningScanner({
     if (equityCurveMode === "Daily") {
       const fallbackDate = dateMode === "day" && toYmd(dateNy) ? dateNy : null;
       const dailyTotals = new Map<string, number>();
+      const dailyStats = new Map<string, { trades: number; win: number; loss: number }>();
 
       for (const row of filteredEpisodes) {
         const key = getEpisodeDateKey(row, fallbackDate);
         if (!key) continue;
         dailyTotals.set(key, (dailyTotals.get(key) ?? 0) + (row.totalPnlUsd ?? 0));
+        {
+          const x = row.totalPnlUsd ?? 0;
+          const st = dailyStats.get(key) ?? { trades: 0, win: 0, loss: 0 };
+          st.trades += typeof episodeTradeCount === "function" ? episodeTradeCount(row) : 1;
+          if (x > 0) st.win += x; else if (x < 0) st.loss -= x;
+          dailyStats.set(key, st);
+        }
       }
 
       for (const key of [...dailyTotals.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -5528,7 +5545,8 @@ export default function LaunchEveningScanner({
         if (equity > peak) peak = equity;
         const dd = peak - equity;
         if (dd > maxDrawdownUsd) maxDrawdownUsd = dd;
-        equityCurve.push({ key, equity, pnl: p });
+        const ds = dailyStats.get(key);
+        equityCurve.push({ key, equity, pnl: p, trades: ds?.trades, grossWin: ds?.win, grossLoss: ds?.loss });
       }
     } else {
       const fallbackDate = dateMode === "day" && toYmd(dateNy) ? dateNy : null;

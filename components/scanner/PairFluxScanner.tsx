@@ -697,6 +697,7 @@ export default function PairFluxScanner({
   const [cancelCycle, setCancelCycle] = usePersistentState<boolean>("scanner.pairflux.cancelCycle", true);
   // Live: a ticker sits in at most one open pair (the strongest pair wins a shared ticker).
   const [onePair, setOnePair] = usePersistentState<boolean>("scanner.pairflux.onePairPerTicker", true);
+  const [oneSide, setOneSide] = usePersistentState<boolean>("scanner.pairflux.oneSidePerTicker", true);
   const [pfHistoryRaw, setPfHistory] = usePersistentState<"live" | "expo">("scanner.pairflux.history", "live");
   const pfHistory: "live" | "expo" = pfHistoryRaw === "expo" ? "expo" : "live";   // an old stored "6m" reads as LIVE
   // The rating WINDOW in months. Each window has its own beta / corr / sigma / alpha for the pair.
@@ -1243,19 +1244,20 @@ export default function PairFluxScanner({
       `sizeValue=${sizeValue}`,
       `betaSizing=${betaSizing}`,
       `onePair=${onePair}`,
+      `oneSide=${oneSide}`,
     ].join(" | ");
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair, oneSide]);
 
   const variantShort = useMemo(() => {
     // small stable hash-ish label without bringing crypto
     const s = `${metric}|${devUnit}|${startAbs}|${startAbsMax}|${endAbs}|${session}|${pfRatingKey}${pfFrozen ? "/frozen" : ""}|1000|${offset}|${closeMode}|${minHoldCandles}|${pnlMode}|${maxAdds}|${priceMode}`
-      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}|${onePair}`;
+      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}|${onePair}|${oneSide}`;
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return `v${h.toString(16).slice(0, 8)}`;
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair, oneSide]);
 
   // ========= Preflight validation
   const validationErrors = useMemo(() => {
@@ -2624,6 +2626,7 @@ export default function PairFluxScanner({
         legGuard,
         cancelCycle,
         onePairPerTicker: onePair,
+        oneSidePerTicker: oneSide,
         usdSizing: sizingMode === "Notional",
         betaSizing,
         betaMinUsd: sizingMode === "Notional" ? sizeValue : 1000,
@@ -2648,7 +2651,7 @@ export default function PairFluxScanner({
     maxSigma,
     minAlpha,
     maxAlpha,
-    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, betaSizing, sizingMode, sizeValue,
+    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, oneSide, betaSizing, sizingMode, sizeValue,
   ]);
 
   const {
@@ -2892,6 +2895,7 @@ export default function PairFluxScanner({
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
       betaSizing,
       onePairPerTicker: onePair,
+      oneSidePerTicker: oneSide,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -3083,6 +3087,7 @@ export default function PairFluxScanner({
       sizeValue: normalizeScannerSizeValue(sizingMode, sizeValue),
       betaSizing,
       onePairPerTicker: onePair,
+      oneSidePerTicker: oneSide,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -4518,10 +4523,18 @@ export default function PairFluxScanner({
 
     if (equityCurveMode === "Daily") {
       const dailyTotals = new Map<string, number>();
+      const dailyStats = new Map<string, { trades: number; win: number; loss: number }>();
       for (const row of activeRealtimeRows) {
         const key = getEpisodeDateKey(row, dateNy);
         if (!key) continue;
         dailyTotals.set(key, (dailyTotals.get(key) ?? 0) + (row.totalPnlUsd ?? 0));
+        {
+          const x = row.totalPnlUsd ?? 0;
+          const st = dailyStats.get(key) ?? { trades: 0, win: 0, loss: 0 };
+          st.trades += typeof episodeTradeCount === "function" ? episodeTradeCount(row) : 1;
+          if (x > 0) st.win += x; else if (x < 0) st.loss -= x;
+          dailyStats.set(key, st);
+        }
       }
 
       for (const key of [...dailyTotals.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -4530,7 +4543,8 @@ export default function PairFluxScanner({
         if (equity > peak) peak = equity;
         const dd = peak - equity;
         if (dd > maxDrawdownUsd) maxDrawdownUsd = dd;
-        equityCurve.push({ key, equity, pnl: p });
+        const ds = dailyStats.get(key);
+        equityCurve.push({ key, equity, pnl: p, trades: ds?.trades, grossWin: ds?.win, grossLoss: ds?.loss });
       }
     } else {
       const tradeRows = activeRealtimeRows
@@ -5058,7 +5072,8 @@ export default function PairFluxScanner({
   };
   /**
    * TWO LEGS, EQUAL SIZE BY DEFAULT: beta prices the SPREAD, not the position. The BETA SIZE toggle
-   * (2026-12-14) is the one exception - the partner leg is then |beta| x SIZE, engine and summary alike.
+   * (2026-12-14) is the one exception - SIZE is then the MINIMUM leg and the other is the larger one (2026-12-21,
+   * the stream's own rule), so the partner leg is always |beta| x the ticker leg, engine and summary alike.
    *
    * These were Arbitrage's formulas, and Arbitrage genuinely sizes its hedge by beta —
    * `benchSum += posNotional * Beta * bFrac` in TapeArbitrageEngine. PairFlux does not. Its engine
@@ -5103,7 +5118,8 @@ export default function PairFluxScanner({
     const legFlow = row.positionNotionalUsd ?? 0;
     return Number.isFinite(legFlow) && legFlow > 0 ? legFlow : 0;
   };
-  // The partner leg is the ticker leg again, or |beta| of it when BETA SIZE is on.
+  // The partner leg is the ticker leg again, or |beta| of it when BETA SIZE is on (the ticker leg itself grows to
+  // SIZE / |beta| when beta < 1, so neither leg is below SIZE).
   const partnerLegRatio = (beta: number | null | undefined) => (betaSizing ? Math.abs(beta ?? 0) : 1);
   const episodeStreamflowUsd = (row: PaperArbClosedDto) =>
     episodeLegStreamflowUsd(row) * (1 + partnerLegRatio(row.beta));
@@ -5193,11 +5209,19 @@ export default function PairFluxScanner({
     if (equityCurveMode === "Daily") {
       const fallbackDate = dateMode === "day" && toYmd(dateNy) ? dateNy : null;
       const dailyTotals = new Map<string, number>();
+      const dailyStats = new Map<string, { trades: number; win: number; loss: number }>();
 
       for (const row of filteredEpisodes) {
         const key = getEpisodeDateKey(row, fallbackDate);
         if (!key) continue;
         dailyTotals.set(key, (dailyTotals.get(key) ?? 0) + (row.totalPnlUsd ?? 0));
+        {
+          const x = row.totalPnlUsd ?? 0;
+          const st = dailyStats.get(key) ?? { trades: 0, win: 0, loss: 0 };
+          st.trades += typeof episodeTradeCount === "function" ? episodeTradeCount(row) : 1;
+          if (x > 0) st.win += x; else if (x < 0) st.loss -= x;
+          dailyStats.set(key, st);
+        }
       }
 
       for (const key of [...dailyTotals.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -5206,7 +5230,8 @@ export default function PairFluxScanner({
         if (equity > peak) peak = equity;
         const dd = peak - equity;
         if (dd > maxDrawdownUsd) maxDrawdownUsd = dd;
-        equityCurve.push({ key, equity, pnl: p });
+        const ds = dailyStats.get(key);
+        equityCurve.push({ key, equity, pnl: p, trades: ds?.trades, grossWin: ds?.win, grossLoss: ds?.loss });
       }
     } else {
       const fallbackDate = dateMode === "day" && toYmd(dateNy) ? dateNy : null;
@@ -6144,6 +6169,7 @@ export default function PairFluxScanner({
           legGuard={{ enabled: legGuard, onToggle: () => setLegGuard((v) => !v) }}
           cancelCycle={{ enabled: cancelCycle, onToggle: () => setCancelCycle((v) => !v) }}
           onePair={{ enabled: onePair, onToggle: () => setOnePair((v) => !v) }}
+          oneSide={{ enabled: oneSide, onToggle: () => setOneSide((v) => !v) }}
           betaSizing={{ enabled: betaSizing, onToggle: () => setBetaSizing((v) => !v) }}
           lockedTimes={lockedTimes}
           filters={scannerFilters}

@@ -31,6 +31,8 @@ export type PairFluxLiveParams = {
   cancelCycle: boolean;
   /** A ticker sits in at most one open pair. */
   onePairPerTicker: boolean;
+  /** A ticker held on one side is not opened on the other by another pair. */
+  oneSidePerTicker: boolean;
   /** USD mode: legs go through the order pop-up at a dollar size (TIER = the plain F1/F2 hotkeys). */
   usdSizing: boolean;
   /** β mode (with usdSizing): legs go through the order pop-up with an explicit dollar size (smaller leg = betaMinUsd). */
@@ -125,6 +127,7 @@ export function toPairFluxLiveParams(args: {
   legGuard?: boolean;
   cancelCycle?: boolean;
   onePairPerTicker?: boolean;
+  oneSidePerTicker?: boolean;
   usdSizing?: boolean;
   betaSizing?: boolean;
   /** SIZE box value; only meaningful in USD mode, 1000 otherwise. */
@@ -145,6 +148,7 @@ export function toPairFluxLiveParams(args: {
     legGuard: args.legGuard !== false,
     cancelCycle: args.cancelCycle !== false,
     onePairPerTicker: args.onePairPerTicker !== false,
+    oneSidePerTicker: args.oneSidePerTicker !== false,
     usdSizing: args.usdSizing === true,
     betaSizing: args.betaSizing === true,
     betaMinUsd: Number.isFinite(Number(args.betaMinUsd)) && Number(args.betaMinUsd) > 0 ? Number(args.betaMinUsd) : 1000,

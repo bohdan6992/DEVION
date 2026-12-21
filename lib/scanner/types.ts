@@ -394,10 +394,12 @@ export type PaperArbAnalyticsRequest = {
   pnlMode?: PaperArbPnlMode;
   sizingMode?: PaperArbSizingMode;
   sizeValue?: number | null;
-  /** PairFlux only: size the partner leg by |beta| in the replayed money. */
+  /** PairFlux only: BETA SIZE - SIZE is the minimum leg and the other is the larger one (the stream's rule). */
   betaSizing?: boolean;
   /** PairFlux: a ticker sits in at most one open pair (replay mirrors the live 1P switch). */
   onePairPerTicker?: boolean;
+  /** PairFlux: a ticker held on one side is not taken on the other side by another pair (replay mirrors the live 1S switch). */
+  oneSidePerTicker?: boolean;
   dilutionMode?: PaperArbDilutionMode;
   dilutionStep?: number | null;
   maxAdds?: number | null;
@@ -607,6 +609,10 @@ export type PaperArbEquityPointDto = {
   key: string; // "YYYY-MM-DD" or "YYYY-MM-DD minuteIdx"
   equity: number;
   pnl: number;
+  /** Daily mode only: trades closed that day, and the day's gross win / gross loss (positive) for its PF. */
+  trades?: number;
+  grossWin?: number;
+  grossLoss?: number;
 };
 
 export type PaperArbTickerStatsDto = {

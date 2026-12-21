@@ -6,7 +6,7 @@ import { clampInt, intn, minuteIdxToClockLabel, num } from "../../../lib/scanner
 import { scopeResearchDailySeries, scopeResearchEdges, scopeResearchFormatValue, scopeResearchLabelLines, scopeResearchMetricLabel, scopeResearchMetricValue, scopeResearchRangeLabel, scopeResearchSummarize } from "../../../lib/scanner/scopeCompute";
 import { scoreTailDamage } from "../../../lib/scanner/scopeOptimizer";
 import type { OptimizerRangeRankMetric, OptimizerResultRow, PaperArbClosedDto, PaperArbEquityPointDto, PaperArbOptimizerParameterDto, PaperArbOptimizerRangeBucketDto, ScopeChartTooltipData, ScopeResearchBinRow, ScopeResearchPoint, ScopeResearchResultKey, ScopeResearchThresholdRow, ScopeResearchValueFormat } from "../../../lib/scanner/types";
-import { SOFT_LOSS_CHIP, SOFT_LOSS_LINE, SOFT_LOSS_MUTED, SOFT_LOSS_SOLID, SOFT_LOSS_STROKE, SOFT_LOSS_TEXT_CLASS } from "./styles";
+import { SCANNER_CORAL_HEX, SCANNER_MINT_HEX, SOFT_LOSS_CHIP, SOFT_LOSS_LINE, SOFT_LOSS_MUTED, SOFT_LOSS_SOLID, SOFT_LOSS_STROKE, SOFT_LOSS_TEXT_CLASS } from "./styles";
 import { GlassCard, ScopeResearchInsufficientState, renderScopeChartTooltip } from "./ui";
 
 // =========================
@@ -187,7 +187,7 @@ export function EquityChartImpl({
       for (let j = 0; j < g.length; j++) {
         const p = g[j];
         const tp = g.length === 1 ? baseT : baseT + Math.round((j / denom) * spreadMs);
-        out.push({ key: p.key, equity: p.equity, pnl: p.pnl, _t: baseT, _tp: tp });
+        out.push({ key: p.key, equity: p.equity, pnl: p.pnl, trades: p.trades, grossWin: p.grossWin, grossLoss: p.grossLoss, _t: baseT, _tp: tp });
       }
     }
     return out;
@@ -203,6 +203,8 @@ export function EquityChartImpl({
     if (!dates.length) return false;
     return dates.every((d) => d === dates[0]);
   })();
+
+  const [hoverIdx, setHoverIdx] = React.useState<number | null>(null);
 
   const toX = (i: number) => {
     if (chartPoints.length <= 1) return padLeft;
@@ -267,10 +269,6 @@ export function EquityChartImpl({
 
   const peakIdx = ys.reduce((best, v, i) => (v > ys[best] ? i : best), 0);
   const troughIdx = ys.reduce((best, v, i) => (v < ys[best] ? i : best), 0);
-  const peakX = toX(peakIdx);
-  const peakY = toY(chartPoints[peakIdx]?.equity ?? 0);
-  const troughX = toX(troughIdx);
-  const troughY = toY(chartPoints[troughIdx]?.equity ?? 0);
 
   const first = chartPoints[0];
   const last = chartPoints[chartPoints.length - 1];
@@ -292,7 +290,24 @@ export function EquityChartImpl({
           <div className="text-[10px] font-mono text-zinc-600">{meta}</div>
         </div>
       )}
-      <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="block">
+      <svg
+        width={w}
+        height={h}
+        viewBox={`0 0 ${w} ${h}`}
+        className="block"
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          const mx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * w;
+          let best = 0;
+          let bestD = Infinity;
+          for (let k = 0; k < chartPoints.length; k++) {
+            const d = Math.abs(toX(k) - mx);
+            if (d < bestD) { bestD = d; best = k; }
+          }
+          setHoverIdx(best);
+        }}
+        onMouseLeave={() => setHoverIdx(null)}
+      >
         <defs>
           <linearGradient id="eq-bg" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={tone.bg} />
@@ -338,16 +353,6 @@ export function EquityChartImpl({
           </text>
         )}
 
-        <circle cx={peakX} cy={peakY} r="3.8" fill="rgba(16,185,129,0.95)" />
-        <text x={peakX > w - padRight - 110 ? peakX - 8 : peakX + 8} y={Math.max(padTop + 10, peakY - 8)} fontSize="11" textAnchor={peakX > w - padRight - 110 ? "end" : "start"} className="fill-emerald-200 font-mono">
-          peak {num(chartPoints[peakIdx]?.equity ?? null, 2)}
-        </text>
-
-        <circle cx={troughX} cy={troughY} r="3.4" fill="rgba(244,63,94,0.92)" />
-        <text x={troughX > w - padRight - 110 ? troughX - 8 : troughX + 8} y={Math.min(h - padBottom - 6, troughY + 14)} fontSize="11" textAnchor={troughX > w - padRight - 110 ? "end" : "start"} className="fill-rose-200 font-mono">
-          min {num(chartPoints[troughIdx]?.equity ?? null, 2)}
-        </text>
-
         <line x1={padLeft} x2={w - padRight} y1={h - padBottom} y2={h - padBottom} stroke="rgba(255,255,255,0.12)" />
         {xTicks.map((t) => (
           <g key={`x-${t.idx}`}>
@@ -358,7 +363,52 @@ export function EquityChartImpl({
             </text>
           </g>
         ))}
+        {hoverIdx != null && chartPoints[hoverIdx] && (
+          <g pointerEvents="none">
+            <line x1={toX(hoverIdx)} x2={toX(hoverIdx)} y1={padTop} y2={h - padBottom} stroke="rgba(255,255,255,0.35)" strokeDasharray="3 3" />
+            <circle cx={toX(hoverIdx)} cy={toY(chartPoints[hoverIdx].equity)} r="5" fill={tone.dot} stroke="white" strokeWidth="1.5" />
+          </g>
+        )}
       </svg>
+      {hoverIdx != null && chartPoints[hoverIdx] && (() => {
+        const hp = chartPoints[hoverIdx];
+        const { date, minuteIdx } = parseKey(hp.key);
+        const hasDay = hp.trades != null;
+        const pf = hp.grossLoss != null && hp.grossLoss > 0 ? (hp.grossWin ?? 0) / hp.grossLoss : null;
+        const hx = toX(hoverIdx);
+        const onRight = hx > w / 2;
+        const clock = minuteIdx != null ? minuteIdxToClockLabel(minuteIdx) : null;
+        // The page's own card language: glass surface, tiny tracked mono labels left, bold mono values right,
+        // mint for a gain and coral for a loss (the scanner tokens, never a raw Tailwind green/red).
+        const signed = (v: number) => `${v >= 0 ? "+" : ""}${num(v, 2)}`;
+        const pnlColor = hp.pnl < 0 ? SCANNER_CORAL_HEX : SCANNER_MINT_HEX;
+        const eqColor = hp.equity < 0 ? SCANNER_CORAL_HEX : SCANNER_MINT_HEX;
+        const pfColor = pf == null ? undefined : pf >= 1 ? SCANNER_MINT_HEX : SCANNER_CORAL_HEX;
+        const rows: Array<{ label: string; value: string; color?: string }> = [
+          { label: hasDay ? "DAY P&L" : "TRADE P&L", value: signed(hp.pnl), color: pnlColor },
+          ...(hasDay ? [{ label: "TRADES", value: intn(hp.trades ?? 0) }] : []),
+          ...(hasDay ? [{ label: "PF", value: pf == null ? ((hp.grossWin ?? 0) > 0 ? "∞" : "—") : num(pf, 2), color: pfColor }] : []),
+          { label: "EQUITY", value: num(hp.equity, 2), color: eqColor },
+        ];
+        return (
+          <div
+            className="scanner-glass-card pointer-events-none absolute z-20 min-w-[168px] rounded-xl border border-white/[0.08] bg-[#0a0a0a]/90 px-3 py-2.5 font-mono shadow-2xl backdrop-blur-xl"
+            style={{ top: 34, ...(onRight ? { right: w - hx + 14 } : { left: hx + 14 }) }}
+          >
+            <div className="mb-1.5 border-b border-white/[0.06] pb-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
+              {date ?? hp.key}{clock ? ` ${clock}` : ""}
+            </div>
+            <div className="space-y-1">
+              {rows.map((r) => (
+                <div key={r.label} className="flex items-baseline justify-between gap-6">
+                  <span className="text-[10px] uppercase tracking-widest text-zinc-500">{r.label}</span>
+                  <span className="text-[12px] font-bold text-zinc-100" style={r.color ? { color: r.color } : undefined}>{r.value}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

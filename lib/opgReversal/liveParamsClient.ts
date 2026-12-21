@@ -40,6 +40,12 @@ export type OPGReversalStreamLiveParams = {
    * OMITTED (undefined) = the bridge keeps what it has: only the Stream page may set it, never the
    * OPG•Reversal SCANNER page, whose dilution toggle is a backtest setting. */
   scaleIn?: boolean;
+  /** WHICH rating table the live gate reads - the same buttons the SCANNER replays by (LIVE / AS-OF /
+   * EXPO, the 9/6/3-month window, CORE). Omitted = the published LIVE table, as before. The market-state
+   * rating is deliberately never sent: live trading is rated on all days. */
+  ratingsMode?: "live" | "asof" | "asofew";
+  ratingsMonths?: number;
+  coreOnly?: boolean;
   filters: OpenDoorLiveFilters | null;
   source: string;
 };
@@ -59,6 +65,9 @@ export function toOPGReversalStreamLiveParams(args: {
   thresholdUnit: OPGReversalThresholdUnit;
   priceMode: OPGReversalPriceMode;
   scaleIn?: boolean;
+  ratingsMode?: "live" | "asof" | "asofew";
+  ratingsMonths?: number;
+  coreOnly?: boolean;
   filters: ArbitrageFilterConfigV1;
   multiModes: MultiTriModes;
   source: string;
@@ -76,6 +85,9 @@ export function toOPGReversalStreamLiveParams(args: {
     thresholdUnit: args.thresholdUnit,
     priceMode: args.priceMode,
     scaleIn: args.scaleIn,
+    ratingsMode: args.ratingsMode,
+    ratingsMonths: args.ratingsMonths,
+    coreOnly: args.coreOnly,
     filters: toOpenDoorLiveFilters(args.filters, args.multiModes),
     source: args.source,
   };

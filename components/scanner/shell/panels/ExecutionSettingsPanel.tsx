@@ -341,6 +341,8 @@ export type ExecutionSettingsPanelProps = {
   cancelCycle?: { enabled: boolean; onToggle: () => void };
   /** PairFlux live: a ticker sits in at most one open pair. */
   onePair?: { enabled: boolean; onToggle: () => void };
+  /** PairFlux live: a ticker held on one side is not opened on the other side by another pair. */
+  oneSide?: { enabled: boolean; onToggle: () => void };
 };
 
 /**
@@ -531,6 +533,7 @@ export default function ExecutionSettingsPanel({
   legGuard,
   cancelCycle,
   onePair,
+  oneSide,
 }: ExecutionSettingsPanelProps) {
   const {
     addDelayMinutes,
@@ -773,6 +776,34 @@ export default function ExecutionSettingsPanel({
           )}
         >
           1P
+        </button>
+      </div>
+    )}
+
+    {oneSide && (
+      <div className={clsx("flex h-7 items-center gap-0.5 rounded-lg bg-black/45", onePair?.enabled && "opacity-40")}>
+        <button
+          type="button"
+          aria-pressed={oneSide.enabled}
+          // 1P already keeps a ticker in one pair (so on one side): 1S adds nothing while 1P is on.
+          disabled={!!onePair?.enabled}
+          onClick={oneSide.onToggle}
+          title={
+            (onePair?.enabled ? "Inactive: 1P is on and already keeps every ticker in one pair, so 1S adds nothing. Switch 1P off to use it.\n\n" : "") +
+            "1 SIDE (live) — a ticker sits on ONE side only.\n" +
+            "A ticker already held Short does not get bought by another pair (and the other way round): the account would net the two legs into one position that cannot be exited apart.\n" +
+            "When two new pairs want opposite sides of one ticker in the same minute, the stronger signal enters and the weaker waits.\n" +
+            "Off: opposite legs on one ticker are allowed."
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[10px] font-mono font-bold uppercase leading-none transition-all",
+            onePair?.enabled && "cursor-not-allowed",
+            oneSide.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          1S
         </button>
       </div>
     )}

@@ -23,6 +23,7 @@ import { bridgeUrl, fetchWithTimeout } from "@/lib/bridgeBase";
 import { subscribeSharedPoll } from "@/lib/caesar/sharedPoll";
 import { subscribeCaesarPositions } from "@/lib/caesar/positionsPoll";
 import { resolveClassByBridgeId } from "@/lib/caesar/hedge";
+import { SCANNER_CORAL_HEX, SCANNER_MINT_HEX } from "@/components/scanner/shared/styles";
 
 type StreamCandidateRow = {
   ticker: string;
@@ -57,6 +58,16 @@ type StreamOpenPosition = {
   priority: number;
   entryDispatched: boolean;
   entrySignal: number | null;
+  /** The live signed deviation the server last read for this leg (null until its first tick). */
+  lastSignal?: number | null;
+  /** This leg's OWN P&L in dollars (bridge: booked size and entry price vs the live mid); null/absent = not booked. */
+  legPnl?: number | null;
+  /** This leg's own share count (account PosSize change after its orders). */
+  legShares?: number | null;
+  /** Dollars asked vs really taken (PositionBp change) and the last order's state: waiting | filled | partial | not-filled. */
+  fillAskedUsd?: number | null;
+  fillTakenUsd?: number | null;
+  fillState?: string | null;
   entryCount: number;
   openedAtUtc: string;
   lastReason: string;
@@ -646,6 +657,10 @@ type SituationRow = {
   legBPnl: number | null;
   totalPnl: number;
   signal: number | null;
+  /** Live signal right now (the entry signal is `signal`). */
+  nowSignal: number | null;
+  /** One entry per ticker in `label`, in order, so each can be coloured by its own side. */
+  legs: Array<{ ticker: string; side: string; shares: number | null; stackPct: number | null; fill: string | null }>;
   beta: number | null;
   corr: number | null;
   sigma: number | null;
@@ -737,11 +752,34 @@ export function AllSituationsSection({
       return shareCount > 0 ? raw / shareCount : raw;
     };
 
+    // Each ticker has ONE stack in the account; legs of several pairs on it split it. Share = the leg's own shares / all
+    // tracked shares on that ticker.
+    const stackShares = new Map<string, number>();
+    for (const p of list) {
+      if (p.legShares && p.legShares > 0) {
+        const t = p.ticker.trim().toUpperCase();
+        stackShares.set(t, (stackShares.get(t) ?? 0) + p.legShares);
+      }
+    }
+    const legInfo = (l: StreamOpenPosition) => {
+      const shares = l.legShares && l.legShares > 0 ? l.legShares : null;
+      const total = stackShares.get(l.ticker.trim().toUpperCase()) ?? 0;
+      const fillText = l.fillState
+        ? "order " + l.fillState.toUpperCase() +
+          (l.fillAskedUsd && l.fillTakenUsd != null
+            ? " - asked $" + Math.round(l.fillAskedUsd) + ", took $" + Math.round(l.fillTakenUsd)
+            : "")
+        : null;
+      return { ticker: l.ticker, side: l.side, shares, stackPct: shares && total > 0 ? (shares / total) * 100 : null, fill: fillText };
+    };
+
     const out: SituationRow[] = [];
     for (const [pairKey, legs] of byPairKey) {
       const [legA, legB] = legs;
-      const legAPnl = legA ? tickerPnl(legA.ticker) : 0;
-      const legBPnl = legB ? tickerPnl(legB.ticker) : null;
+      // The leg's own booked P&L when the bridge has it (right even for a ticker legging several pairs, on
+      // opposite sides too); only a leg without one falls back to the account's blended number split evenly.
+      const legAPnl = legA ? (legA.legPnl ?? tickerPnl(legA.ticker)) : 0;
+      const legBPnl = legB ? (legB.legPnl ?? tickerPnl(legB.ticker)) : null;
       out.push({
         key: `pair:${pairKey}`,
         label: legs.map((l) => l.ticker).join(" / "),
@@ -754,6 +792,8 @@ export function AllSituationsSection({
         // PairFlux's own signal/beta/corr/sigma are pair-level — the same value on both legs
         // (see PairFluxServerStrategy), so either leg's own copy of it is the pair's.
         signal: legA?.entrySignal ?? null,
+        nowSignal: legA?.lastSignal ?? null,
+        legs: legs.map(legInfo),
         beta: legA?.beta ?? null,
         corr: legA?.corr ?? null,
         sigma: legA?.sigma ?? null,
@@ -774,6 +814,8 @@ export function AllSituationsSection({
         legBPnl: null,
         totalPnl: pnl,
         signal: p.entrySignal,
+        nowSignal: p.lastSignal ?? null,
+        legs: [legInfo(p)],
         beta: p.beta,
         corr: p.corr,
         sigma: p.sigma,
@@ -843,8 +885,8 @@ export function AllSituationsSection({
               >
                 Strategy {strategySort === 1 ? "▲" : strategySort === -1 ? "▼" : ""}
               </th>
-              <th className="px-2 py-2">Side</th>
               <th className="px-2 py-2 text-right">Signal</th>
+              <th className="px-2 py-2 text-right" title="Live signal right now">Now</th>
               <th className="px-2 py-2 text-right">Beta</th>
               <th className="px-2 py-2 text-right">Corr</th>
               <th className="px-2 py-2 text-right">Sigma</th>
@@ -864,14 +906,27 @@ export function AllSituationsSection({
             ) : (
               rowsForSide.map((r) => (
                 <tr key={r.key} className="border-b border-white/[0.03] font-mono text-[13px]">
-                  <td className="px-2 py-2 font-bold text-zinc-200">{r.label}</td>
+                  <td className="px-2 py-2 font-bold">
+                    {r.legs.map((l, i) => (
+                      <React.Fragment key={`${l.ticker}:${i}`}>
+                        {i > 0 && <span className="text-zinc-600"> / </span>}
+                        <span
+                          style={{ color: l.side === "Short" ? SCANNER_CORAL_HEX : SCANNER_MINT_HEX }}
+                          title={[
+                            l.shares != null
+                              ? `${l.ticker}: ${Math.round(l.shares)} sh in this pair${l.stackPct != null ? ` = ${l.stackPct.toFixed(0)}% of the ticker's stack` : ""}`
+                              : null,
+                            l.fill,
+                          ].filter(Boolean).join("\n") || undefined}
+                        >{l.ticker}</span>
+                      </React.Fragment>
+                    ))}
+                  </td>
                   <td className="px-2 py-2 font-bold" style={{ color: strategyColor(strategyKeyOf(r)) }}>
                     {strategyKeyOf(r)}
                   </td>
-                  <td className={isShort(r) ? "px-2 py-2 text-rose-300" : "px-2 py-2 text-emerald-300"}>
-                    {r.side}
-                  </td>
                   <td className="px-2 py-2 text-right tabular-nums text-zinc-300">{fmt(r.signal)}</td>
+                  <td className="px-2 py-2 text-right tabular-nums text-zinc-100">{fmt(r.nowSignal)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-fuchsia-200/70">{fmt(r.beta)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-fuchsia-200/70">{fmt(r.corr)}</td>
                   <td className="px-2 py-2 text-right tabular-nums text-fuchsia-200/70">{fmt(r.sigma)}</td>

@@ -2786,6 +2786,12 @@ export default function OPGReversalScanner({
         // operator click on the STREAM page sends it (scaleInUserChoiceRef); otherwise omitted, so
         // a reload, the Scanner page or another device never changes what the bridge has.
         scaleIn: isStreamOnlyShell ? (scaleInChoice ?? undefined) : undefined,
+        // The rating table the SCANNER judges by, so the stream names the same tickers off the same
+        // thresholds (2026-12-21: it always read the published whole-history LIVE table while the
+        // scanner next to it used the 3-month EXPO one - two different lists for one toolbar).
+        ratingsMode: opgReversalRatingsMode,
+        ratingsMonths,
+        coreOnly: false,
         filters: streamFilterConfig,
         multiModes: { countries: countryEnabled, exchanges: exchangeEnabled, sectors: sectorEnabled },
         source: "opgReversal-scanner",
@@ -2798,7 +2804,7 @@ export default function OPGReversalScanner({
     opgReversalExitClass, opgReversalMinDevAbsShort, opgReversalMinDevAbsLong, opgReversalMinDevAbsMax,
     opgReversalMinGammaTotal, opgReversalMinRate, opgReversalMinTotal, opgReversalMinAvgPnl, opgReversalUnitMode, opgReversalIgnoreRatings,
     priceMode, dilutionMode, isStreamOnlyShell, streamFilterConfig, countryEnabled, exchangeEnabled, sectorEnabled,
-    scaleInClickNonce,
+    scaleInClickNonce, opgReversalRatingsMode, ratingsMonths,
   ]);
   useEffect(() => () => { opgPendingPushRef.current?.(); }, []);
 
@@ -5000,10 +5006,18 @@ export default function OPGReversalScanner({
 
     if (equityCurveMode === "Daily") {
       const dailyTotals = new Map<string, number>();
+      const dailyStats = new Map<string, { trades: number; win: number; loss: number }>();
       for (const row of activeRealtimeRows) {
         const key = getEpisodeDateKey(row, dateNy);
         if (!key) continue;
         dailyTotals.set(key, (dailyTotals.get(key) ?? 0) + (row.totalPnlUsd ?? 0));
+        {
+          const x = row.totalPnlUsd ?? 0;
+          const st = dailyStats.get(key) ?? { trades: 0, win: 0, loss: 0 };
+          st.trades += typeof episodeTradeCount === "function" ? episodeTradeCount(row) : 1;
+          if (x > 0) st.win += x; else if (x < 0) st.loss -= x;
+          dailyStats.set(key, st);
+        }
       }
 
       for (const key of [...dailyTotals.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -5012,7 +5026,8 @@ export default function OPGReversalScanner({
         if (equity > peak) peak = equity;
         const dd = peak - equity;
         if (dd > maxDrawdownUsd) maxDrawdownUsd = dd;
-        equityCurve.push({ key, equity, pnl: p });
+        const ds = dailyStats.get(key);
+        equityCurve.push({ key, equity, pnl: p, trades: ds?.trades, grossWin: ds?.win, grossLoss: ds?.loss });
       }
     } else {
       const tradeRows = activeRealtimeRows
@@ -5688,11 +5703,19 @@ export default function OPGReversalScanner({
     if (equityCurveMode === "Daily") {
       const fallbackDate = dateMode === "day" && toYmd(dateNy) ? dateNy : null;
       const dailyTotals = new Map<string, number>();
+      const dailyStats = new Map<string, { trades: number; win: number; loss: number }>();
 
       for (const row of filteredEpisodes) {
         const key = getEpisodeDateKey(row, fallbackDate);
         if (!key) continue;
         dailyTotals.set(key, (dailyTotals.get(key) ?? 0) + (row.totalPnlUsd ?? 0));
+        {
+          const x = row.totalPnlUsd ?? 0;
+          const st = dailyStats.get(key) ?? { trades: 0, win: 0, loss: 0 };
+          st.trades += typeof episodeTradeCount === "function" ? episodeTradeCount(row) : 1;
+          if (x > 0) st.win += x; else if (x < 0) st.loss -= x;
+          dailyStats.set(key, st);
+        }
       }
 
       for (const key of [...dailyTotals.keys()].sort((a, b) => a.localeCompare(b))) {
@@ -5701,7 +5724,8 @@ export default function OPGReversalScanner({
         if (equity > peak) peak = equity;
         const dd = peak - equity;
         if (dd > maxDrawdownUsd) maxDrawdownUsd = dd;
-        equityCurve.push({ key, equity, pnl: p });
+        const ds = dailyStats.get(key);
+        equityCurve.push({ key, equity, pnl: p, trades: ds?.trades, grossWin: ds?.win, grossLoss: ds?.loss });
       }
     } else {
       const fallbackDate = dateMode === "day" && toYmd(dateNy) ? dateNy : null;
