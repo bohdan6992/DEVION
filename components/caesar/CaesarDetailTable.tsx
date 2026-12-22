@@ -392,7 +392,14 @@ export default function CaesarDetailTable({
     </th>
   );
   const stack = (cells: React.ReactNode[]) => (
-    <div className="flex flex-col gap-0.5">{cells.map((c, i) => <div key={i} className="leading-5">{c}</div>)}</div>
+    <div className="whitespace-nowrap leading-5">
+      {cells.map((c, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <span className="px-1 text-amber-400">/</span>}
+          {c}
+        </React.Fragment>
+      ))}
+    </div>
   );
 
   return (
@@ -451,14 +458,14 @@ export default function CaesarDetailTable({
                   <td className="font-bold">
                     {r.legs.map((l, k) => (
                       <React.Fragment key={`${l.key}:${k}`}>
-                        {k > 0 && <span className="text-zinc-600"> / </span>}
+                        {k > 0 && <span className="text-amber-400"> / </span>}
                         <span
                           style={{ color: l.side === "Short" ? SCANNER_CORAL_HEX : SCANNER_MINT_HEX }}
                           title={l.fillText ?? undefined}
                         >{l.ticker}</span>
                       </React.Fragment>
                     ))}
-                    {r.legs.length === 1 && <><span className="text-zinc-600"> / </span><span className="text-zinc-600">—</span></>}
+                    {r.legs.length === 1 && <><span className="text-amber-400"> / </span><span className="text-zinc-600">—</span></>}
                   </td>
                   <td className="font-bold" style={{ color: r.unclaimed ? "#fbbf24" : strategyColor(r.strategyKey) }}>{r.strategyKey}</td>
                   <td className="text-right tabular-nums text-zinc-500">{fmt(r.signal)}</td>
