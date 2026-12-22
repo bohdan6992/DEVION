@@ -39,6 +39,7 @@ import { PRE_CHECKPOINT_BRIDGE_IDS, OPG_CHECKPOINT_BRIDGE_IDS } from "@/lib/caes
 import type { StreamPosition } from "@/components/stream/streamEngine";
 import { CAESAR_PANEL_SURFACE } from "./CaesarPanel";
 import { AllSituationsSection } from "./CaesarBridgeDecisions";
+import CaesarDetailTable from "./CaesarDetailTable";
 
 type BridgePosition = {
   ticker: string;
@@ -983,7 +984,7 @@ export default function CaesarPositions({
         rather than rendered inline here — see tableSlot's own doc comment above.
       */}
       {tableSlot && createPortal(
-      <div className={CAESAR_PANEL_SURFACE}>
+      <div className="scanner-glass-card overflow-hidden rounded-2xl border border-white/[0.06] bg-[#0a0a0a]/60 shadow-xl transition-all duration-300 hover:border-white/[0.12] hover:bg-[#0a0a0a]/80 backdrop-blur-xl">
       {error && (
         <div className="mx-3 mt-3 rounded-lg border border-rose-500/30 bg-rose-500/[0.07] px-3 py-2 font-mono text-[11px] text-rose-200">
           bridge unreachable — {error}
@@ -1004,178 +1005,11 @@ export default function CaesarPositions({
         </div>
       )}
 
-      {/* ---- the table ---- */}
-      <div className="max-h-[320px] overflow-auto border-t border-white/[0.06]">
-        <table className="w-full min-w-[1180px] text-xs font-mono">
-          <thead className="sticky top-0 z-10 bg-[#0a0a0a]/55 text-zinc-300 backdrop-blur-xl">
-            <tr className="[&>th]:px-3 [&>th]:py-2 [&>th]:font-normal [&>th]:uppercase [&>th]:tracking-[0.14em]">
-              <th className="text-left text-zinc-200">Ticker</th>
-              <th
-                className="cursor-pointer select-none text-left text-sky-300/70 hover:text-sky-200"
-                onClick={() => setStrategySort((s) => (s === 0 ? 1 : s === 1 ? -1 : 0))}
-                title="Sort by strategy"
-              >
-                Strategy {strategySort === 1 ? "▲" : strategySort === -1 ? "▼" : ""}
-              </th>
-              <th className="text-left text-violet-300/80">Side</th>
-              <th className="text-right text-sky-300/80">Signal</th>
-              <th className="text-right text-fuchsia-300/70">Beta</th>
-              <th className="text-right text-fuchsia-300/70">Corr</th>
-              <th className="text-right text-fuchsia-300/70">Sigma</th>
-              <th className="text-right text-violet-300">Size</th>
-              <th className="text-right text-amber-400/80">Avg</th>
-              <th className="text-right text-emerald-300/80">Open P&amp;L</th>
-              <th className="text-right text-pink-400/80">Closed P&amp;L</th>
-              <th className="text-right text-amber-300/80">Ent</th>
-              <th className="text-left text-teal-300/80">Status</th>
-              <th className="text-left text-zinc-300">Reason</th>
-            </tr>
-          </thead>
-          <tbody>
-            {view.rows.length === 0 && view.missing.length === 0 ? (
-              <tr>
-                <td colSpan={14} className="px-3 py-8 text-center text-zinc-600">
-                  Nothing open.
-                </td>
-              </tr>
-            ) : null}
-
-            {sortedRows.map((r, index) => {
-              const openPnl = r.open ? r.bridge.openPnL ?? 0 : null;
-              // null (field absent) contributes nothing rather than a fabricated zero.
-      const closedPnl = r.bridge.closedPnL ?? 0;
-              const side = r.untracked
-                ? accountSide(r.bridge, (r.bridge.side ?? "").toString())
-                : (r.claim?.position.side ?? r.bridge.side ?? "").toString();
-              // Why the bridge dropped it, from its own prune log — the newest event for this ticker + strategy.
-              const prune = r.untracked && r.claim
-                ? [...prunes].reverse().find((e) =>
-                    e.ticker.toUpperCase() === r.ticker &&
-                    resolveClassByBridgeId(e.strategyId)?.key === r.claim?.strategyKey)
-                : undefined;
-              const money = (v: number | null) =>
-                v == null
-                  ? "text-zinc-700"
-                  : v > 0
-                    ? "text-emerald-400"
-                    : v < 0
-                      ? "text-rose-400"
-                      : "text-zinc-500";
-              return (
-                <tr
-                  key={`${r.ticker}-${r.claim?.strategyKey ?? "unclaimed"}`}
-                  className={
-                    "border-t border-white/5 transition-colors [&>td]:px-2 [&>td]:py-3.5 " +
-                    (index % 2 === 0 ? "bg-white/[0.01] hover:bg-white/[0.03] " : "bg-transparent hover:bg-white/[0.03] ") +
-                    (!r.claim ? "bg-amber-500/[0.05]" : r.open ? "" : "opacity-70")
-                  }
-                >
-                  <td className="font-bold text-zinc-200">
-                    {r.ticker}
-                    {r.shared && (
-                      <span
-                        className="ml-1.5 rounded bg-sky-500/15 px-1 text-[9px] font-bold uppercase tracking-[0.1em] text-sky-300"
-                        title="Held by more than one strategy. The account reports one size and one P&L for it, so those columns describe the whole ticker, not this strategy's share."
-                      >
-                        shared
-                      </span>
-                    )}
-                    {!r.claim && (
-                      <span
-                        className="ml-1.5 rounded bg-amber-500/15 px-1 text-[9px] font-bold uppercase tracking-[0.1em] text-amber-300"
-                        title="The account holds it, no strategy admits to it — manual, or left from a session whose engine is no longer mounted."
-                      >
-                        unclaimed
-                      </span>
-                    )}
-                  </td>
-                  <td className={r.claim ? "text-zinc-300" : "text-amber-300"}>
-                    {r.claim ? r.claim.strategyKey.toUpperCase() : "UNCLAIMED"}
-                  </td>
-                  <td className={side === "Short" ? "text-rose-300" : "text-emerald-300"}>
-                    {r.open ? side || "—" : <span className="text-zinc-600">flat</span>}
-                  </td>
-                  {/*
-                    SIGNAL/BETA/CORR/SIGMA — the strategy's own ratings-table stats behind this
-                    exact position, not a generic market number: Arbitrage's own vs its benchmark,
-                    PairFlux's own pair-level (same value on both legs). Null (not "0") when the
-                    bridge itself has never seen a reading with them, e.g. right after an entry.
-                  */}
-                  <td className="text-right tabular-nums text-zinc-400">{fmt(r.claim?.position.entrySignal)}</td>
-                  <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(r.claim?.beta)}</td>
-                  <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(r.claim?.corr)}</td>
-                  <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(r.claim?.sigma)}</td>
-                  <td className="text-right tabular-nums text-zinc-300">
-                    {r.open ? fmtInt(r.bridge.posSize) : <span className="text-zinc-700">—</span>}
-                  </td>
-                  <td className="text-right tabular-nums text-zinc-400">
-                    {r.open ? fmt(r.bridge.posAvgPrc) : <span className="text-zinc-700">—</span>}
-                  </td>
-                  <td className={"text-right tabular-nums " + money(openPnl)}>
-                    {openPnl == null ? "—" : `${openPnl >= 0 ? "+" : ""}${fmt(openPnl)}`}
-                  </td>
-                  {/*
-                    A null is "the pipe did not send this field" and a 0 is "nothing was realised".
-                    Rendering both as a dash would hide a plumbing fault behind a normal-looking day,
-                    so an absent value says so.
-                  */}
-                  <td
-                    className={
-                      "text-right tabular-nums " +
-                      (r.bridge.closedPnL == null ? "text-amber-400/60" : money(closedPnl))
-                    }
-                    title={r.bridge.closedPnL == null ? "ClosedPnL absent from the positions pipe" : undefined}
-                  >
-                    {r.bridge.closedPnL == null
-                      ? "n/a"
-                      : `${closedPnl >= 0 ? "+" : ""}${fmt(closedPnl)}`}
-                  </td>
-                  <td className="text-right tabular-nums text-zinc-400">
-                    {r.claim ? r.claim.position.entryCount : "—"}
-                  </td>
-                  <td className={r.untracked ? "font-bold text-amber-300" : "text-zinc-400"}>
-                    {r.untracked ? "UNTRACKED" : r.open ? r.claim?.position.status ?? r.bridge.status ?? "—" : "CLOSED"}
-                  </td>
-                  <td
-                    className={"truncate " + (r.untracked ? "text-amber-300/70" : "text-zinc-600")}
-                    title={r.untracked ? prune?.reason : undefined}
-                  >
-                    {r.untracked
-                      ? `still held in the account — the bridge stopped tracking it${prune ? `: ${prune.reason}` : " (only remembers who traded it)"}`
-                      : r.claim?.position.reason ?? ""}
-                  </td>
-                </tr>
-              );
-            })}
-
-            {view.missing.map((c) => (
-              <tr
-                key={`missing-${c.strategyKey}-${c.position.ticker}`}
-                className="border-t border-white/[0.04] bg-rose-500/[0.05] [&>td]:px-3 [&>td]:py-3"
-              >
-                <td className="font-bold text-zinc-200">{c.position.ticker}</td>
-                <td className="text-zinc-300">{c.strategyKey.toUpperCase()}</td>
-                <td className={c.position.side === "Short" ? "text-rose-300" : "text-emerald-300"}>
-                  {c.position.side}
-                </td>
-                <td className="text-right tabular-nums text-zinc-400">{fmt(c.position.entrySignal)}</td>
-                <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(c.beta)}</td>
-                <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(c.corr)}</td>
-                <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(c.sigma)}</td>
-                <td className={c.awaitingFill ? "text-right text-amber-300" : "text-right text-rose-300"}>
-                  {c.awaitingFill ? "sent · waiting for fill" : "not in account"}
-                </td>
-                <td className="text-right text-zinc-600">—</td>
-                <td className="text-right text-zinc-600">—</td>
-                <td className="text-right text-zinc-600">—</td>
-                <td className="text-right tabular-nums text-zinc-400">{c.position.entryCount}</td>
-                <td className="text-zinc-400">{c.position.status}</td>
-                <td className="truncate text-zinc-600">{c.position.reason}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {/* ---- the table: one detailed table for every strategy (CaesarDetailTable) ---- */}
+      <CaesarDetailTable
+        activeStrategy={cardFilter}
+        segmentKeys={selectedSegment ? SEGMENT_CARD_KEYS[selectedSegment] ?? [] : null}
+      />
 
       <div className="hidden">
         Size, average and both P&amp;L columns come from the account —{" "}

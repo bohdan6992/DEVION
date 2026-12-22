@@ -600,6 +600,8 @@ type AccountPosition = {
  */
 function useAccountPnlByTicker() {
   const [byTicker, setByTicker] = useState<Map<string, number>>(new Map());
+  // The account's OPEN P&L alone (what the still-open stack is worth right now): the number a stack shared by several pairs is split by.
+  const [openByTicker, setOpenByTicker] = useState<Map<string, number>>(new Map());
   const [dayBaseline, setDayBaseline] = useState<Record<string, number>>({});
 
   // Same poll key CaesarPositions.tsx's own day-baseline effect uses ("bridge-day-baseline") — one
@@ -624,6 +626,7 @@ function useAccountPnlByTicker() {
     const unsubscribe = subscribeSharedPoll("account-positions", fetchPositions, POLL_MS, (json, err) => {
       if (!alive || err || !json) return;
       const map = new Map<string, number>();
+      const openMap = new Map<string, number>();
       for (const p of json.positions ?? []) {
         const ticker = (p.ticker ?? "").trim().toUpperCase();
         if (!ticker) continue;
@@ -637,13 +640,15 @@ function useAccountPnlByTicker() {
         const start = dayBaseline[ticker];
         const closedPnl = (p.closedPnL ?? 0) - (start ?? 0);
         map.set(ticker, openPnl + closedPnl);
+        openMap.set(ticker, openPnl);
       }
       setByTicker(map);
+      setOpenByTicker(openMap);
     });
     return () => { alive = false; unsubscribe(); };
   }, [dayBaseline]);
 
-  return byTicker;
+  return { total: byTicker, open: openByTicker };
 }
 
 type SituationRow = {
@@ -676,7 +681,7 @@ const STRATEGY_COLORS: Record<string, string> = {
   openfade: "#60a5fa",
   openride: "#818cf8",
 };
-function strategyColor(key: string): string {
+export function strategyColor(key: string): string {
   return STRATEGY_COLORS[key.toLowerCase()] ?? "#9ca3af";
 }
 
@@ -715,7 +720,7 @@ export function AllSituationsSection({
   segmentKeys?: readonly string[] | null;
 } = {}) {
   const { positions } = useAllPositions();
-  const accountPnlByTicker = useAccountPnlByTicker();
+  const { total: accountPnlByTicker, open: accountOpenPnlByTicker } = useAccountPnlByTicker();
   const [strategySort, setStrategySort] = useState<0 | 1 | -1>(0);
 
   const rows = useMemo<SituationRow[]>(() => {
@@ -738,18 +743,31 @@ export function AllSituationsSection({
     // ways rather than being credited whole to each pair it happens to sit in (the operator's own
     // correction, 2026-09-18) — for a ticker in only one pair this divides by 1 and changes
     // nothing.
-    const pairCountByTicker = new Map<string, number>();
-    for (const legs of byPairKey.values()) {
-      for (const leg of legs) {
-        const t = leg.ticker.trim().toUpperCase();
-        pairCountByTicker.set(t, (pairCountByTicker.get(t) ?? 0) + 1);
-      }
+    // A ticker legging several pairs has ONE stack and ONE account P&L. Each leg gets that P&L in proportion to its own share
+    // count (PosSize): total $100 on a 10-share stack, a leg of 4 shares = $40 (operator, 2026-12-22). A leg whose size is not
+    // known yet counts as the average known leg; with no sizes at all the legs split evenly. A ticker held on BOTH sides is netted
+    // by the account, so a share ratio means nothing there: each leg keeps its own booked P&L (else an even split).
+    const legsByTicker = new Map<string, StreamOpenPosition[]>();
+    for (const p of list) {
+      const t = p.ticker.trim().toUpperCase();
+      const arr = legsByTicker.get(t) ?? [];
+      arr.push(p);
+      legsByTicker.set(t, arr);
     }
-    const tickerPnl = (ticker: string) => {
-      const t = ticker.trim().toUpperCase();
-      const raw = accountPnlByTicker.get(t) ?? 0;
-      const shareCount = pairCountByTicker.get(t) ?? 1;
-      return shareCount > 0 ? raw / shareCount : raw;
+    const legPnlShare = (leg: StreamOpenPosition) => {
+      const t = leg.ticker.trim().toUpperCase();
+      // OpenPnL of the ticker (the open stack's own result), not the day's realised part: that belongs to legs already closed.
+      const raw = accountOpenPnlByTicker.get(t) ?? 0;
+      const legs = legsByTicker.get(t) ?? [leg];
+      if (legs.length <= 1) return raw;
+      const sameSide = legs.every((l) => l.side === leg.side);
+      if (!sameSide) return leg.legPnl ?? raw / legs.length;
+      const known = legs.filter((l) => l.legShares && l.legShares > 0).map((l) => l.legShares as number);
+      if (known.length === 0) return raw / legs.length;
+      const avg = known.reduce((a, b) => a + b, 0) / known.length;
+      const weight = (l: StreamOpenPosition) => (l.legShares && l.legShares > 0 ? l.legShares : avg);
+      const total = legs.reduce((a, l) => a + weight(l), 0);
+      return total > 0 ? raw * (weight(leg) / total) : raw / legs.length;
     };
 
     // Each ticker has ONE stack in the account; legs of several pairs on it split it. Share = the leg's own shares / all
@@ -776,10 +794,9 @@ export function AllSituationsSection({
     const out: SituationRow[] = [];
     for (const [pairKey, legs] of byPairKey) {
       const [legA, legB] = legs;
-      // The leg's own booked P&L when the bridge has it (right even for a ticker legging several pairs, on
-      // opposite sides too); only a leg without one falls back to the account's blended number split evenly.
-      const legAPnl = legA ? (legA.legPnl ?? tickerPnl(legA.ticker)) : 0;
-      const legBPnl = legB ? (legB.legPnl ?? tickerPnl(legB.ticker)) : null;
+      // The account's P&L of the ticker, split by each leg's share count (see legPnlShare).
+      const legAPnl = legA ? legPnlShare(legA) : 0;
+      const legBPnl = legB ? legPnlShare(legB) : null;
       out.push({
         key: `pair:${pairKey}`,
         label: legs.map((l) => l.ticker).join(" / "),
@@ -823,7 +840,7 @@ export function AllSituationsSection({
     }
 
     return out;
-  }, [positions, accountPnlByTicker]);
+  }, [positions, accountPnlByTicker, accountOpenPnlByTicker]);
 
   const strategyKeyOf = (r: SituationRow) => (resolveClassByBridgeId(r.strategyId)?.key ?? r.strategyId).toUpperCase();
 
