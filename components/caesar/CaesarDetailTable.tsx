@@ -60,6 +60,7 @@ type Row = {
   pairKey: string | null;
   legs: Leg[];
   signal: number | null;
+  nowSignal: number | null;
   beta: number | null;
   corr: number | null;
   sigma: number | null;
@@ -276,6 +277,7 @@ export default function CaesarDetailTable({
         pairKey: g.pairKey,
         legs,
         signal: src?.entrySignal ?? cl?.entrySignal ?? null,
+        nowSignal: g.sources.find((p) => p.lastSignal != null)?.lastSignal ?? null,
         beta: src?.beta ?? cl?.beta ?? null,
         corr: src?.corr ?? cl?.corr ?? null,
         sigma: src?.sigma ?? cl?.sigma ?? null,
@@ -303,7 +305,7 @@ export default function CaesarDetailTable({
           shares: Math.abs(a.posSize ?? 0), orderedUsd: null, sentAt: null, filledAt: null, fillState: null, fillText: null,
           openPnl: a.openPnL ?? null, closedPnl: null,
         }],
-        signal: null, beta: null, corr: null, sigma: null, alpha: null, entryCount: 0,
+        signal: null, nowSignal: null, beta: null, corr: null, sigma: null, alpha: null, entryCount: 0,
         status: "UNCLAIMED",
         reason: "the account holds it, no strategy admits to it",
         sentAt: null, openPnl: a.openPnL ?? null, closedPnl: null, unclaimed: true,
@@ -332,8 +334,9 @@ export default function CaesarDetailTable({
       switch (key) {
         case "ticker": return x.legs.map((l) => l.ticker).join("/");
         case "strategy": return x.strategyKey;
-        case "side": return x.legs.map((l) => l.side).join("/");
         case "signal": return x.signal;
+        case "now": return x.nowSignal;
+        case "legPnl": return sum(x.legs.map((l) => (l.closed ? l.closedPnl : l.openPnl)));
         case "beta": return x.beta;
         case "corr": return x.corr;
         case "sigma": return x.sigma;
@@ -394,13 +397,13 @@ export default function CaesarDetailTable({
 
   return (
     <div className="max-h-[780px] overflow-x-auto overflow-y-auto">
-      <table className="w-full min-w-[1840px] text-sm">
+      <table className="w-full min-w-[1500px] text-sm">
         <thead className="sticky top-0 z-10">
           <tr className="border-b border-white/[0.06] bg-[#0a0a0a]/95 backdrop-blur-sm text-left font-mono text-[11px] uppercase tracking-widest text-zinc-500">
             {H("ticker", "Ticker / Pair")}
             {H("strategy", "Strategy", "text-sky-300/70")}
-            {H("side", "Side", "text-violet-300/80")}
-            {H("signal", "Signal", "text-right")}
+            {H("signal", "Entry", "text-right", "The signal when the pair was entered")}
+            {H("now", "Signal", "text-right text-sky-300/80", "The signal right now (last engine reading)")}
             {H("beta", "Beta", "text-right text-fuchsia-300/70")}
             {H("corr", "Corr", "text-right text-fuchsia-300/70")}
             {H("sigma", "Sigma", "text-right text-fuchsia-300/70")}
@@ -415,9 +418,9 @@ export default function CaesarDetailTable({
             {H("adds", "Adds", "text-right text-amber-300/80", "Adds = entries after the first")}
             {H("open", "Open P&L", "text-right text-emerald-300/80")}
             {H("closed", "Closed P&L", "text-right text-pink-400/80")}
+            {H("legPnl", "P&L / ticker", "text-right text-emerald-300/80", "Each ticker of the pair on its own: open + closed")}
             {H("total", "Total", "text-right")}
             {H("status", "Status", "text-teal-300/80")}
-            {H("reason", "Reason", "text-zinc-300")}
           </tr>
         </thead>
         <tbody>
@@ -458,14 +461,8 @@ export default function CaesarDetailTable({
                     {r.legs.length === 1 && <><span className="text-zinc-600"> / </span><span className="text-zinc-600">—</span></>}
                   </td>
                   <td className="font-bold" style={{ color: r.unclaimed ? "#fbbf24" : strategyColor(r.strategyKey) }}>{r.strategyKey}</td>
-                  <td>
-                    {stack(r.legs.map((l) => (
-                      <span className={l.side === "Short" ? "text-rose-300" : "text-emerald-300"}>
-                        {l.side}{l.closed && <span className="ml-1 text-zinc-600">(covered)</span>}
-                      </span>
-                    )))}
-                  </td>
-                  <td className="text-right tabular-nums text-zinc-300">{fmt(r.signal)}</td>
+                  <td className="text-right tabular-nums text-zinc-500">{fmt(r.signal)}</td>
+                  <td className="text-right tabular-nums font-bold text-sky-200">{fmt(r.nowSignal)}</td>
                   <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(r.beta)}</td>
                   <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(r.corr)}</td>
                   <td className="text-right tabular-nums text-fuchsia-200/70">{fmt(r.sigma)}</td>
@@ -494,9 +491,11 @@ export default function CaesarDetailTable({
                   <td className="text-right tabular-nums">
                     {stack(r.legs.map((l) => <span className={tone(l.closedPnl)}>{l.closed ? signed(l.closedPnl) : "—"}</span>))}
                   </td>
+                  <td className="text-right tabular-nums">
+                    {stack(r.legs.map((l) => { const v = l.closed ? l.closedPnl : l.openPnl; return <span className={tone(v)}>{signed(v)}</span>; }))}
+                  </td>
                   <td className={`text-right tabular-nums font-bold ${tone(total)}`}>{signed(total)}</td>
                   <td className={r.unclaimed ? "font-bold text-amber-300" : covered ? "font-bold text-sky-300" : "text-zinc-400"}>{r.status}</td>
-                  <td className="max-w-[360px] truncate text-zinc-600" title={r.reason}>{r.reason}</td>
                 </tr>
               );
             })
