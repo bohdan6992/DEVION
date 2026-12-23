@@ -400,6 +400,8 @@ export type PaperArbAnalyticsRequest = {
   onePairPerTicker?: boolean;
   /** PairFlux: a ticker held on one side is not taken on the other side by another pair (replay mirrors the live 1S switch). */
   oneSidePerTicker?: boolean;
+  /** PairFlux: measure the deviation from the pair's published standard position (alpha_ols). Default on; off = from zero. */
+  standardCentre?: boolean;
   dilutionMode?: PaperArbDilutionMode;
   dilutionStep?: number | null;
   maxAdds?: number | null;

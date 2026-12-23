@@ -343,6 +343,8 @@ export type ExecutionSettingsPanelProps = {
   onePair?: { enabled: boolean; onToggle: () => void };
   /** PairFlux live: a ticker held on one side is not opened on the other side by another pair. */
   oneSide?: { enabled: boolean; onToggle: () => void };
+  /** PairFlux: measure the deviation from the pair's published standard position (alpha_ols) instead of from zero. */
+  centre?: { enabled: boolean; onToggle: () => void };
 };
 
 /**
@@ -534,6 +536,7 @@ export default function ExecutionSettingsPanel({
   cancelCycle,
   onePair,
   oneSide,
+  centre,
 }: ExecutionSettingsPanelProps) {
   const {
     addDelayMinutes,
@@ -804,6 +807,32 @@ export default function ExecutionSettingsPanel({
           )}
         >
           1S
+        </button>
+      </div>
+    )}
+
+    {centre && (
+      <div className="flex h-7 items-center gap-0.5 rounded-lg bg-black/45">
+        <button
+          type="button"
+          aria-pressed={centre.enabled}
+          onClick={centre.onToggle}
+          title={
+            "CENTRE - the pair's STANDARD POSITION.\n" +
+            "On: the deviation is measured from where the pair normally sits (the notebook's alpha_ols for the class and 9/6/3-month window), the same offset the ratings were built on.\n" +
+            "Off: measured from zero (beta only), as before. Compare both on the same days."
+          }
+          className={clsx(
+            "inline-flex h-7 items-center justify-center rounded-lg border px-3 text-[10px] font-mono font-bold uppercase leading-none transition-all",
+            centre.enabled
+              ? "twotone-gold text-zinc-100"
+              : "border-transparent text-zinc-400 hover:text-white hover:bg-white/5"
+          )}
+        >
+          <svg {...PAIR_SVG} aria-label="Standard position (centre)">
+            <circle cx="12" cy="12" r="6.5" /><circle cx="12" cy="12" r="1.5" />
+            <path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22" />
+          </svg>
         </button>
       </div>
     )}

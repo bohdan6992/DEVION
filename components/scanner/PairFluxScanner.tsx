@@ -698,6 +698,8 @@ export default function PairFluxScanner({
   // Live: a ticker sits in at most one open pair (the strongest pair wins a shared ticker).
   const [onePair, setOnePair] = usePersistentState<boolean>("scanner.pairflux.onePairPerTicker", true);
   const [oneSide, setOneSide] = usePersistentState<boolean>("scanner.pairflux.oneSidePerTicker", true);
+  // CTR: measure the deviation from the pair's published standard position (alpha_ols) - ON - or from zero - OFF.
+  const [centre, setCentre] = usePersistentState<boolean>("scanner.pairflux.standardCentre", true);
   const [pfHistoryRaw, setPfHistory] = usePersistentState<"live" | "expo">("scanner.pairflux.history", "live");
   const pfHistory: "live" | "expo" = pfHistoryRaw === "expo" ? "expo" : "live";   // an old stored "6m" reads as LIVE
   // The rating WINDOW in months. Each window has its own beta / corr / sigma / alpha for the pair.
@@ -712,10 +714,37 @@ export default function PairFluxScanner({
   const pfRatingKey = `${pfWindow}_${pfVariant}:${pfMonths}m${pfHistory === "expo" ? ":expo" : ""}`;
   // INTRA has its own fixed hours. They override the typed times only while INTRA is selected, so the
   // operator's own values come back on any other window.
-  const lockedTimes = pfWindow === "intra" ? INTRA_TIMES : undefined;
-  const preStartTime = lockedTimes?.start ?? savedPreStartTime;
-  const startCutoffTime = lockedTimes?.cutoff ?? savedCutoffTime;
-  const entryStopTime = lockedTimes?.entryStop ?? savedEntryStopTime;
+  // The three time pills stay ACTIVE on INTRA (operator, 2026-12-23): INTRA only brings its own hours as the starting values.
+  // Entering INTRA puts its last-used hours (09:45 / 15:49 / 16:00 the first time) on the pills and remembers the ones that were
+  // there; leaving INTRA stores what was typed for it and brings the previous values back.
+  const lockedTimes = undefined as { start: string; entryStop: string; cutoff: string } | undefined;
+  const preStartTime = savedPreStartTime;
+  const startCutoffTime = savedCutoffTime;
+  const entryStopTime = savedEntryStopTime;
+  const [intraTimes, setIntraTimes] = usePersistentState<{ start: string; entryStop: string; cutoff: string }>("scanner.pairflux.intraTimes", INTRA_TIMES);
+  const [otherTimes, setOtherTimes] = usePersistentState<{ start: string; entryStop: string; cutoff: string } | null>("scanner.pairflux.nonIntraTimes", null);
+  const prevPfWindowRef = React.useRef<string | null>(null);
+  const timesNowRef = React.useRef({ start: savedPreStartTime, entryStop: savedEntryStopTime, cutoff: savedCutoffTime });
+  timesNowRef.current = { start: savedPreStartTime, entryStop: savedEntryStopTime, cutoff: savedCutoffTime };
+  useEffect(() => {
+    const prev = prevPfWindowRef.current;
+    prevPfWindowRef.current = pfWindow;
+    if (prev === null || prev === pfWindow) return;
+    const apply = (t: { start: string; entryStop: string; cutoff: string }) => {
+      setPreStartTime(t.start);
+      setEntryStopTime(t.entryStop);
+      setStartCutoffTime(t.cutoff);
+      onStreamAutomationConfigChange?.({ preStartTime: t.start, entryStopTime: t.entryStop, startCutoffTime: t.cutoff });
+    };
+    if (pfWindow === "intra") {
+      setOtherTimes(timesNowRef.current);
+      apply(intraTimes ?? INTRA_TIMES);
+    } else if (prev === "intra") {
+      setIntraTimes(timesNowRef.current);
+      if (otherTimes) apply(otherTimes);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pfWindow]);
   // The last minute the REPLAY may enter on. A locked class replays the entry stop it trades live, not the window end.
 
   /**
@@ -1245,19 +1274,20 @@ export default function PairFluxScanner({
       `betaSizing=${betaSizing}`,
       `onePair=${onePair}`,
       `oneSide=${oneSide}`,
+      `centre=${centre}`,
     ].join(" | ");
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair, oneSide]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair, oneSide, centre]);
 
   const variantShort = useMemo(() => {
     // small stable hash-ish label without bringing crypto
     const s = `${metric}|${devUnit}|${startAbs}|${startAbsMax}|${endAbs}|${session}|${pfRatingKey}${pfFrozen ? "/frozen" : ""}|1000|${offset}|${closeMode}|${minHoldCandles}|${pnlMode}|${maxAdds}|${priceMode}`
-      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}|${onePair}|${oneSide}`;
+      + `|${dilutionMode}|${dilutionStep}|${addDelayMinutes}|${sizingMode}|${sizeValue}|${betaSizing}|${onePair}|${oneSide}|${centre}`;
     let h = 0;
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return `v${h.toString(16).slice(0, 8)}`;
   }, [metric, startAbs, startAbsMax, endAbs, session, pfRatingKey, pfFrozen, offset, closeMode, minHoldCandles,
-      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair, oneSide]);
+      priceMode, pnlMode, maxAdds, zapMode, dilutionMode, dilutionStep, addDelayMinutes, sizingMode, sizeValue, betaSizing, onePair, oneSide, centre]);
 
   // ========= Preflight validation
   const validationErrors = useMemo(() => {
@@ -2627,6 +2657,7 @@ export default function PairFluxScanner({
         cancelCycle,
         onePairPerTicker: onePair,
         oneSidePerTicker: oneSide,
+        standardCentre: centre,
         usdSizing: sizingMode === "Notional",
         betaSizing,
         betaMinUsd: sizingMode === "Notional" ? sizeValue : 1000,
@@ -2651,7 +2682,7 @@ export default function PairFluxScanner({
     maxSigma,
     minAlpha,
     maxAlpha,
-    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, oneSide, betaSizing, sizingMode, sizeValue,
+    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, oneSide, centre, betaSizing, sizingMode, sizeValue,
   ]);
 
   const {
@@ -2896,6 +2927,7 @@ export default function PairFluxScanner({
       betaSizing,
       onePairPerTicker: onePair,
       oneSidePerTicker: oneSide,
+      standardCentre: centre,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -3088,6 +3120,7 @@ export default function PairFluxScanner({
       betaSizing,
       onePairPerTicker: onePair,
       oneSidePerTicker: oneSide,
+      standardCentre: centre,
       dilutionMode,
       dilutionStep: normalizeDilutionStepValue(dilutionStep),
       maxAdds,
@@ -6170,6 +6203,7 @@ export default function PairFluxScanner({
           cancelCycle={{ enabled: cancelCycle, onToggle: () => setCancelCycle((v) => !v) }}
           onePair={{ enabled: onePair, onToggle: () => setOnePair((v) => !v) }}
           oneSide={{ enabled: oneSide, onToggle: () => setOneSide((v) => !v) }}
+          centre={{ enabled: centre, onToggle: () => setCentre((v) => !v) }}
           betaSizing={{ enabled: betaSizing, onToggle: () => setBetaSizing((v) => !v) }}
           lockedTimes={lockedTimes}
           filters={scannerFilters}
