@@ -12,6 +12,8 @@ type PairFluxStreamProps = {
   lsKeyPrefix?: string;
   headerTitle?: string;
   caesarEntryStopTime?: string;
+  /** Opened from a Caesar segment card: that segment's own defaults (session, times). */
+  segment?: "pre" | "open" | "intra" | null;
 };
 
 /**
@@ -26,14 +28,19 @@ type PairFluxStreamProps = {
  * What is passed here is the whole difference: this strategy's scanner, its three class windows,
  * and the thresholds its engine actually defaults to.
  */
-export default function PairFluxStream(props: PairFluxStreamProps = {}) {
+export default function PairFluxStream({ segment = null, ...props }: PairFluxStreamProps = {}) {
+  const defaults = segment === "intra"
+    ? { ...PAIRFLUX_AUTOMATION_DEFAULTS, preStartTime: "09:45", entryStopTime: "15:49", startCutoffTime: "16:00" }
+    : segment === "open"
+      ? { ...PAIRFLUX_AUTOMATION_DEFAULTS, preStartTime: "09:30", startCutoffTime: "11:00" }
+      : PAIRFLUX_AUTOMATION_DEFAULTS;
   return (
     <StreamPageContainer
       {...props}
       ScannerComponent={PairFluxScanner}
       allowedSessions={PAIRFLUX_SESSIONS}
-      defaultSession="OPEN"
-      automationDefaults={PAIRFLUX_AUTOMATION_DEFAULTS}
+      defaultSession={segment === "pre" ? "PRE" : segment === "intra" ? "INTRA" : "OPEN"}
+      automationDefaults={defaults}
     />
   );
 }

@@ -65,6 +65,8 @@ export type PairFluxLiveParams = {
   sigmaRange: Bound | null;
   alphaRange: Bound | null;
   legFilters: ArbitrageServerSonarFilters | null;
+  /** Which Caesar segment this set belongs to ("pre" | "open" | "intra"); null = the single legacy set. */
+  profile: string | null;
   source: string;
 };
 
@@ -135,6 +137,7 @@ export function toPairFluxLiveParams(args: {
   betaSizing?: boolean;
   /** SIZE box value; only meaningful in USD mode, 1000 otherwise. */
   betaMinUsd?: number;
+  profile?: string | null;
   source: string;
 }): PairFluxLiveParams {
   const a = args.automation;
@@ -183,6 +186,7 @@ export function toPairFluxLiveParams(args: {
     sigmaRange: bound(args.sigma[0], args.sigma[1]),
     alphaRange: bound(args.alpha[0], args.alpha[1]),
     legFilters: toArbitrageServerSonarFilters(args.sonar),
+    profile: args.profile ?? null,
     source: args.source,
   };
 }

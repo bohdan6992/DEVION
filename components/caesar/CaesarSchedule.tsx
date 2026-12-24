@@ -1090,7 +1090,7 @@ function AssignmentChip({
       }}
     >
       {strategy.nav ? (
-        <Link href={strategy.nav.stream} onClick={stop} className="shrink-0 hover:scale-105">
+        <Link href={strategy.key === "pairflux" ? `${strategy.nav.stream}?segment=${seg.key}` : strategy.nav.stream} onClick={stop} className="shrink-0 hover:scale-105">
           {iconInner}
         </Link>
       ) : (

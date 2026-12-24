@@ -176,8 +176,17 @@ export default function PairFluxScanner({
   navScoutHref = STRATEGY.nav.scout,
   navSpectrHref = STRATEGY.nav.spectr,
 }: PairFluxScannerProps) {
-  const filtersLsKey = `${lsKeyPrefix}.filters.v1`;
-  const presetIdLsKey = `${lsKeyPrefix}.shared-preset.active-id`;
+  // Opened from a Caesar segment card (?segment=pre|open|intra): every setting of this page is stored under
+  // that segment's own key and pushed to the bridge as that segment's own profile, so PRE and INTRA each keep
+  // their own filters/times/class and never overwrite one another. Without the query it is the one legacy set.
+  const [segment] = useState<"pre" | "open" | "intra" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const q = (new URLSearchParams(window.location.search).get("segment") ?? "").toLowerCase();
+    return q === "pre" || q === "open" || q === "intra" ? q : null;
+  });
+  const segNs = segment ? `.${segment}` : "";
+  const filtersLsKey = `${lsKeyPrefix}${segNs}.filters.v1`;
+  const presetIdLsKey = `${lsKeyPrefix}${segNs}.shared-preset.active-id`;
   const { theme } = useUi();
   const isLightTheme = theme === "light";
   // UNIVERSE — ratings off for this page (same switch as the PairFlux Sonar). Declared up here so the
@@ -689,28 +698,28 @@ export default function PairFluxScanner({
   // band state) stays the MODEL class (PRE | OPEN | INTRA) and the window/model/history ride beside it. The
   // wire key is their join, e.g. BLUE + PASSIVE + EXPO = "blue_pas:expo"; the bridge replays the model's
   // window and gates on that key's rating row.
-  const [pfWindowRaw, setPfWindowRaw] = usePersistentState<"pre" | "blue" | "ark" | "open" | "intra">("scanner.pairflux.window", "pre");
-  const [pfVariant, setPfVariant] = usePersistentState<"act" | "pas">("scanner.pairflux.variant", "act");
+  const [pfWindowRaw, setPfWindowRaw] = usePersistentState<"pre" | "blue" | "ark" | "open" | "intra">(`scanner.pairflux${segNs}.window`, "pre");
+  const [pfVariant, setPfVariant] = usePersistentState<"act" | "pas">(`scanner.pairflux${segNs}.variant`, "act");
   // Live: re-send a pair leg that did not fill, then QQQ in its place (bridge: PairLegGuardService).
-  const [legGuard, setLegGuard] = usePersistentState<boolean>("scanner.pairflux.legGuard", true);
+  const [legGuard, setLegGuard] = usePersistentState<boolean>(`scanner.pairflux${segNs}.legGuard`, true);
   // Live: Ctrl+Q every 10 NY minutes to cancel resting orders nobody needs any more.
-  const [cancelCycle, setCancelCycle] = usePersistentState<boolean>("scanner.pairflux.cancelCycle", true);
+  const [cancelCycle, setCancelCycle] = usePersistentState<boolean>(`scanner.pairflux${segNs}.cancelCycle`, true);
   // Live: a ticker sits in at most one open pair (the strongest pair wins a shared ticker).
-  const [onePair, setOnePair] = usePersistentState<boolean>("scanner.pairflux.onePairPerTicker", true);
-  const [oneSide, setOneSide] = usePersistentState<boolean>("scanner.pairflux.oneSidePerTicker", true);
+  const [onePair, setOnePair] = usePersistentState<boolean>(`scanner.pairflux${segNs}.onePairPerTicker`, true);
+  const [oneSide, setOneSide] = usePersistentState<boolean>(`scanner.pairflux${segNs}.oneSidePerTicker`, true);
   // CTR: measure the deviation from the pair's published standard position (alpha_ols) - ON - or from zero - OFF.
-  const [centre, setCentre] = usePersistentState<boolean>("scanner.pairflux.standardCentre", true);
-  const [pfHistoryRaw, setPfHistory] = usePersistentState<"live" | "expo">("scanner.pairflux.history", "live");
+  const [centre, setCentre] = usePersistentState<boolean>(`scanner.pairflux${segNs}.standardCentre`, true);
+  const [pfHistoryRaw, setPfHistory] = usePersistentState<"live" | "expo">(`scanner.pairflux${segNs}.history`, "live");
   const pfHistory: "live" | "expo" = pfHistoryRaw === "expo" ? "expo" : "live";   // an old stored "6m" reads as LIVE
   // The rating WINDOW in months. Each window has its own beta / corr / sigma / alpha for the pair.
-  const [pfMonths, setPfMonths] = usePersistentState<9 | 6 | 3>("scanner.pairflux.months", 6);
+  const [pfMonths, setPfMonths] = usePersistentState<9 | 6 | 3>(`scanner.pairflux${segNs}.months`, 6);
   const sessionModel = String(session).toLowerCase().split("_")[0];
   // a stored window that disagrees with the restored session (BLUE needs the PRE band) yields to the session
   const pfWindow = ((pfWindowRaw === "blue" || pfWindowRaw === "ark" ? "pre" : pfWindowRaw) === sessionModel
     ? pfWindowRaw : sessionModel) as "pre" | "blue" | "ark" | "open" | "intra";
-  const [pfFrozen, setPfFrozen] = usePersistentState<boolean>("scanner.pairflux.frozen", false);
+  const [pfFrozen, setPfFrozen] = usePersistentState<boolean>(`scanner.pairflux${segNs}.frozen`, false);
   // BETA SIZE: partner leg = |beta| x SIZE in the replayed money. Off = equal legs.
-  const [betaSizing, setBetaSizing] = usePersistentState<boolean>("scanner.pairflux.betaSizing", false);
+  const [betaSizing, setBetaSizing] = usePersistentState<boolean>(`scanner.pairflux${segNs}.betaSizing`, false);
   const pfRatingKey = `${pfWindow}_${pfVariant}:${pfMonths}m${pfHistory === "expo" ? ":expo" : ""}`;
   // INTRA has its own fixed hours. They override the typed times only while INTRA is selected, so the
   // operator's own values come back on any other window.
@@ -721,8 +730,8 @@ export default function PairFluxScanner({
   const preStartTime = savedPreStartTime;
   const startCutoffTime = savedCutoffTime;
   const entryStopTime = savedEntryStopTime;
-  const [intraTimes, setIntraTimes] = usePersistentState<{ start: string; entryStop: string; cutoff: string }>("scanner.pairflux.intraTimes", INTRA_TIMES);
-  const [otherTimes, setOtherTimes] = usePersistentState<{ start: string; entryStop: string; cutoff: string } | null>("scanner.pairflux.nonIntraTimes", null);
+  const [intraTimes, setIntraTimes] = usePersistentState<{ start: string; entryStop: string; cutoff: string }>(`scanner.pairflux${segNs}.intraTimes`, INTRA_TIMES);
+  const [otherTimes, setOtherTimes] = usePersistentState<{ start: string; entryStop: string; cutoff: string } | null>(`scanner.pairflux${segNs}.nonIntraTimes`, null);
   const prevPfWindowRef = React.useRef<string | null>(null);
   const timesNowRef = React.useRef({ start: savedPreStartTime, entryStop: savedEntryStopTime, cutoff: savedCutoffTime });
   timesNowRef.current = { start: savedPreStartTime, entryStop: savedEntryStopTime, cutoff: savedCutoffTime };
@@ -785,7 +794,7 @@ export default function PairFluxScanner({
     minAlpha: setMinAlpha, maxAlpha: setMaxAlpha, minBeta: setMinBeta, maxBeta: setMaxBeta,
     minSigma: setMinSigma, maxSigma: setMaxSigma, minCorr: setMinCorr, maxCorr: setMaxCorr,
   };
-  const [pfStatsByKey, setPfStatsByKey] = usePersistentState<Record<string, Record<string, string>>>("scanner.pairflux.statsByClass", {});
+  const [pfStatsByKey, setPfStatsByKey] = usePersistentState<Record<string, Record<string, string>>>(`scanner.pairflux${segNs}.statsByClass`, {});
   const pfStatKey = `${ruleBand}_${pfVariant}`;
   const pfStatSig = PF_STAT_KEYS.map((k) => String(pfStatVals[k] ?? "")).join("\u0001");
   const pfStatLoaded = useRef<string | null>(null);
@@ -816,7 +825,7 @@ export default function PairFluxScanner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pfStatKey, pfStatSig]);
 
-  const [pfRulesByVariant, setPfRulesByVariant] = usePersistentState<Record<string, unknown[]>>("scanner.pairflux.rulesByVariant", {});
+  const [pfRulesByVariant, setPfRulesByVariant] = usePersistentState<Record<string, unknown[]>>(`scanner.pairflux${segNs}.rulesByVariant`, {});
   const pfRulesSig = JSON.stringify(ratingRules);
   const pfRulesLoaded = useRef<string | null>(null);
   const pfRulesExpect = useRef<string | null>(null);
@@ -2661,6 +2670,7 @@ export default function PairFluxScanner({
         usdSizing: sizingMode === "Notional",
         betaSizing,
         betaMinUsd: sizingMode === "Notional" ? sizeValue : 1000,
+        profile: segment,
         source: "pairflux-scanner",
       }));
     }, 600);
@@ -2682,7 +2692,7 @@ export default function PairFluxScanner({
     maxSigma,
     minAlpha,
     maxAlpha,
-    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, oneSide, centre, betaSizing, sizingMode, sizeValue,
+    streamExactSonarFilterSnapshot, marketTypes, marketOn, legGuard, cancelCycle, onePair, oneSide, centre, betaSizing, sizingMode, sizeValue, segment,
   ]);
 
   const {
